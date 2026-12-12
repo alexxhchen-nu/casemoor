@@ -1092,3 +1092,228 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 ### 實際核驗
 - 提交 bb3d70b。分支 ce-setup-and-redesign-spec 推送成功，已開 PR #26（https://github.com/alexxhchen-nu/psychtool/pull/26）。
 - 本地 main 比遠端 main 多 1 個提交（bb3d70b），尚未處理。CI 結果尚未查看。
+---
+## 2026-12-12 09:42 -06:00 (America/Chicago) — 任務 2.2：web2/ 前端工具鏈
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 新增 `web2/`（不動 `web/`）：React 19、Vite 6、TypeScript ~5.8、bun。`tsconfig.app.json` 開 `strict`，另加 `noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitOverride`。
+- ESLint 10 flat config（typescript-eslint `strictTypeChecked`、react-hooks）；fast-check 4；Playwright 1.65.1（`vite preview` 於 127.0.0.1:4174，無後端、無網路）。提交 `web2/bun.lock`。
+- 最小骨架：`index.html`、`src/main.tsx` 佔位、`src/toolchain.test.ts`（一個 bun test、一個 fast-check 範例）、`e2e/smoke.e2e.ts`。無 UI，無遠端字型或腳本。未改 `.github/workflows`。
+### 實際核驗（`web2/` 內實跑）
+- `bun add -d …` 安裝成功（172 個套件）；`bun run typecheck`（tsc -b）無錯誤；`bun run lint`（eslint .）無輸出、無錯誤。
+- `bun test src`：2 通過、0 失敗；`bun run build`：成功，產出 `dist/`（27 模組）。
+- `PW_CHROMIUM_CHANNEL=chrome bun run e2e`：1 通過（使用系統 Chrome，未下載 Playwright 瀏覽器）。
+### 未解決事項
+- 工作區仍有他任務的未提交改動，本任務未提交、未推送。
+- CI（任務 2.3）尚未接入 web2；`@types/react`、`react` 解析到 19.3.x，鎖檔固定。
+---
+## 2026-12-12 09:45 -06:00 (America/Chicago) — 任務 1.1：Parity_Suite 基線（Legacy_System）
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 新增 `tests/parity/`（不動 `psychtool/`、`web/`）：`harness.py`（實作轉接層）、`conftest.py`、六個 `test_parity_*.py`（建案、上傳、核對陳述、章節編輯、外發、崩潰後恢復）、`README.md`（執行方式與規則）。
+- 以 `PSYCHTOOL_IMPL=legacy|new` 選擇實作，預設 `legacy`；`new` 目前整套跳過並註明原因（New_System 轉接層待任務 7.1）；其他值報用法錯誤。
+- 只用合成資料（`fixtures/case_a001/materials` 與行內合成字串）；外發以本機回送位址加記錄用 transport，不開 socket；每個測試用獨立暫存 SQLite。
+- 記錄的舊系統行為包含：`clinical_impressions` 章節可儲存（僅外發準備被拒）；未設環境變數時預設設定的 provider_base_url 為非本機位址（本套件一律明確設定環境，未對其作斷言）。
+### 實際核驗
+- `uv sync --frozen --extra dev` 後，`.\.venv\Scripts\python.exe -m pytest tests/parity -q`：65 通過、0 失敗（1 個 httpx 棄用警告）。
+- `PSYCHTOOL_IMPL=new`：65 跳過；`PSYCHTOOL_IMPL=bogus`：65 個用法錯誤。
+- 變異驗證：暫時在行程內把 `send_approved` 換成不檢查核准的版本，`test_send_before_approval_is_409_and_never_reaches_transport` 變紅（未改倉庫檔案）。
+- `pytest tests --co` 共收集 966 項，新目錄未造成收集衝突。未跑全倉測試。
+### 未解決事項
+- `new` 轉接層未接線（任務 7.1／8）。
+- 崩潰恢復只涵蓋「送出中崩潰」；「已記為 sent 但鎖未釋放」的情形仍只由 `tests/test_send_lock_recovery.py` 覆蓋，未納入 Parity_Suite。
+- 核對陳述為 verified 的種子步驟、審計動作名稱、崩潰與恢復為 Legacy 專用轉接方法，New_System 需實作同名方法。
+- 工作區仍有他任務的未提交改動（`pyproject.toml`、`uv.lock` 等），本任務未提交、未推送。
+---
+## 2026-12-12 09:52 -06:00 (America/Chicago) — 任務 2.1：ruff、mypy strict、pytest、Hypothesis、gitleaks 設定
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- `pyproject.toml`：dev extra 加入 `hypothesis>=6`、`ruff>=0.6`、`mypy>=1.11`、`import-linter>=2`；新增 `[tool.ruff]`（只含 `psychtool_next/`、`tools/planlint/`，排除 `psychtool/`、`tests/`、`scripts/`、`web*`）與 `[tool.mypy]`（`strict = true`，`files` 同上）。入口 `psychtool`、`psychtool-server` 與 pytest 設定未改。
+- 新增空套件骨架 `psychtool_next/__init__.py`、`tools/planlint/__init__.py`，供工具有檔可檢。
+- 新增 `.gitleaks.toml`：沿用預設規則，白名單只含 `tests/fixtures/`、`tests/parity/fixtures/`、鎖檔，以及明確標示 synthetic／placeholder／REDACTED 的值。
+- `uv lock` 重新產生 `uv.lock`（新增 ruff 0.17.7、mypy 2.4.1、hypothesis、import-linter 及其依賴；原有套件版本未變；uv 0.12.10 移除了 `revision = 5` 一行）。
+### 實際核驗
+- `uv run --no-sync ruff check`：通過；`ruff format --check`：2 個檔案已格式化；`mypy`：2 個來源檔無問題。
+- `lint-imports --help` 可執行；console_scripts 仍指向 `psychtool.cli.app:app` 與 `psychtool.server.main:main`。
+- 全量 `pytest -q`（Windows）：932 通過、13 失敗。同樣 13 項在未改動的 HEAD 乾淨工作樹中也失敗（SIGKILL、`/proc/mounts`、CRLF 腳本、SQLite 檔鎖、config 預設值、子行程逾時、本機 socket 斷言），與本次改動無關。
+- 未安裝 gitleaks 執行檔，`.gitleaks.toml` 未實際跑過掃描。
+### 未解決事項
+- 13 項 Windows 既有失敗待另案處理（CI 為 Linux，需在 CI 上確認）。
+- gitleaks 掃描與 CI 接線屬任務 2.3；import-linter 契約屬任務 3.5。
+- 未提交、未推送。
+
+## 2026-12-12 09:52 -06:00 任務 1.2：capability_router
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 新增 `psychtool_next/application/__init__.py`、`psychtool_next/application/capability_router.py`：純標準庫。每個 capability 的設定為 `legacy|new`；只有設定為 `new` 且最新 parity 結果全綠才解析為 `new`。缺少 parity 結果、結果無檢查項、有任一失敗項、設定值無效、未設定，皆解析為 `legacy`，並在 `Resolution.failed_checks` / `reason` 回報失敗的檢查名稱。legacy 永遠可用（R1.2–R1.5）。
+- 新增 `tests/next/test_capability_router.py`（10 個範例測試）。未動 `psychtool/`、`web/`。
+### 實際核驗
+- `ruff check`：通過；`ruff format --check`：4 個檔案已格式化；`mypy`（strict）：4 個來源檔無問題。
+- `pytest tests/next -q`：10 通過（1 個 starlette 棄用警告，與本次無關）。
+### 未解決事項
+- 路由器尚未接到實際設定檔與 `tests/parity` 的結果載入；WORKLOG 審查條目檢查屬 planlint。
+- 未提交、未推送。
+---
+## 2026-12-12 09:53 -06:00 (America/Chicago) — 任務 3.5：import-linter 分層契約
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 建立 `psychtool_next/{domain,adapters,interfaces}/__init__.py`（空檔；`application` 已存在）。
+- 新增 `.importlinter`（未動 `pyproject.toml`）：layers 契約 interfaces > adapters > application > domain；forbidden 契約禁止 domain 匯入 interfaces、adapters、legacy `psychtool`、fastapi、uvicorn、typer、textual、rich、sqlite3（`include_external_packages = True`）。
+- 新增 `tests/next/test_import_contracts.py`：真實倉庫通過；在暫存副本中植入違規匯入（三個反向層依賴、四個禁用外部套件），斷言 `lint-imports` 失敗並點名該匯入。倉庫內不留違規。
+### 實際核驗
+- `lint-imports`：2 kept, 0 broken；`ruff check`、`mypy`（7 檔）通過；`pytest tests\next`：18 passed（含同目錄其他任務的測試）。
+- 未做變異還原以外的額外驗證；測試本身即以植入違規驗證契約會變紅。
+### 未解決事項
+- CI 接線 `lint-imports` 屬任務 2.3 範圍；`tests/` 不受 ruff／mypy 約束，測試檔未經 ruff 嚴格規則檢查。未提交、未推送。
+---
+## 2026-12-12 09:55 -06:00 (America/Chicago) — 任務 4.3：ProfilePolicy（端點政策）
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 新增 `psychtool_next/domain/__init__.py`、`psychtool_next/domain/profile_policy.py`：純程式碼，無 I/O、無 DNS、無外層匯入。`check(profile, transport, endpoint) -> Allowed | Rejected(reason)`，另有 `ProfilePolicy.check` 與 `is_local_endpoint`。預設 profile 與 transport 皆為 `fake`。
+- 規則：本機端點僅限回送（`localhost`、`127.0.0.0/8`、`::1`），對所有已知 profile／transport 放行；非本機端點僅 `vertex` transport 在合成 profile（`fake`、`vertex`）放行；`real` 對任何 transport 拒絕非本機；合成 `http` 拒絕非本機；未知 profile／transport 與無法明確解析的 URL 一律拒絕。
+- URL 解析拒絕：userinfo 技巧（`localhost@evil.com`）、反斜線、空白與控制字元、結尾點、十進位／八進位／十六進位／短式 IPv4、IPv6 zone、IPv4 映射 IPv6、非 http(s) scheme、壞埠、空主機、`localhost.evil.com`。
+- 新增 `tests/next/test_profile_policy.py`（範例測試，含上述刁鑽 URL；屬性測試歸任務 4.4）。
+- 與 Legacy 的差異：Legacy `_is_local` 只比對主機名集合；新版加嚴為上述嚴格解析。依設計 Property 10，合成 profile 的 `fake` transport 對非本機端點也拒絕（Legacy 只擋 `http`）；`fake` 不送出，無實際影響。
+### 實際核驗
+- `pytest tests/next/test_profile_policy.py`：159 通過。
+- `ruff check psychtool_next`、`mypy psychtool_next`（7 個來源檔）：通過；`ruff format --check`：通過。
+- 變異驗證：暫時把 `real` 分支改為恆假，35 項變紅；還原後 159 通過。
+### 未解決事項
+- 全倉 `ruff check` 在 `tools/planlint/worklog.py:25` 報 RUF001（他任務檔案）；全倉 `mypy` 報 `tools/planlint/finding.py` 模組名重複。均非本任務引入，未處理。
+- 尚未接線到傳輸層與設定載入；屬性測試歸任務 4.4。未提交、未推送。
+
+---
+## 2026-12-12 09:55 -06:00 (America/Chicago) — 任務 4.1：外發狀態機
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 新增 `psychtool_next/domain/egress.py`（純標準庫，無 I/O）：`EgressState`（drafted/prepared/approved/sending/sent/uncertain/blocked）、`TERMINAL_STATES`、`EgressRequest.prepare/approve/send/edit_content`、`Staged`（精確內容、目的地、來源版本、sha256）、`Transport` Protocol、`OutputCheck`。
+- 行為：prepare、approve、send 為三個獨立動作，approve 只綁定雜湊、不送出；send 重新計算當前內容雜湊，與已批准雜湊不符則重置為 drafted 並拋 `EgressHashMismatchError`，不呼叫傳輸；未批准、或處於 sending/終態再送，一律拋 `EgressStateError`；傳輸任何例外（含逾時、`DeliveryUncertainError`）→ uncertain（沿用舊版「傳輸後不重放」）；輸出檢查有類別 → blocked 且不回傳文字。批准時雜湊錯誤回到 drafted（舊版為 invalidated，新版無此狀態，以 drafted 表示須重新 prepare）。
+- 新增 `tests/next/test_egress_machine.py`（12 個範例測試）。屬性測試留給 4.2。未動 `psychtool/`、`web/`。
+### 實際核驗
+- `ruff check psychtool_next`、`ruff format --check psychtool_next`：通過；`mypy psychtool_next`（strict）：8 檔無問題；`lint-imports`：2 kept, 0 broken。
+- `pytest tests\next`：189 passed（含他任務測試）；本檔 12 passed。
+- 單獨執行不帶參數的 `mypy` 失敗：`tools\planlint\cli.py` 以兩個模組名被找到兩次，與本任務無關。
+### 未解決事項
+- 與舊版差異：blocked 取代「sent 後輸出被擋」的舊表示；稽核列、持久化、來源過期檢查屬應用層／適配層，尚未做。未提交、未推送。
+
+---
+## 2026-12-12 09:56 -06:00 (America/Chicago) — 任務 3.1：planlint 的 ADR 序號、WORKLOG 欄位與未驗證聲明檢查
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `tools/planlint/`：`adr.py`（ADR 前綴唯一、自 0001 起無缺號）、`worklog.py`（每條記錄需帶時區的時間戳、`**執行模型**` 行、變更／核驗／未解決三個小節）、`claims.py`（HIPAA 合規、臨床有效、模型表現、測試通過數、覆蓋率聲明，無同行證據且未被否定時標記）、`finding.py`、`cli.py`、`__main__.py`。均為接收文字或檔名清單的純函式。CLI：`python -m tools.planlint`。
+- 同行證據的定義：反引號指令後接 `→`／`->`／冒號，或 `Evidence:`／`證據：` 標記。否定：同一子句內出現否定詞。這是啟發式規則，偏向漏報而非誤報。
+- 新增 `tools/__init__.py`，讓不帶參數的 `mypy` 不再把 `tools/planlint` 當成兩個模組名（任務 2.1 的備註記錄過此錯誤）。
+- 新增 `tools/planlint/baseline.txt`：登記 legacy `WORKLOG.md` 既有的 69 項發現，不改歷史。新增的工作不在其覆蓋內。
+- 新增 `tests/planlint/test_planlint_examples.py`（範例測試；屬性測試留給任務 3.2）。
+### 實際核驗結果
+- `python -m tools.planlint --no-baseline`（對真實 `docs/adr` 與 `WORKLOG.md`）：`docs/adr` 23 個檔案編號 0001–0023 連續，ADR 規則 0 項發現。`WORKLOG.md` 與其他檢查檔共 69 項：worklog-model 26、worklog-open-items 16、worklog-change 10、worklog-timestamp 4、worklog-verification 4、claim-test-count 8、claim-hipaa 1。四個時間戳違規標題是只有日期與 `America/Chicago`、沒有時分的 2026-12-12 條目。claim-hipaa 那一行是描述 mutation 測試注入該字樣，屬誤報，已登記在基線並註明原因。
+- 初版規則在 `DESIGN.md` 與 `WORKLOG.md` 的十六進位色碼（`F1FAF3`、`f17`）上誤報 claim-performance，已改為單詞邊界匹配。
+- 帶基線執行 `python -m tools.planlint`：0 項發現、69 項已登記，exit 0。
+- `ruff check tools/planlint`、`ruff format --check tools/planlint`：通過。`mypy`（不帶參數，strict）：15 檔無問題。
+- `pytest tests/planlint -q`：42 passed。
+### 未解決事項
+- 基線 69 項需由 WORKLOG 後續更正或另行決定是否保留；本任務未改任何舊條目。
+- 否定詞啟發式含單字「不」「未」，可能漏報；任務 3.2 的屬性測試應檢驗此邊界。
+- `tests/planlint` 不在 ruff／mypy 範圍內（範圍由任務 2.1 設定）。未提交、未推送。
+---
+## 2026-12-12 10:00 -06:00 (America/Chicago) — 任務 4.5：章節狀態，編輯即清除批准
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `psychtool_next/domain/section.py`（純程式碼，無 I/O，不匯入外層）：不可變 `SectionState`（key、text、saved、approved、reviewer、review_gate）。`edit()` 文字改變即清除批准與 reviewer 並標為未儲存，文字相同則原樣返回；`save()` 只設旗標；`approve()` 要求已儲存，並沿用舊版規則（正文不可為空；`licensed_clinician` 閘門須有非空 reviewer）。
+- `draft_from_model_output()` 產生未儲存、未批准的新草稿（R5.2，不繼承舊批准）。`check_generation()`／`is_clinician_authored()`：`clinical_impressions`、`recommendations` 鍵，或內容類型含 `diagnostic_conclusion`／`recommendation`，一律拒絕，固定原因碼 `clinician_authored_section_not_generated`（`GenerationRefused`），不含正文或鍵名。審閱閘門不單獨構成「僅臨床者撰寫」，與舊版 `report_templates.py` 一致。
+- 新增 `tests/next/test_section_state.py`（僅範例測試；屬性測試屬任務 4.6）。
+- 已讀舊版 `psychtool/core/sections.py`、`report_templates.py`、`tests/test_sections.py`、`tests/parity/test_parity_section_editing.py`。未改 `psychtool/`、`web/`。
+### 實際核驗結果
+- `ruff check psychtool_next`：通過；`ruff format --check psychtool_next`：12 檔已格式化；`mypy psychtool_next`（strict）：12 檔無問題；`lint-imports`：2 kept, 0 broken。
+- `pytest tests\next\test_section_state.py -q`：17 passed。
+- 變異驗證：暫時讓 `edit()` 不清除 `approved`，`test_changed_text_clears_approval_and_marks_unsaved` 失敗（1 failed, 16 passed）；還原後 `pytest tests\next\test_section_state.py -q` → 17 passed。
+### 未解決事項
+- 與舊版差異：舊版以 `status` 欄位加 `needs_review` 表示，這裡用 `approved` 布林值，`status` 只作衍生標籤（empty/draft/approved）；舊版儲存時可直接帶 `approved`，這裡必須先 `save()` 再 `approve()`。持久化、稽核列屬任務 6.5。屬性測試屬任務 4.6。未提交、未推送。
+
+---
+## 2026-12-12 11:00 -06:00 (America/Chicago) — 任務 2.3：CI 加入品質閘門
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- `.github/workflows/ci.yml`：保留原 uv 後端測試與 `web/` 的 bun install／test／build／playwright e2e，移到 `test` 工作。新增 `secret-scan`（固定 gitleaks v8.24.3 官方 release 二進位，`--config .gitleaks.toml`，`fetch-depth: 0`）、`quality`（`ruff check`、`ruff format --check`、`mypy`、`lint-imports`、`python -m tools.planlint`）、`web2`（`bun install --frozen-lockfile`、typecheck、lint、`bun run test`、build、Chromium 安裝加 e2e）。加 `permissions: contents: read`。沿用檔內既有的 checkout@v4、setup-uv@v5、setup-bun@v2。仍在每個 pull request 與 push 觸發。後端完整測試在 ubuntu 上全跑，未跳過任何測試。
+- `pyproject.toml`：`[tool.mypy]` 加 `explicit_package_bases = true` 與 `mypy_path = "."`，避免 `tools/planlint` 被當成 `planlint` 與 `tools.planlint` 兩個模組。未改 planlint 行為。
+- 前置問題 RUF001（`tools/planlint/worklog.py:25`）：當前樹上 `ruff check`（含 `--isolated --select RUF001`）已通過，該行全形冒號已寫成 `\uff1a`，無需再改，也未加 noqa。
+### 實際核驗結果
+- `ruff check`：通過。`ruff format --check`：15 檔已格式化。`mypy`（不帶參數）：15 檔無問題；`mypy tools/planlint/finding.py tools/planlint/cli.py`：無問題。`lint-imports`：2 kept, 0 broken。`python -m tools.planlint`：0 項發現、69 項已基線，exit 0。
+- `web2`：`bun install --frozen-lockfile`（無變更）、`typecheck`、`lint`、`bun run test`（2 pass）、`build` 均成功。
+- `yaml.safe_load` 解析新 ci.yml 成功（4 個工作）。gitleaks 下載網址 HTTP 200。
+### 未解決事項
+- 未能本機驗證：gitleaks 實際掃描結果（本機無二進位）、ubuntu-latest 上的行為（含 13 個僅 Windows 失敗的舊測試在 Linux 是否通過）、web2 e2e（本次未跑）、actionlint（未安裝）。`web/` 在 CI 中與 `web2/` 的 playwright 都使用 `bunx playwright install`，web2 的 Playwright 版本固定為 1.65.1。未提交、未推送。
+
+---
+## 2026-12-12 10:02 -06:00 (America/Chicago) — 任務 6.1：SQLite CaseStore（case_id 入每個鍵）
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `psychtool_next/adapters/store/`：`case_store.py`（`CaseStore`）、`schema.py`（版本化遷移）、`records.py`、`errors.py`、`__init__.py`。未動 `psychtool/`、`web/`，未匯入 `section.py`。
+- 表：cases、materials、claims、sections、staged_requests、audit_entries。子表主鍵含 `case_id`，claims 對 materials 用 `(case_id, material_id)` 複合外鍵，故不可能指向他案資料。資料表 `ON DELETE CASCADE`；audit_entries 為 `RESTRICT` 並以觸發器禁止 UPDATE／DELETE，因此已有稽核列的案無法刪除（保留策略留待後續決定，本任務未提供 delete_case）。
+- 每個讀寫方法都帶 `case_id`，SQL 全部以 `?` 綁定；唯一例外是 `PRAGMA user_version`（SQLite 不能綁定），其值來自 `range()` 的整數。連線：WAL、`synchronous=FULL`、`foreign_keys=ON`、busy_timeout。遷移每步在單一交易內，失敗則版本不變；較新版本的資料庫拒絕開啟。
+- 稽核列：action／actor 僅接受名稱形狀（拒絕自由文字），每案一條雜湊鏈（prev_hash → entry_hash），`verify_audit_chain` 可驗。沿用舊版思路，欄位已縮到設計的 AuditEntry 加雜湊。
+- 新增 `tests/next/test_case_store.py`（19 個範例測試，含跨案讀取、猜中 id、跨案寫入、跨案外鍵、SQL 元字元、觸發器、鏈篡改、遷移）。屬性測試留給 6.2。
+### 實際核驗結果
+- `ruff check psychtool_next`：通過；`ruff format --check psychtool_next`：14 檔已格式化；`mypy psychtool_next`（strict）：14 檔無問題；`lint-imports`：2 kept, 0 broken。
+- `pytest tests/next/test_case_store.py`：19 passed；`pytest tests/next`：225 passed。
+- 變異驗證：把 `get_claim` 的 `case_id` 過濾拿掉，3 個測試變紅；還原後全綠。
+### 未解決事項
+- 無案刪除與稽核保留策略；claims 的 status、sections 的 approval 目前是純欄位（approval 為布林），領域規則由應用層負責。`tests/next` 不在 ruff／mypy 範圍。未提交、未推送。
+---
+## 2026-12-12 10:20 -06:00 (America/Chicago) — 任務 3.3：README 數字、連結、SVG 與 token 檢查
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `tools/planlint/readme.py`（三語 README 數字抽取與一致性、對 AGENTS.md 預期值、對 `references/`／`fixtures/` 來源檔計數）、`links.py`（相對連結與 `img src`／`href` 解析、語言切換連結）、`svg.py`（viewBox、rx、title；禁 script、foreignObject、外部字型與網路參照，`xmlns` 命名空間不算）、`tokens.py`（DESIGN.md token 表與 CSS 頂層 `:root` 比對，處理 `a` / `b` 多名稱列、`var()` 別名，忽略 `@media` 內的 `:root`）。
+- `tools/planlint/cli.py` 只做加法：新增 `collect_docs`、`collect(root, css_path)` 與 `--css` 參數；未改 `worklog.py`、`finding.py`。未動 `psychtool/`、`web/`。
+- 新增 `tests/planlint/test_readme.py`（範例測試；屬性測試留給 3.4）。
+### 實際核驗結果
+- `ruff check tools/planlint tests/planlint`：通過；`ruff format --check`：11 檔已格式化；`mypy tools/planlint`（strict）：11 檔無問題；`pytest tests/planlint`：通過。
+- 對真實倉庫執行 `python -m tools.planlint --no-baseline --css web/src/App.css`：新檢查 0 項發現。三份 README 的 7 個數字（4 查詢、35 去重、9 研究＝4 評估＋5 文書、2 例、3 組）一致且等於 AGENTS.md；來源檔計數也相符（ledger `query_runs`=4、`unique_records`=35；評估矩陣 A1–A4、文書矩陣 D1–D5；fixtures `cases`=2、`variants`=3）。3 份 README 的相對連結與 `img src`、語言切換連結全部可解析；`assets/readme/` 10 個 SVG 全部符合靜態規則；DESIGN.md 30 個 token 與 `web/src/App.css` 的 `:root` 全部一致。其餘發現均來自既有的 worklog／claims 檢查（69 項已基線，另有他任務新增條目的 1 項 `claim-test-count`）。
+### 未解決事項
+- 「9 項研究」只由矩陣列數推算，未核對各研究的實質核讀程度。`tokens.css` 尚不存在，CI 接線需在 9.1 之後傳入其路徑。DESIGN.md 到 CSS 為單向比對（CSS 多出的 token 不報）。舊 README 的閱讀順序表缺步驟 2（既有內容，未改）。未提交、未推送。
+
+---
+## 2026-12-12 10:10 -06:00 (America/Chicago) — 任務 3.7：docs/solutions 與 planlint 守卫／评审条目检查
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `docs/solutions/README.md`（分类、front matter 字段 `module`、`tags`、`problem_type`、`lesson`、`guard`）與一則範例 `docs/solutions/best-practice/restore-process-env-in-finally.md`，內容取自 CODING_STANDARDS.md「測試」一節（PR 18）；守卫為 `tests/test_spotcheck.py::test_spotcheck_restores_process_environment`，已確認該測試存在。
+- 新增 `tools/planlint/solutions.py`：`check_solution_note`（front matter 須含 `lesson`、`guard`，守卫檔須存在，給出測試名時檔內須有 `def <name>`）與 `check_review_entries`（設為 `new` 的 capability 須有含 `Review:`／`評審`／`评审` 與該名稱的 WORKLOG 條目）。
+- `tools/planlint/cli.py` 只做加法：新增 `collect_solutions` 並在 `collect` 中呼叫；capability 設定讀自可選的 `psychtool_next/capabilities.json`（`{名稱: "legacy"|"new"}`），該檔目前不存在，故倉庫中沒有 `new` capability，評審條目檢查暫無對象。
+- 修正任務 4.5 條目中「還原後」那一行的通過計數，使其帶上 `pytest tests\next\test_section_state.py -q` 命令；未動舊條目。
+- 新增 `tests/planlint/test_solutions.py`（範例測試）。未動 `psychtool/`、`web/`。
+### 實際核驗結果
+- `ruff check tools\planlint tests\planlint\test_solutions.py`：通過；`ruff format --check tools\planlint tests\planlint\test_solutions.py`：13 檔已格式化；`mypy tools\planlint`（strict）：12 檔無問題。
+- `pytest tests\planlint -q` → 71 passed。
+- `python -m tools.planlint` → `planlint: 0 finding(s), 69 baselined`（含修正後的 4.5 條目，不再有 `claim-test-count`）。
+### 未解決事項
+- capability 設定檔的正式位置與格式尚未由設計文件確定，目前只是約定的可選 JSON 路徑；`new` 的評審條目檢查需待該檔存在才會實際作用。未提交、未推送。
+---
+## 2026-12-12 10:40 -06:00 (America/Chicago) — 任務 5：檢查點（領域與工具）；Review: egress、profile_policy、section_state、case_store、capability_router
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 無功能變更。只執行檢查、做一次評審與變異驗證（變異於同一命令內還原），並新增本條目。未動 `psychtool/`、`web/`。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff.exe check` → All checks passed。
+- `.venv\Scripts\ruff.exe format --check` → 26 files already formatted。
+- `.venv\Scripts\mypy.exe`（無參數）→ Success: no issues found in 26 source files。
+- `.venv\Scripts\lint-imports.exe` → Contracts: 2 kept, 0 broken（分析 30 檔、46 依賴）。
+- `.venv\Scripts\python.exe -m tools.planlint` → `planlint: 0 finding(s), 69 baselined`。
+- `.venv\Scripts\pytest.exe tests/next tests/planlint tests/parity -q` → 361 passed, 1 warning（無 skip、無 fail）。
+- `web2/`：`bun run typecheck` → 通過（`tsc -b` 無輸出）；`bun run lint` → 通過（`eslint .` 無輸出）；`bun test src` → 2 pass, 0 fail；`bun run build` → 成功（27 modules transformed）。
+- `.venv\Scripts\pytest.exe tests -q` → 1249 passed, 13 failed。13 項失敗與任務 2.1 條目記錄的 Windows 既有失敗同類，分布吻合：SIGKILL 缺失 5 項（`test_send_lock_recovery` 3、`test_store_durability` 2）、`/proc/mounts` 2 項（`test_selfcheck`）、CRLF 腳本 1 項（`test_launcher`）、SQLite 檔鎖 2 項（`test_spotcheck`）、config 預設值 1 項（`test_config`）、子行程逾時 1 項（`test_debug_tracebacks`）、本機 socket 斷言 1 項（`test_server_transport`）。全部位於 `tests/` 下的舊系統測試檔，沒有新增失敗，沒有任何 `tests/next`、`tests/planlint`、`tests/parity` 失敗。未在 HEAD 乾淨工作樹重跑，故「同一批 13 項」依任務 2.1 的類別與數量比對，不是逐項重跑比對。
+### 評審（Review:）
+依據 CODING_STANDARDS.md 與 REVIEW.md，範圍為未提交的 `psychtool_next/`、`tools/planlint/`、`tests/next`、`tests/planlint`、`tests/parity`、`web2/`、`pyproject.toml`、`.github/workflows/ci.yml`。
+- **Gate edits**：無放寬。`git diff -- .github/workflows/ci.yml pyproject.toml` 只有新增（`secret-scan`、`quality`、`web2` 三個 CI 任務與 dev 依賴、ruff／mypy 設定）。測試中沒有 `skip`／`xfail`／放寬的閾值；`tests/parity/harness.py` 的 `pytest.skip` 只在選擇尚未接線的 New_System 轉接器時觸發，本次 361 項中無 skip。已知範圍限制：`tests/` 不在 ruff／mypy 範圍內（任務 2.1 設定的範圍，非本次放寬）。
+- **egress**：Critical 無。核准綁定內容哈希，`approve` 與 `send` 都用 `hmac.compare_digest` 重算並比對；不符則重設為 drafted 且不呼叫 transport；傳輸失敗進 `uncertain` 且終態不可重送；輸出未通過檢查進 `blocked` 並不回傳文字。Informational：若 `output_check` 自身拋例外，請求停在 `sending`（無法重送，屬 fail-closed，但狀態不會落到終態）。
+- **profile_policy**：Critical 無。`real` 檔拒絕任何非本機端點，`http` 傳輸拒絕非本機端點，非本機僅 `vertex` 傳輸在合成檔允許；未知檔位／傳輸與無法明確解析的 URL 一律拒絕，不做 DNS 解析。與 AGENTS.md 與 ADR 0022 一致。
+- **section_state**：Critical 無。編輯改變文字即清除 approval 與 saved；模型輸出以全新狀態進入（未儲存、未核准）；診斷與建議類章節以固定理由拒絕生成；`licensed_clinician` 無審閱者不可核准。
+- **case_store**：Critical 無。每個方法與每條 SQL 都帶 `case_id`，值全走 `?` 綁定，寫入在 `BEGIN IMMEDIATE` 交易內，稽核行以雜湊鏈相連並有禁止 UPDATE／DELETE 的觸發器，稽核動作與行為人以白名單格式驗證，錯誤訊息為固定字串。Informational 兩項：（1）`save_staged` 不驗證 `content_hash` 等於 `content` 的哈希，哈希綁定由領域層（`EgressRequest`）負責，儲存層信任呼叫端；（2）`set_staged_state` 不檢查狀態轉移合法性（例如終態到 `sending`），同樣依賴領域層。兩項在接線任務（應用層／介面層）時應確保只經領域狀態機寫入。
+- **capability_router**：Critical 無。只有設定為 `new` 且最新 parity 結果全綠才解析為 `new`；無結果、空 checks、無效設定值與任何失敗檢查都回到 `legacy` 並標明失敗檢查；legacy 不被停用。
+- **變異驗證**（改壞後跑對應測試，確認變紅，再還原；還原後 `.venv\Scripts\pytest.exe tests/next tests/planlint tests/parity -q` → 361 passed，`ruff format --check` → 26 files already formatted）：
+  - 移除 `egress.send` 的哈希重算比對，`pytest tests/next/test_egress_machine.py` → 2 failed, 10 passed。
+  - 讓 `profile_policy.check` 的 `real` 分支失效，`pytest tests/next/test_profile_policy.py` → 35 failed, 124 passed。
+  - 讓 `SectionState.edit` 不清除 approval，`pytest tests/next/test_section_state.py` → 2 failed, 15 passed。
+  - 讓 `capability_router.resolve` 跳過綠燈檢查，`pytest tests/next/test_capability_router.py` → 3 failed, 7 passed。
+  - 讓 `set_claim_status` 的 UPDATE 不再按 `case_id` 過濾，`pytest tests/next/test_case_store.py` → 1 failed, 18 passed。
+### 未解決事項
+- 13 項 Windows 既有失敗仍待另案處理（CI 為 Linux，需在 CI 上確認）。上述兩項 `case_store` Informational 與 `output_check` 例外狀態屬後續接線時要處理的事項，本任務不改碼。未提交、未推送。

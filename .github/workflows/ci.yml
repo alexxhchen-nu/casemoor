@@ -4,7 +4,51 @@ on:
   pull_request:
   push:
 
+permissions:
+  contents: read
+
 jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Official gitleaks release binary, pinned; uses .gitleaks.toml.
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tgz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks version
+
+      - name: Secret scan
+        run: ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Lint (ruff check)
+        run: uv run --extra dev ruff check
+
+      - name: Format (ruff format --check)
+        run: uv run --extra dev ruff format --check
+
+      - name: Types (mypy)
+        run: uv run --extra dev mypy
+
+      - name: Import boundaries (lint-imports)
+        run: uv run --extra dev lint-imports
+
+      - name: Plan lint (planlint)
+        run: uv run --extra dev python -m tools.planlint
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -37,4 +81,40 @@ jobs:
 
       - name: End-to-end test
         working-directory: web
+        run: bun run e2e
+
+  web2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        working-directory: web2
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: web2
+        run: bun run typecheck
+
+      - name: Lint
+        working-directory: web2
+        run: bun run lint
+
+      - name: Unit tests
+        working-directory: web2
+        run: bun run test
+
+      - name: Build
+        working-directory: web2
+        run: bun run build
+
+      - name: Install Chromium for Playwright
+        working-directory: web2
+        run: bunx playwright install --with-deps chromium
+
+      - name: End-to-end test
+        working-directory: web2
         run: bun run e2e

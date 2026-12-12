@@ -1,0 +1,369 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Record Parity_Suite tests in `tests/parity/` against the Legacy_System for case creation, upload, claim review, section editing, egress and recovery, using synthetic fixtures only": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660633
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089679312
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090692428
+      }
+    ],
+    "1.2 Build the `capability_router` with per-capability `legacy` or `new` settings, falling back to `legacy` when a parity check fails": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660725
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090707605
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091050881
+      }
+    ],
+    "2.1 Configure ruff, mypy strict, pytest, Hypothesis and gitleaks in `pyproject.toml`; keep `uv.lock` pinned and the `psychtool` and `psychtool-server` entry points": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660780
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089683822
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090693638
+      }
+    ],
+    "2.2 Configure TypeScript strict, ESLint, fast-check and Playwright in `web2/`; keep the bun lockfile": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660835
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089688185
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090694070
+      }
+    ],
+    "2.3 Update `.github/workflows/ci.yml` to run lint, types, import boundaries, planlint, secret scan, backend tests, frontend tests, build and e2e on every pull request": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660925
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091070469
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091412170
+      }
+    ],
+    "3.1 Implement ADR sequence, WORKLOG field and unverified-claim checks in `tools/planlint/`": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089660983
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090713333
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091051783
+      }
+    ],
+    "3.3 Implement README figure agreement, relative link and `img src` resolution, SVG static rules, and `DESIGN.md` to `tokens.css` comparison": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661040
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091077539
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091413075
+      }
+    ],
+    "3.5 Add import-linter contracts for domain, application, adapters and interfaces layers": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661095
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090718269
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091052351
+      }
+    ],
+    "3.7 Add `docs/solutions/` and planlint checks that each Learning_Note names an existing guard and that each `new` capability has a review entry in WORKLOG.md": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661149
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091448900
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091580574
+      }
+    ],
+    "4.1 Implement the egress state machine with prepare, approve and send, hash check at send, and terminal states": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661206
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090724203
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091052804
+      }
+    ],
+    "4.3 Implement `ProfilePolicy` with the real, synthetic `http` and `vertex` rules and the `fake` default": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661267
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797090729826
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091053161
+      }
+    ],
+    "4.5 Implement section state so that editing clears approval": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661327
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091082215
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091414018
+      }
+    ],
+    "5. Checkpoint: domain and tooling": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661387
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091591612
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797092187146
+      }
+    ],
+    "6.1 Implement the SQLite `CaseStore` with the case id in every key": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661453
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091087598
+      },
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091415647
+      }
+    ],
+    "6.3 Implement `IngestUpload` with type and size validation, type-only errors and identifier processing before persistence": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661518
+      }
+    ],
+    "6.5 Implement `StoreModelOutput` and `SaveSection` with audit entries": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661585
+      }
+    ],
+    "6.7 Implement `LegacyImporter` and verify it on the synthetic fixtures": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661651
+      }
+    ],
+    "7.1 Build the FastAPI server with exact preview and hash responses, same-origin CSP and type-only upload errors": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661719
+      }
+    ],
+    "7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661821
+      }
+    ],
+    "8. Checkpoint: backend parity": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661885
+      }
+    ],
+    "9.1 Create `tokens.css`, the app shell with three regions, the persistent privacy banner, and no export entry": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089661947
+      }
+    ],
+    "9.2 Build `StatusTag`, `SectionRail`, `SectionEditor`, `SourceInspector` and `PrimaryActionBar`": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662011
+      }
+    ],
+    "9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662077
+      }
+    ],
+    "9.4 Write Playwright tests for layout, source inspector, single primary action, no export, privacy banner, keyboard path, contrast, reduced motion and transparency, and visual diff": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662155
+      }
+    ],
+    "10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662225
+      }
+    ],
+    "10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662299
+      }
+    ],
+    "10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662360
+      }
+    ],
+    "11. Final checkpoint": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797089662421
+      }
+    ],
+    "1. Record the legacy parity baseline": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091051218
+      }
+    ],
+    "2. Set up tooling and quality gates": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091412421
+      }
+    ],
+    "4. Implement the domain layer": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091414190
+      }
+    ],
+    "3. Build planlint and import boundaries": [
+      {
+        "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797091580654
+      }
+    ]
+  }
+}
