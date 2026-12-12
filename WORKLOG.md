@@ -1046,3 +1046,49 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 ### 未解決事項
 
 - 與上一則相同。
+---
+## 2026-12-12 America/Chicago — 接入 Compound Engineering 並起草編碼標準
+**執行模型**：Auto（由伺服器動態選擇，實際型號未知）
+### 變更
+- 新增 `.compound-engineering/config.yaml` 與 `config.example.yaml`（設定項預設全部註解，行為不變）。
+- `.gitignore` 加入 `.context/compound-engineering/`。
+- 新增 `CODING_STANDARDS.md`（4 條規則，來源為本機修復提交 7800347、348f983、b8f5b3a、347854d）與 `REVIEW.md`（最小版）。
+- `AGENTS.md` 的 Agent skills 清單加入編碼標準、評審策略與 `docs/solutions/` 三條指針。
+- 規格 `psychtool-redesign` 的學習筆記目錄由 `docs/learnings/` 改為 `docs/solutions/`，與 CE 預設一致。
+### 實際核驗
+- 健康檢查以手動等價項執行（本機無 `bash`）：`gh`、`jq`、`node 26.13.1`、`npx` 可用；`agent-browser`、`ast-grep` 缺，皆為可選。
+- `gh pr list` 連線逾時，讀不到 PR 與評審留言，標準文件只依本機 72 個提交中的 9 個修復類提交與既有規則。
+- 未跑測試，未提交，未推送。
+### 未解決事項
+- GitHub 可連線後，重新以 PR 評審證據更新 `CODING_STANDARDS.md` 與 `REVIEW.md`。
+- `STRATEGY.md` 不存在，可另用 `ce-strategy` 建立。
+- 規格任務尚未開始執行。
+
+---
+## 2026-12-12 America/Chicago — 补充 PR 评审证据并起草 STRATEGY.md
+**执行模型**：Auto（由伺服器動態選擇，實際型號未知）
+### 變更
+- GitHub 連線恢復（gh 已登入，讀到 25 個 PR），以 PR 評審補充 CODING_STANDARDS.md（9 條規則）與 REVIEW.md（嚴重度、必查項、不標記項）。
+- 新增 STRATEGY.md 草稿：HIPAA 與更多材料類型寫為未實現目標，不寫成已實現或已合規。
+### 實際核驗
+- gh pr list 與 PR 評審正文讀取成功。ce-strategy 技能未安裝，改以 PRODUCT.md 為底稿手動起草。未跑測試，未提交。
+### 未解決事項
+- STRATEGY.md 待使用者確認；成功指標與待決問題未定。
+
+---
+## 2026-12-12 America/Chicago — STRATEGY.md 定稿並提交
+**執行模型**：Auto（由伺服器動態選擇，實際型號未知）
+### 變更
+- STRATEGY.md 加入三項成功指標（用戶確認）與 references/ 中 HIPAA 與 AI 的依據；HIPAA 與更多材料類型仍寫為未實現目標。
+- 提交 CE 設定、CODING_STANDARDS.md、REVIEW.md、STRATEGY.md、AGENTS.md 指針與 psychtool-redesign 規格。
+### 實際核驗
+- 未跑測試與構建（本輪僅文件與設定）。提交號與推送結果見下一則。
+### 未解決事項
+- 成功指標的數值目標、首個部署機構、HIPAA 評估負責人仍未定。
+
+---
+## 2026-12-12 America/Chicago — 提交與推送結果
+**執行模型**：Auto（由伺服器動態選擇，實際型號未知）
+### 實際核驗
+- 提交 bb3d70b。分支 ce-setup-and-redesign-spec 推送成功，已開 PR #26（https://github.com/alexxhchen-nu/psychtool/pull/26）。
+- 本地 main 比遠端 main 多 1 個提交（bb3d70b），尚未處理。CI 結果尚未查看。
