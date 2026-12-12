@@ -1085,3 +1085,10 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 未跑測試與構建（本輪僅文件與設定）。提交號與推送結果見下一則。
 ### 未解決事項
 - 成功指標的數值目標、首個部署機構、HIPAA 評估負責人仍未定。
+
+---
+## 2026-12-12 America/Chicago — 提交與推送結果
+**執行模型**：Auto（由伺服器動態選擇，實際型號未知）
+### 實際核驗
+- 提交 bb3d70b。分支 ce-setup-and-redesign-spec 推送成功，已開 PR #26（https://github.com/alexxhchen-nu/psychtool/pull/26）。
+- 本地 main 比遠端 main 多 1 個提交（bb3d70b），尚未處理。CI 結果尚未查看。
