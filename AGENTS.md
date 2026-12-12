@@ -59,3 +59,6 @@ HIPAA 相关要求是产品架构的核心约束，须在文件上传、OCR、�
 - **Issue tracker**：本地 Markdown，见 `docs/agents/issue-tracker.md`。
 - **Triage 标签**：默认五态，见 `docs/agents/triage-labels.md`。
 - **域文档**：单上下文 `GLOSSARY.md` + `docs/adr/`，消费规则见 `docs/agents/domain.md`。
+- **编码标准**：`CODING_STANDARDS.md` 是代码须遵守的规则；写代码或评审代码前先读。某次改动确立或废止规则时更新它。
+- **评审策略**：`REVIEW.md` 记录本仓库评审的行为（严重度含义、不标记项、证据要求）；评审前读。
+- **已记录的解法**：`docs/solutions/` 存放过往问题（缺陷、最佳实践、流程模式）的解法，按类别组织，带 YAML 头部（`module`、`tags`、`problem_type`）；在已有记录的区域实现或调试时可检索。

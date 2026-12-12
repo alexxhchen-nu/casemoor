@@ -37,3 +37,5 @@ EW Report Template.pdf
 .scratch/tmp*
 .worktrees/
 .superpowers/
+
+.context/compound-engineering/
