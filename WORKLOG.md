@@ -1317,3 +1317,53 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
   - 讓 `set_claim_status` 的 UPDATE 不再按 `case_id` 過濾，`pytest tests/next/test_case_store.py` → 1 failed, 18 passed。
 ### 未解決事項
 - 13 項 Windows 既有失敗仍待另案處理（CI 為 Linux，需在 CI 上確認）。上述兩項 `case_store` Informational 與 `output_check` 例外狀態屬後續接線時要處理的事項，本任務不改碼。未提交、未推送。
+
+---
+## 2026-12-12 10:25 -06:00 (Central Standard Time) — 任務 6.3：IngestUpload（類型與大小驗證、僅類型錯誤、持久化前處理識別碼）
+**執行模型**：Kiro 規格任務子代理
+### 變更
+- 新增 `psychtool_next/application/ingest_upload.py`：`IngestUpload.execute` 依序做 per-case 合成確認、類型與 10 MiB 大小驗證與 UTF-8 解碼（`.txt`/`.md` 限定，`.pdf/.png/.jpg/.jpeg` 固定說明拒絕、不跑 OCR）、分段、受保護測驗內容篩查（篩查拋例外即整份拒絕，ADR 0013）、識別碼處理，最後才呼叫儲存。篩查、識別碼處理與儲存皆以 Protocol 注入；不匯入 adapters／interfaces，也沒有任何 transport／模型依賴。
+- 拒絕一律為 `UploadRejected`，只帶允許清單內的原因碼與固定訊息，不含檔名、內容、被擋段落或例外原文。全部被擋時只寫一筆稽核（`record_protected_block`），不建立材料。識別碼處理失敗或輸出未對齊同樣失敗即拒絕（`identifier_check_failed`，本任務新增的原因碼，舊系統無對應）。
+- 新增 `tests/next/test_ingest_upload.py`（範例測試，含呼叫順序斷言與內容外洩斷言）。屬性測試留給 6.4。未動 `psychtool/`、`web/`。
+### 實際核驗結果
+- `.venv\Scripts\ruff.exe check psychtool_next` → All checks passed；`.venv\Scripts\ruff.exe format --check psychtool_next` → 16 files already formatted。
+- `.venv\Scripts\mypy.exe`（無參數，strict）→ Success: no issues found in 28 source files。
+- `.venv\Scripts\lint-imports.exe` → Contracts: 2 kept, 0 broken。
+- `.venv\Scripts\pytest.exe tests/next/test_ingest_upload.py -q` → 28 passed, 1 warning。
+- 變異驗證：把確認檢查改成 `if False:` 後，同一命令 → 2 failed, 26 passed；還原後 → 28 passed。
+### 未解決事項
+- 真實的篩查（`psychtool.core.protected` 規則）與識別碼處理器（`psychtool.core.redact`）尚未有 `psychtool_next` 版本的轉接器，需在接線任務中提供並以 Protocol 對上。per-case 確認的紀錄（貼上時寫入）不在本任務範圍。`ProcessedMaterial` 與 `CaseStore.add_material` 的欄位尚未對接。未提交、未推送。
+
+## 2026-12-12 10:30 -06:00 任務 6.5：StoreModelOutput 與 SaveSection（執行模型：Kiro 子代理）
+- 新增 `psychtool_next/application/sections.py`：`SectionService.store_model_output`（用 `draft_from_model_output`，清除舊核准；診斷／建議類章節拒絕；來源 claim 須存在於同一案件，否則不寫入）與 `save_section`（寫入文字與 saved，附稽核項）。稽核動作 `section.store_model_output`、`section.save`。持久化經 `SectionStore` Protocol，應用層不匯入轉接器。
+- 關閉 task-5 檢查點三項：(a) `case_store.save_staged` 拒絕 `content_hash != sha256(content)`；(b) `case_store.set_staged_state` 依新增的 `domain/egress.ALLOWED_TRANSITIONS`／`can_transition` 拒絕非法轉移；(c) `egress.send` 在 `output_check` 拋例外時落到終態 `blocked`（類別 `output_check_failed`），不回傳文字。
+- 測試：`tests/next/test_sections.py`（新）、`test_case_store.py`、`test_egress_machine.py`；`_populate` 改用真實哈希。
+- 核驗：`ruff check`／`ruff format --check`（本任務觸及的 sections.py、adapters/store、domain）通過；`mypy psychtool_next` 無問題；`lint-imports` 2 kept, 0 broken；`pytest tests/next/test_sections.py test_case_store.py test_egress_machine.py test_section_state.py` → 98 passed。變異驗證：停用轉移檢查 → test_case_store 42 failed；停用哈希檢查 → 1 failed；`except Exception` 改 `KeyError` → test_egress_machine 1 failed；均已還原。
+- 未解決：來源 claim 僅在回傳值中附帶，未持久化（schema 無章節—claim 關聯，需遷移 v2）；章節寫入與稽核為兩次儲存呼叫，非同一交易；`pytest tests/next` 全量有 5 項失敗，皆在並行中的 `test_legacy_import.py`（6.7），`psychtool_next/adapters/legacy_import/readers.py` 有 5 處 ruff E501 與格式問題，非本任務。未提交、未推送。
+## 2026-12-12 10:33 -06:00 任務 6.7：LegacyImporter（執行模型：Kiro 規格任務子代理）
+### 變更
+- 新增 `psychtool_next/adapters/legacy_import/`（`importer.py`、`readers.py`、`source.py`、`report.py`、`__init__.py`）。`LegacyImporter(target).import_sqlite(path)` 以 URI `mode=ro` 唯讀讀舊 SQLite（僅接受 `user_version == 9`）；`import_json_workspace(dir)` 以純檔案讀取讀 ADR 0005 JSON 工作區。不匯入舊 `psychtool` 套件。先讀完並在記憶體建出完整計畫，才開啟目標庫，再於單一交易寫入。
+- `psychtool_next/adapters/store/case_store.py` 新增 `CaseStore.batch()`（可巢狀、任何例外整批回滾；批內 `_tx` 併入外層交易），供匯入全有或全無。其餘行為不變。
+- 對應規則：材料只存各 id 最新版（`text_hash` = 段落文字以空行相接後的 SHA-256）；主張只存最新版，`span` = 所引段落在材料相接文字中的字元範圍，`status` 照舊；章節 id = `<template_id>.<section_id>`，`approval = (status == approved)`，`saved = (status != empty)`；暫存請求 `content` = 外送信封的正規化 JSON，`content_hash` 依新規則重算，`invalidated→drafted`、`send_interrupted→uncertain`；稽核保留動作名稱、順序、時間戳（新鏈重建，actor 固定為 `legacy_import`）。
+- 已存在且內容完全相同的案件不重寫（冪等，`already_present`）；內容不同則中止（`conflict_existing_case`）。非 synthetic 檔次一律拒絕。錯誤只帶固定原因碼，`raise ... from None`，不含文字內容。
+- 新增 `tests/next/test_legacy_import.py`（18 個範例測試，用舊程式碼在暫存目錄建舊 SQLite 與 JSON 工作區，也匯入 `fixtures/case_a001`）。屬性測試留給 6.8。未動 `psychtool/`、`web/`。
+### 實際核驗結果
+- `.venv\Scripts\python.exe -m pytest tests/next/test_legacy_import.py -q` → 18 passed, 1 warning。
+- `.venv\Scripts\python.exe -m pytest tests/next -q` → 321 passed, 1 warning。
+- `.venv\Scripts\ruff.exe check psychtool_next tests/next/test_legacy_import.py` → All checks passed；`.venv\Scripts\ruff.exe format --check psychtool_next tests/next/test_legacy_import.py` → 22 files already formatted。
+- `.venv\Scripts\mypy.exe`（strict）→ Success: no issues found in 33 source files。
+- `.venv\Scripts\lint-imports.exe --config .importlinter` → Contracts: 2 kept, 0 broken。
+- 變異驗證：`if existing != snap:` 改 `if False:` → 1 failed, 17 passed；`with store.batch():` 改 `if True:` → 2 failed, 16 passed；還原後 18 passed。
+- 合成資料的讀／寫計數（兩案、每案材料 2 個 id 共 3 版、主張 1 個 id 2 版、章節 3 個 id 共 4 版、暫存 2、另 1 筆無案件稽核列）：read 材料 6／主張 4／章節 8；written 材料 4／主張 2／章節 6，差額都有對應的 `*.superseded_versions` 或 `audit_entries.unattached` 條目。
+### 未解決事項（開放項目）
+新 schema 沒有位置、已列入 `ImportReport.unmapped`（不靜默丟棄）的舊欄位，需決定是否要遷移 v2：
+- 材料：title、provider、date、段落文字與段落 id（只留雜湊）；舊版本（僅存最新版）。
+- 主張：provider_role、observation_setting、record_time、event_time、category、topic、來源版本與段落 id（只留字元範圍）；舊版本。
+- 證據列、主張—證據連結、句子與句子—證據連結、維度表：新 schema 無證據表，全未匯入，只計數。
+- 章節：template_version、claim_ids、review_gate、reviewer、句子、draft 與 needs_review 的區別、舊版本。
+- 暫存請求：purpose、data_tier、identifier_categories、approval_mode、reviewer、approval_reason、各時間戳、鎖擁有者、來源引用的 evidence_ids、舊雜湊、invalidated 與 drafted 的區別。
+- 稽核：object_type、object_id、content_hash、destination、item_count、value、舊鏈雜湊；case_id 為空或不屬任何匯入案件的列。
+- 案件：known_names、synthetic_confirmed_at。`material_token_maps`（可逆遮蔽對照）刻意不讀不複製，只計數。
+- 風險待決：舊 `approved` 暫存請求以新雜湊規則重算 `content_hash` 後仍為 `approved`，核准沿用而非重新核准；是否改降為 `prepared` 需產品決定。
+- 屬性 16（匯入再匯出等價）需要匯出函式，本任務未做；因上列欄位無處可放，往返等價只能定義在新 schema 能表達的子集，留給 6.8 決定。
+- 讀取舊 SQLite 僅支援 schema v9；舊版需先用舊程式升級。未提交、未推送。

@@ -244,6 +244,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661518
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797092516250
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797093245410
       }
     ],
     "6.5 Implement `StoreModelOutput` and `SaveSection` with audit entries": [
@@ -251,6 +261,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661585
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797092521879
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797093245719
       }
     ],
     "6.7 Implement `LegacyImporter` and verify it on the synthetic fixtures": [
@@ -258,6 +278,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661651
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797092528114
+      },
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797093246088
       }
     ],
     "7.1 Build the FastAPI server with exact preview and hash responses, same-origin CSP and type-only upload errors": [
@@ -363,6 +393,13 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797091580654
+      }
+    ],
+    "6. Implement application and adapters": [
+      {
+        "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797093246174
       }
     ]
   }

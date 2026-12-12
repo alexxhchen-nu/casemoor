@@ -19,7 +19,7 @@ from psychtool_next.adapters.store import (
     StoreConflictError,
 )
 from psychtool_next.adapters.store import schema as store_schema
-from psychtool_next.domain.egress import EgressState
+from psychtool_next.domain.egress import ALLOWED_TRANSITIONS, EgressState, content_hash
 
 H = "a" * 64
 
@@ -47,7 +47,7 @@ def _populate(store: CaseStore, case_id: str) -> None:
         case_id,
         id="r1",
         content="payload",
-        content_hash=H,
+        content_hash=content_hash("payload"),
         destination="fake",
         source_versions=(("m1", 1),),
         state=EgressState.PREPARED,
@@ -276,3 +276,65 @@ def test_every_case_table_has_case_id_in_primary_key(db_path: Path, store: CaseS
         assert "case_id" in audit_cols
     finally:
         raw.close()
+
+
+def test_save_staged_rejects_hash_that_does_not_match_content(store: CaseStore) -> None:
+    with pytest.raises(StoreConflictError):
+        store.save_staged(
+            "alpha",
+            id="r9",
+            content="payload",
+            content_hash=H,
+            destination="fake",
+            source_versions=(),
+            state=EgressState.PREPARED,
+        )
+    assert store.get_staged("alpha", "r9") is None
+
+
+@pytest.mark.parametrize(
+    ("source", "target"),
+    [
+        (source, target)
+        for source in EgressState
+        for target in EgressState
+        if target not in ALLOWED_TRANSITIONS[source]
+    ],
+)
+def test_set_staged_state_rejects_every_illegal_transition(
+    store: CaseStore, source: EgressState, target: EgressState
+) -> None:
+    store.save_staged(
+        "alpha",
+        id="r2",
+        content="x",
+        content_hash=content_hash("x"),
+        destination="fake",
+        source_versions=(),
+        state=source,
+    )
+    with pytest.raises(StoreConflictError):
+        store.set_staged_state("alpha", "r2", target)
+    staged = store.get_staged("alpha", "r2")
+    assert staged is not None and staged.state is source
+
+
+def test_set_staged_state_follows_the_legal_path(store: CaseStore) -> None:
+    store.save_staged(
+        "alpha",
+        id="r2",
+        content="x",
+        content_hash=content_hash("x"),
+        destination="fake",
+        source_versions=(),
+        state=EgressState.DRAFTED,
+    )
+    for state in (
+        EgressState.PREPARED,
+        EgressState.APPROVED,
+        EgressState.SENDING,
+        EgressState.SENT,
+    ):
+        store.set_staged_state("alpha", "r2", state)
+    staged = store.get_staged("alpha", "r2")
+    assert staged is not None and staged.state is EgressState.SENT

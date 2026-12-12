@@ -66,25 +66,25 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
 - [x] 5. Checkpoint: domain and tooling
   - Ensure lint, type checks, planlint and domain tests pass; ask the user if questions arise.
 
-- [ ] 6. Implement application and adapters
+- [x] 6. Implement application and adapters
   - [x] 6.1 Implement the SQLite `CaseStore` with the case id in every key
     - _Requirements: 5.1_
   - [ ]* 6.2 Write a property test for case isolation
     - **Property 11: Case isolation**
     - **Validates: Requirements 5.1**
-  - [~] 6.3 Implement `IngestUpload` with type and size validation, type-only errors and identifier processing before persistence
+  - [x] 6.3 Implement `IngestUpload` with type and size validation, type-only errors and identifier processing before persistence
     - _Requirements: 4.1, 5.5_
   - [ ]* 6.4 Write property tests for upload ordering and rejection without content leakage
     - **Property 6: Upload processing precedes persistence and model calls**
     - **Property 15: Upload rejection leaks no content**
     - **Validates: Requirements 4.1, 5.5**
-  - [~] 6.5 Implement `StoreModelOutput` and `SaveSection` with audit entries
+  - [x] 6.5 Implement `StoreModelOutput` and `SaveSection` with audit entries
     - _Requirements: 5.2, 5.4_
   - [ ]* 6.6 Write property tests for unapproved draft storage and save round trip
     - **Property 12: Model output becomes an unapproved unsaved draft**
     - **Property 14: Save round trip**
     - **Validates: Requirements 5.2, 5.4**
-  - [~] 6.7 Implement `LegacyImporter` and verify it on the synthetic fixtures
+  - [x] 6.7 Implement `LegacyImporter` and verify it on the synthetic fixtures
     - _Requirements: 5.6_
   - [ ]* 6.8 Write a property test for the migration round trip
     - **Property 16: Legacy migration round trip**

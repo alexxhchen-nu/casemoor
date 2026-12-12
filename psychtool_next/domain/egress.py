@@ -63,6 +63,28 @@ class DeliveryUncertainError(Exception):
     """Raised by a transport on timeout or any ambiguous delivery outcome."""
 
 
+# Every legal state change. A reset to drafted (wrong hash, edited content) is legal
+# from prepared and approved. Nothing leaves a terminal state; sending is entered
+# only from approved.
+ALLOWED_TRANSITIONS: Mapping[EgressState, frozenset[EgressState]] = {
+    EgressState.DRAFTED: frozenset({EgressState.PREPARED}),
+    EgressState.PREPARED: frozenset({EgressState.APPROVED, EgressState.DRAFTED}),
+    EgressState.APPROVED: frozenset({EgressState.SENDING, EgressState.DRAFTED}),
+    EgressState.SENDING: frozenset({EgressState.SENT, EgressState.UNCERTAIN, EgressState.BLOCKED}),
+    EgressState.SENT: frozenset(),
+    EgressState.UNCERTAIN: frozenset(),
+    EgressState.BLOCKED: frozenset(),
+}
+
+# Fixed category reported when the output check itself fails.
+OUTPUT_CHECK_FAILED = "output_check_failed"
+
+
+def can_transition(source: EgressState, target: EgressState) -> bool:
+    """True when the state machine allows ``source -> target``."""
+    return target in ALLOWED_TRANSITIONS[source]
+
+
 # Returns the blocked identifier categories found in model output (empty = clean).
 OutputCheck = Callable[[str], Sequence[str]]
 
@@ -184,7 +206,8 @@ class EgressRequest:
         approved hash; otherwise the request is reset to drafted and the
         transport is not called. Any transport failure, or a timeout, leaves
         the request ``uncertain`` (no replay). Output that fails
-        ``output_check`` leaves it ``blocked`` and the text is withheld.
+        ``output_check``, or an ``output_check`` that raises, leaves it ``blocked`` and
+        the text is withheld.
         """
         if self._state is not EgressState.APPROVED or self._staged is None:
             raise EgressStateError("send requires an approved request")
@@ -201,7 +224,12 @@ class EgressRequest:
             self._state = EgressState.UNCERTAIN
             return SendOutcome(EgressState.UNCERTAIN)
 
-        categories = tuple(sorted(set(output_check(reply))))
+        try:
+            categories = tuple(sorted(set(output_check(reply))))
+        except Exception:
+            # An output that could not be checked is withheld, never released.
+            self._state = EgressState.BLOCKED
+            return SendOutcome(EgressState.BLOCKED, blocked_categories=(OUTPUT_CHECK_FAILED,))
         if categories:
             self._state = EgressState.BLOCKED
             return SendOutcome(EgressState.BLOCKED, blocked_categories=categories)

@@ -136,3 +136,18 @@ def test_blocked_output_is_withheld_and_terminal() -> None:
 
 def test_terminal_states_are_exactly_sent_uncertain_blocked() -> None:
     assert {EgressState.SENT, EgressState.UNCERTAIN, EgressState.BLOCKED} == TERMINAL_STATES
+
+
+def test_output_check_that_raises_ends_blocked_and_withholds_text() -> None:
+    def broken(_text: str) -> list[str]:
+        raise RuntimeError("checker down")
+
+    transport = SpyTransport("reply")
+    req = _approved()
+    outcome = req.send(transport, broken)
+    assert outcome.state is EgressState.BLOCKED
+    assert outcome.text is None
+    assert req.state is EgressState.BLOCKED
+    with pytest.raises(EgressStateError):
+        req.send(transport, _clean)
+    assert len(transport.calls) == 1

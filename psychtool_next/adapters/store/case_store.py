@@ -19,6 +19,7 @@ busy timeout. Error messages are fixed strings and never echo content.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
 import sqlite3
@@ -44,7 +45,8 @@ from psychtool_next.adapters.store.records import (
     StagedRequestRecord,
 )
 from psychtool_next.adapters.store.schema import migrate
-from psychtool_next.domain.egress import EgressState
+from psychtool_next.domain.egress import EgressState, can_transition
+from psychtool_next.domain.egress import content_hash as egress_hash
 
 CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 # Audit entries hold names, never free text: no content can enter the log.
@@ -80,6 +82,7 @@ class CaseStore:
 
     def __init__(self, path: str | Path, *, clock: Clock = _utc_now) -> None:
         self._clock = clock
+        self._batch_open = False
         self._conn = sqlite3.connect(str(path), isolation_level=None)
         try:
             self._conn.execute("PRAGMA foreign_keys = ON")
@@ -106,7 +109,36 @@ class CaseStore:
         self.close()
 
     @contextmanager
+    def batch(self) -> Iterator[None]:
+        """Run several writes as one all-or-nothing unit.
+
+        Every write method called inside joins this transaction instead of
+        committing on its own. Any exception rolls all of them back. Nested
+        calls join the outer batch.
+        """
+        if self._batch_open:
+            yield
+            return
+        self._conn.execute("BEGIN IMMEDIATE")
+        self._batch_open = True
+        try:
+            yield
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        else:
+            self._conn.execute("COMMIT")
+        finally:
+            self._batch_open = False
+
+    @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
+        if self._batch_open:
+            try:
+                yield self._conn
+            except sqlite3.IntegrityError as error:
+                raise StoreConflictError("write rejected by a store constraint") from error
+            return
         self._conn.execute("BEGIN IMMEDIATE")
         try:
             yield self._conn
@@ -299,6 +331,8 @@ class CaseStore:
         state: EgressState,
     ) -> StagedRequestRecord:
         """Insert a new staged request. An existing id in this case is a conflict."""
+        if not hmac.compare_digest(content_hash, egress_hash(content)):
+            raise StoreConflictError("staged hash does not match staged content")
         versions = json.dumps([[name, version] for name, version in source_versions])
         with self._tx() as conn:
             self._require_case(conn, case_id)
@@ -321,12 +355,18 @@ class CaseStore:
     def set_staged_state(self, case_id: str, request_id: str, state: EgressState) -> None:
         with self._tx() as conn:
             self._require_case(conn, case_id)
-            cursor = conn.execute(
+            row = conn.execute(
+                "SELECT state FROM staged_requests WHERE case_id = ? AND id = ?",
+                (case_id, request_id),
+            ).fetchone()
+            if row is None:
+                raise RecordNotFoundError("record does not exist in this case")
+            if not can_transition(EgressState(row[0]), state):
+                raise StoreConflictError("staged state change is not allowed")
+            conn.execute(
                 "UPDATE staged_requests SET state = ? WHERE case_id = ? AND id = ?",
                 (state.value, case_id, request_id),
             )
-            if cursor.rowcount == 0:
-                raise RecordNotFoundError("record does not exist in this case")
 
     def get_staged(self, case_id: str, request_id: str) -> StagedRequestRecord | None:
         _check_case_id(case_id)
