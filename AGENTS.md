@@ -1,6 +1,6 @@
 # Casemoor — 仓库内代理须知
 
-面向在本仓库工作的 AI 代理与开发者。产品名 **Casemoor**；仓库是公开仓库 `alexxhchen-nu/casemoor`。在用户批准并完成远端改名（rename 规格任务 6.2）之前，`origin` 仍指向 `alexxhchen-nu/psychtool`；改名后 GitHub 会把旧地址重定向到新地址。本地目录名（例如 `dev/projects/eugenia`）是历史路径，不代表产品名。改名与历史审计的依据见 `docs/adr/0030-rename-to-casemoor.md`。
+面向在本仓库工作的 AI 代理与开发者。产品名 **Casemoor**；仓库是公开仓库 `alexxhchen-nu/casemoor`。仓库已于 2026-12-13 由旧名改为 `casemoor`（rename 规格任务 6.2），`origin` 指向 `https://github.com/alexxhchen-nu/casemoor.git`；旧名称的 GitHub 地址在该名称未被重新占用期间会重定向到新地址，不要依赖该重定向。本地目录名（例如 `dev/projects/eugenia`）是历史路径，不代表产品名。改名与历史审计的依据见 `docs/adr/0030-rename-to-casemoor.md`。
 
 ## 仓库性质
 

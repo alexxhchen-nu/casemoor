@@ -1,7 +1,7 @@
 # Casemoor — Session Handoff (`HANDOFF.md`)
 
 - **Updated:** 2026-12-13 (task 10.2 of the `psychtool-redesign` spec)
-- **Repository / Branch:** `alexxhchen-nu/psychtool` (to be renamed `alexxhchen-nu/casemoor` after the user approves, rename task 6.2), branch `redesign-impl`. The entry-point cutover is commit `46fcdb7`. This branch is not merged to `main` and nothing in this update was committed or pushed by the task that wrote it.
+- **Repository / Branch:** `alexxhchen-nu/casemoor` (formerly `alexxhchen-nu/psychtool`; renamed 2026-12-13, rename task 6.2; the old URL redirects while the old name is not reused), branch `redesign-impl`. The entry-point cutover is commit `46fcdb7`. This branch is not merged to `main` and nothing in this update was committed or pushed by the task that wrote it.
 - **Scope:** The default entry points now run the rebuilt package (now `casemoor`) and serve the `web2` workbench. The previous implementation (the old package directory and `web/`) was removed in casemoor-rename task 3.3; the last commit that has it is `5e3f197`. Sections 1 to 3 below describe the removed `web/` front end as of `67fde15` and are kept as history. Their commands and paths no longer exist, and they were not re-run for this update.
 
 ---

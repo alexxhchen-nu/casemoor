@@ -2296,14 +2296,37 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 ## 2026-12-13 10:25 -06:00 — 任務 6.1 後續：修復乾淨檢出下的 legacy import 測試失敗（PR #28）
 **执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
 ### 變更
-- 根因：	ests/fixtures/legacy_store/json_workspace/ 本機有空目錄 drafts/、eviews/、gress/，git 不追蹤空目錄，乾淨檢出的 copy_workspace 副本沒有這些目錄，	est_json_drafts_and_reviews_have_no_place[drafts|reviews] 寫 d1.v1.json 時拋 FileNotFoundError。
+- 根因：	ests/fixtures/legacy_store/json_workspace/ 本機有空目錄 drafts/、
+eviews/、gress/，git 不追蹤空目錄，乾淨檢出的 copy_workspace 副本沒有這些目錄，	est_json_drafts_and_reviews_have_no_place[drafts|reviews] 寫 d1.v1.json 時拋 FileNotFoundError。
 - 修復（提交 d8686e4）：只在 	ests/next/test_legacy_import.py 寫檔前加 (ws / directory).mkdir(parents=True, exist_ok=True)。測試意圖是「工作區內存在 drafts／reviews 條目」，斷言（ield_without_place 與欄位名）未改，沒有加 .gitkeep。
 - 掃描其他 fixture 測試：fixtures 下僅 json_workspace 有 3 個空目錄；gress/ 沒有測試引用；	ests/next/test_next_cli.py 的 _json_workspace 自行 mkdir；legacy_fixtures.fingerprint() 只計檔案。未發現其他同類假設。
 - 未改動 ssets/readme/*.svg、web2/src/styles/tokens.css、web2/public/、DESIGN.md 樣式。未改遠端名稱，未合併。
 ### 實際核驗結果
 - 乾淨 worktree（git worktree add 到 %TEMP% 下，用本倉庫 .venv python，cwd 為 worktree）：修復前 	ests/next/test_legacy_import.py 2 failed（即上述兩項，FileNotFoundError）；套用修復後該檔與 	ests/next/test_next_cli.py 全部通過。worktree 已移除並 prune。
 - 本機 .venv\Scripts\pytest tests -q -p no:cacheprovider：全部通過、無失敗；.venv\Scripts\python -m tools.planlint → 0 finding(s), 70 baselined。
-- 已推送 ename/casemoor（ba724e6..d8686e4）；gh pr checks 28 --watch：quality、secret-scan、test、web2 全部 pass（pull_request 與 push 兩組執行都是）。
+- 已推送 
+ename/casemoor（ba724e6..d8686e4）；gh pr checks 28 --watch：quality、secret-scan、test、web2 全部 pass（pull_request 與 push 兩組執行都是）。
 ### 未解決事項
 - 遠端改名（任務 6.2）未做，PR #28 未合併。
 - 本條目在後續提交中加入，其提交號見 git log。
+
+## 2026-12-13 10:58 -06:00 — 任務 6.2：合併 PR #28、GitHub 倉庫改名為 casemoor、更新 origin、驗證舊網址重新導向
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- 使用者已確認合併與改名。合併前重新核對：`gh pr checks 28` 8 項全部通過，`gh pr view 28` 為 MERGEABLE／CLEAN，head 仍是 `b3c84db`。
+- `gh pr merge 28 --merge` 合併，合併提交 `76156c2e44131eb8bbe2ebac894a6d83bfee0cb1`。遠端分支 `rename/casemoor`（`b3c84db`）未刪除。
+- `gh repo rename casemoor --yes`：`alexxhchen-nu/psychtool` 改為 `alexxhchen-nu/casemoor`。`git remote set-url origin https://github.com/alexxhchen-nu/casemoor.git`（`gh` 也已自動更新 origin）。
+- 文件：`AGENTS.md`、`HANDOFF.md` 的遠端說明改為已改名（HANDOFF 以「formerly」保留舊 slug 作歷史陳述）。三份 README 不提遠端名稱，沒有改動。planlint `old-name` 白名單移除 `AGENTS.md` 的舊 slug 條目（已無用），`HANDOFF.md` 條目保留並改理由；`tests/planlint/test_old_name.py` 對應改為「舊 slug 只在 HANDOFF.md 允許」。
+- 未改動 `assets/readme/*.svg`、`web2/src/styles/tokens.css`、`web2/public/`、`DESIGN.md` 樣式；未刪除本地目錄。
+### 實際核驗結果
+- 合併後 `git switch main` 先被本機未提交的 `.kiro/specs/casemoor-rename/tasks*` 狀態變更擋住；用 `git stash push`（僅這兩個檔）→ 切換 → `git stash pop` 處理，內容未丟失。`git pull --ff-only` 後 HEAD 與 origin/main 均為 `76156c2`。
+- `gh repo view --json name,url,visibility`：`casemoor`、`https://github.com/alexxhchen-nu/casemoor`、`PUBLIC`。`git fetch` 成功（退出碼 0）。
+- 舊網址 `git ls-remote https://github.com/alexxhchen-nu/psychtool.git HEAD` 與新網址都回傳 `76156c2e44131eb8bbe2ebac894a6d83bfee0cb1`。`curl -I https://github.com/alexxhchen-nu/psychtool` 回 `301 Moved Permanently`，`Location: https://github.com/alexxhchen-nu/casemoor`（用 curl 取代 Invoke-WebRequest，因為後者在 PowerShell 5 不易讀出 Location）。
+- PR #19（`pt-24-live-vertex-chapter`）在新名稱下仍為 OPEN：`https://github.com/alexxhchen-nu/casemoor/pull/19`。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 70 baselined；`.venv\Scripts\pytest tests/planlint -q` → 139 passed；`ruff check tools tests/planlint` 通過。
+### 未解決事項
+- 本地資料夾仍叫 `psychtool`，未改名。
+- 其他工具、書籤、CI 外部設定若還用舊網址，目前靠 GitHub 重新導向，需自行改成新網址；舊名稱被重新占用後重新導向會失效。
+- 沒有做正式商標檢索。
+- Linux 視覺基準圖與可選的屬性測試仍未完成。
+- 本條目的文件變更走 PR `docs/post-rename`，其編號與合併提交見 PR 頁面與 `git log`。
