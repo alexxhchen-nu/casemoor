@@ -65,7 +65,7 @@ def test_cli_and_server_share_one_default_path(
     server_path = load_config({}).db_path
     assert cli_path == server_path == DEFAULT_DB_PATH == resolve_db_path({})
     assert ServerConfig().db_path == DEFAULT_DB_PATH
-    assert cli_path.name == "psychtool_next.db"
+    assert cli_path.name == "casemoor.db"
     assert cli_path.parent.name == "local-data"
     assert cli_path.is_absolute()
 

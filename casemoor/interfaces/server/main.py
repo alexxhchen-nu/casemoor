@@ -22,6 +22,7 @@ from typing import Any
 
 import uvicorn
 
+from casemoor.adapters.store.location import announce_previous_store
 from casemoor.config_env import warn_old_env
 from casemoor.interfaces.server.app import create_app
 from casemoor.interfaces.server.config import (
@@ -76,6 +77,7 @@ def _refuse(message: str) -> SystemExit:
 
 def main() -> None:
     warn_old_env()
+    announce_previous_store()
     host = os.environ.get("CASEMOOR_HOST", DEFAULT_HOST)
     if host not in LOOPBACK_HOSTS:
         raise _refuse("CASEMOOR_HOST is not a loopback address; the API binds loopback only")

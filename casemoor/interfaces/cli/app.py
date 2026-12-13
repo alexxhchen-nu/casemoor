@@ -23,11 +23,13 @@ from typing import Annotated, NoReturn
 import typer
 
 from casemoor.adapters.store import CaseStore, StoreError
+from casemoor.adapters.store.location import announce_previous_store
 from casemoor.application.sections import SectionService
 from casemoor.config_env import warn_old_env
 from casemoor.domain.section import SectionError
 from casemoor.interfaces.cli import egress_flow, ingest, json_export
 from casemoor.interfaces.cli.banner import render_banner
+from casemoor.interfaces.cli.db_cmd import db_app
 from casemoor.interfaces.cli.settings import Settings, load_settings
 from casemoor.interfaces.tui.viewmodel import CLAIM_STATUSES, load_dashboard, set_claim_status
 
@@ -47,6 +49,7 @@ app.add_typer(claims_app, name="claims")
 app.add_typer(fields_app, name="fields")
 app.add_typer(section_app, name="section")
 app.add_typer(egress_app, name="egress")
+app.add_typer(db_app, name="db")
 
 CaseArg = Annotated[str, typer.Argument(help="Case id.")]
 
@@ -91,6 +94,8 @@ def main(
     ] = False,
 ) -> None:
     warn_old_env()
+    if ctx.invoked_subcommand != "db":  # the db command is the answer to this message
+        announce_previous_store()
     if ctx.invoked_subcommand is not None:
         return
     use_color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")

@@ -389,6 +389,22 @@ _SIGNATURE_TABLES = frozenset(
 )
 
 
+def read_only_uri(path: str | Path) -> str:
+    """A SQLite URI that opens an existing file read-only and writes nothing beside it.
+
+    Even a read-only connection creates ``-shm`` and ``-wal`` files beside a WAL-mode
+    database. ``immutable=1`` reads the main file alone and creates nothing, which is
+    right unless a non-empty ``-wal`` exists: its pages are part of the content, so then
+    the connection is read-only but sees them.
+    """
+    text = str(path)
+    wal = Path(text + "-wal")
+    has_wal_content = wal.is_file() and wal.stat().st_size > 0
+    return Path(text).resolve().as_uri() + (
+        "?mode=ro" if has_wal_content else "?mode=ro&immutable=1"
+    )
+
+
 def check_store_file(path: str | Path) -> None:
     """Refuse a file that is not a casemoor store, before anything writes to it.
 
@@ -402,17 +418,8 @@ def check_store_file(path: str | Path) -> None:
     text = str(path)
     if text == ":memory:" or not os.path.isfile(text) or os.path.getsize(text) == 0:
         return
-    # Even a read-only connection creates ``-shm`` and ``-wal`` files beside a WAL-mode
-    # database. ``immutable=1`` reads the main file alone and creates nothing, which is
-    # right unless a non-empty ``-wal`` exists: its pages are part of the content, so then
-    # the connection is read-only but sees them.
-    wal = Path(text + "-wal")
-    has_wal_content = wal.is_file() and wal.stat().st_size > 0
-    uri = Path(text).resolve().as_uri() + (
-        "?mode=ro" if has_wal_content else "?mode=ro&immutable=1"
-    )
     try:
-        conn = sqlite3.connect(uri, uri=True, timeout=5)
+        conn = sqlite3.connect(read_only_uri(text), uri=True, timeout=5)
         try:
             version = current_version(conn)
             tables = {

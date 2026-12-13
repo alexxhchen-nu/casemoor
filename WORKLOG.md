@@ -2229,3 +2229,25 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `casemoor --help`（根層）不顯示舊變數警告，因為 typer 在 callback 之前處理 `--help`。若要求根層 `--help` 也警告，需要另行處理。
 - `tests/next/test_db_location.py` 與 `casemoor/adapters/store/location.py` 的注釋已去掉舊名，檔名字面值留給 5.2。
 - 未提交、未推送。
+
+## 2026-12-13 09:06 -06:00 — 任務 5.2：預設資料庫改為 casemoor.db，加遷移提示與 `casemoor db migrate`（casemoor-rename）
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- `casemoor/adapters/store/location.py`：`DEFAULT_DB_PATH` 改為 `local-data/casemoor.db`（仍以 `REPO_ROOT` 為基準，`CASEMOOR_DB_PATH` 覆寫，CLI 與伺服器仍共用 `resolve_db_path`）。新增 `PREVIOUS_DB_NAME`、固定訊息 `PREVIOUS_STORE_MESSAGE`、`previous_db_path()`、`detect_previous_store()`（只看檔案是否存在，從不開啟舊檔；設了非空白的 `CASEMOOR_DB_PATH` 時回傳 False）、`announce_previous_store()`（把固定訊息寫到 stderr）。
+- `casemoor/adapters/store/schema.py`：把 `check_store_file` 內組唯讀 URI 的邏輯抽成 `read_only_uri()`（無非空 `-wal` 用 `mode=ro&immutable=1`，否則 `mode=ro`），行為不變，遷移共用。
+- 新增 `casemoor/adapters/store/db_migrate.py`（`migrate_store`）：來源缺檔或為空 → 拒絕；目標已存在 → 拒絕（未寫入任何東西，改檔名前再檢查一次）；`check_store_file` 檢查來源；在目標目錄建暫存檔，用 SQLite 備份 API 從唯讀來源連線複製；驗證 = 對副本跑 `check_store_file`，並比對 `PRAGMA user_version` 與每個表的列數；`fsync` 後 `os.replace` 成目標（POSIX 另對目錄 fsync）。任何失敗都刪除暫存檔與其 `-journal`／`-wal`／`-shm`，錯誤訊息固定，不含路徑或內容。不刪除、不移動、不修改來源。
+- 新增 `casemoor/interfaces/cli/db_cmd.py`：`casemoor db migrate [--from PATH] [--to PATH] [--json]`，預設 `local-data/psychtool_next.db` → `local-data/casemoor.db`；成功訊息固定（表數、列數合計、schema 版本）；失敗時退出碼 1，`--json` 另印 `{"error": {"reason", "message"}}`。
+- `casemoor/interfaces/cli/app.py`：回呼中在非 `db` 子命令時呼叫 `announce_previous_store()`；`casemoor/interfaces/server/main.py` 在 `warn_old_env()` 後呼叫同一函式。兩者都照常繼續，使用新的空資料庫。
+- 測試：新增 `tests/next/test_db_migrate.py`（22 個）；`tests/next/test_db_location.py` 的預設檔名斷言改為 `casemoor.db`。
+### 實際核驗結果
+- `.venv\Scripts\pytest tests/next/test_db_migrate.py` → 22 passed（變異還原後）。涵蓋：提示出現／不出現（無舊檔、新檔已存在、`CASEMOOR_DB_PATH` 已設、伺服器同）、舊檔位元組與 mtime 不變且沒有 `-wal`／`-shm`、CLI 不對舊檔呼叫 `sqlite3.connect`、遷移成功（列數相同、來源不變、無暫存檔）、JSON 輸出、只存在於 `-wal` 的資料、目標已存在 → 拒絕且目錄不變、舊版資料庫／外來 SQLite／非 SQLite／缺檔／空檔來源 → 拒絕、複製失敗與驗證不符與改檔名失敗 → 沒有目標也沒有暫存檔、來源連線無法寫入。
+- 變異驗證（`python -B`）：(1) 讓 `_refuse_if_target_exists` 永不拒絕 → `test_migrate_refuses_an_existing_target_and_writes_nothing`、`test_migrate_json_error_for_an_existing_target` 2 failed；(2) 以可寫模式開啟來源（`sqlite3.connect(src)`）→ 起初 21 個舊測試全過，說明只看位元組與 mtime 抓不到（乾淨關閉的 WAL 資料庫不會留下痕跡）；補上 `test_the_source_connection_cannot_write`（在來源連線上嘗試寫入，必須被拒）後 1 failed（`VerifyFailedError`）。兩處都已還原，還原後 22 passed。
+- `.venv\Scripts\ruff check casemoor tools/planlint` → All checks passed；`ruff format --check casemoor tools/planlint` → 82 files already formatted；`mypy` → no issues found in 82 source files；`lint-imports` → 3 kept, 0 broken；`python -m tools.planlint` → 0 finding(s), 69 baselined。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider` → 1392 passed, 1 warning（重跑兩次都全過）。有一次與其他命令同時執行時出現 15 failed，輸出含 `PSYCHTOOL_API_KEY`、`PSYCHTOOL_BASE_URL`、`PSYCHTOOL_MODEL` 的舊變數警告；之後單獨重跑兩次都沒有重現，原因未查明。
+- 手動 smoke（暫存目錄，已刪除）：以 `CASEMOOR_DB_PATH` 指向 `psychtool_next.db` 用 CLI 建兩個案；`casemoor db migrate --from <舊> --to <新>\sub\casemoor.db` → `migrated: copied and verified 15 tables, 2 rows (schema version 2); the original file was left in place`，退出碼 0；再執行一次 → `target_exists`，退出碼 1；對副本執行 `casemoor case list` 列出兩個案；舊檔雜湊與 mtime 不變；目錄只有兩個資料庫檔。
+### 未解決事項
+- 使用性限制：任何 CLI 命令（含 `case list`）都會建立空的 `casemoor.db`，之後提示不再出現，`db migrate` 也會因目標存在而拒絕（R5.4 要求）。固定訊息已寫明要在其他命令之前先遷移；若已建立空檔，使用者得先自行移開 `casemoor.db`。若要自動允許「0 位元組或無任何個案的目標」，需改 R5.4。
+- 來源有非空 `-wal` 時，唯讀連線可能在來源旁建立 `-shm`（與既有 `check_store_file` 相同）；主檔與 `-wal` 位元組不變。
+- `location.py`、`db_cmd.py`、`tests/next/test_db_migrate.py`、`tests/next/test_db_location.py` 含舊檔名 `psychtool_next.db` 字面值；任務 5.3 加舊名守衛（R4.9）時要列入例外。
+- 本任務未改任何文件；`README*`、`AGENTS.md`、`docs/` 等提到預設資料庫檔名之處由任務 5.3 處理。
+- 未提交、未推送。
