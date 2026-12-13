@@ -16,11 +16,11 @@ from threading import Thread
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMAND = ROOT / "launchers" / "Start Psychtool.command"
-CMD = ROOT / "launchers" / "Start Psychtool.cmd"
+COMMAND = ROOT / "launchers" / "Start Casemoor.command"
+CMD = ROOT / "launchers" / "Start Casemoor.cmd"
 
 PLAIN_MISSING = (
-    "This copy of psychtool isn't ready to start. "
+    "This copy of Casemoor isn't ready to start. "
     "Ask the person who installed it to check the installation, then try again."
 )
 
@@ -60,12 +60,25 @@ def test_command_script_is_executable_and_unix_line_endings():
     data = COMMAND.read_bytes()
     assert data.startswith(b"#!/bin/sh")
     assert b"\r\n" not in data
-    assert COMMAND.stat().st_mode & stat.S_IXUSR
+    # Windows can not report a POSIX executable bit, so the shipped mode is read from the
+    # git index (100755) on every platform. Where the file system has permission bits,
+    # the working copy is checked as well.
+    listing = subprocess.run(  # noqa: S603
+        ["git", "ls-files", "-s", "--", COMMAND.relative_to(ROOT).as_posix()],  # noqa: S607
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    ).stdout
+    assert listing.startswith("100755 "), listing
+    if sys.platform != "win32":
+        assert COMMAND.stat().st_mode & stat.S_IXUSR
 
 
 def test_cmd_script_mentions_health_url_browser_and_plain_failure():
     text = CMD.read_text(encoding="utf-8")
-    assert "PSYCHTOOL_PORT" in text
+    assert "CASEMOOR_PORT" in text
     assert "127.0.0.1" in text
     assert "api/health" in text
     assert 'start "" "%URL%"' in text
@@ -84,7 +97,7 @@ def test_command_opens_browser_when_server_already_running(tmp_path):
     _install_opener(bin_dir)
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
-    env["PSYCHTOOL_PORT"] = str(port)
+    env["CASEMOOR_PORT"] = str(port)
     env["OPENED_LOG"] = str(opened)
     try:
         result = subprocess.run(
@@ -116,7 +129,7 @@ def test_command_starts_fake_uv_then_opens_browser(tmp_path):
             #!{sys.executable}
             import os, sys
             from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-            port = int(os.environ["PSYCHTOOL_PORT"])
+            port = int(os.environ["CASEMOOR_PORT"])
             class Handler(BaseHTTPRequestHandler):
                 def do_GET(self):
                     if self.path.startswith("/api/health"):
@@ -140,7 +153,7 @@ def test_command_starts_fake_uv_then_opens_browser(tmp_path):
     uv.chmod(uv.stat().st_mode | stat.S_IXUSR)
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin"
-    env["PSYCHTOOL_PORT"] = str(port)
+    env["CASEMOOR_PORT"] = str(port)
     env["OPENED_LOG"] = str(opened)
     proc = subprocess.Popen(
         ["sh", str(COMMAND)],
@@ -181,11 +194,11 @@ def test_command_missing_uv_prints_plain_language(tmp_path):
     tree = tmp_path / "checkout"
     launchers = tree / "launchers"
     launchers.mkdir(parents=True)
-    script = launchers / "Start Psychtool.command"
+    script = launchers / "Start Casemoor.command"
     script.write_bytes(COMMAND.read_bytes())
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     env["PATH"] = f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin"
-    env["PSYCHTOOL_PORT"] = str(_free_port())
+    env["CASEMOOR_PORT"] = str(_free_port())
     result = subprocess.run(
         ["sh", str(script)],
         cwd=tree,

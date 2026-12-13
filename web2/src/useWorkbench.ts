@@ -33,6 +33,7 @@ import {
   requestPhase,
   sendOutcome,
   sourceCardFor,
+  startupErrorText,
   validateCaseId,
   validateMaterialId,
 } from './viewModel'
@@ -44,7 +45,7 @@ export interface Note {
 export type NoteKey = 'case' | 'material' | 'claims' | 'section' | 'request'
 type Notes = Partial<Record<NoteKey, Note | null>>
 
-const STORAGE_KEY = 'psychtool.case'
+const STORAGE_KEY = 'casemoor.case'
 
 function readStoredCase(): string | null {
   try {
@@ -59,6 +60,10 @@ function storeCase(caseId: string): void {
   } catch {
     // Remembering the last case is a convenience only.
   }
+}
+
+function browserOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine
 }
 
 export interface CaseData {
@@ -90,6 +95,20 @@ export function useWorkbench() {
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const loadSeq = useRef(0)
+  const [online, setOnline] = useState(browserOnline)
+
+  // Show the offline copy while the browser reports no network; typed text is untouched.
+  useEffect(() => {
+    const update = () => {
+      setOnline(browserOnline())
+    }
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
 
   const note = useCallback((key: NoteKey, value: Note | null) => {
     setNotes((current) => ({ ...current, [key]: value }))
@@ -165,7 +184,7 @@ export function useWorkbench() {
         setActiveId(found?.sections[0]?.id ?? null)
         if (first !== null && found !== null) await openCase(first, found.template_id)
       } catch (error) {
-        if (!live.cancelled) note('case', { kind: 'error', text: errorText(error) })
+        if (!live.cancelled) note('case', { kind: 'error', text: startupErrorText(error, browserOnline()) })
       } finally {
         if (!live.cancelled) setLoading(false)
       }
@@ -561,6 +580,7 @@ export function useWorkbench() {
 
   return {
     loading,
+    online,
     busy,
     caseIds,
     caseId,

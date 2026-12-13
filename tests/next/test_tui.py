@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 from textual.widgets import DataTable, Static
 
-from psychtool_next.adapters.store import CaseStore
-from psychtool_next.domain.egress import EgressState, content_hash
-from psychtool_next.interfaces.tui.app import DashApp
-from psychtool_next.interfaces.tui.viewmodel import (
+from casemoor.adapters.store import CaseStore
+from casemoor.domain.egress import EgressState, content_hash
+from casemoor.interfaces.tui.app import DashApp
+from casemoor.interfaces.tui.viewmodel import (
     NO_DRAFTS,
     load_dashboard,
     section_state,

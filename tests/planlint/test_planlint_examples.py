@@ -168,3 +168,14 @@ def test_cli_clean_repo_exits_zero(tmp_path: Path) -> None:
     (adr / "0001-a.md").write_text("# a\n", encoding="utf-8")
     (tmp_path / "WORKLOG.md").write_text("# WORKLOG\n" + GOOD_ENTRY, encoding="utf-8")
     assert main(["--root", str(tmp_path)]) == 0
+
+
+def test_cli_cutover_needs_a_worklog_review_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "WORKLOG.md").write_text("# WORKLOG\n" + GOOD_ENTRY, encoding="utf-8")
+    assert main(["--root", str(tmp_path), "--cutover", "upload"]) == 1
+    assert "capability-review-entry" in capsys.readouterr().out
+    reviewed = GOOD_ENTRY.replace("- 改了東西。", "- Review: upload 已評審。")
+    (tmp_path / "WORKLOG.md").write_text("# WORKLOG\n" + reviewed, encoding="utf-8")
+    assert main(["--root", str(tmp_path), "--cutover", "upload"]) == 0

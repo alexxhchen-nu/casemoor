@@ -1,6 +1,6 @@
 # 隐私资料研究：云处理、去标识化与心理治疗笔记
 
-研究日期与访问日期：2026-11-06。范围：psychtool 的临床记录辅助设计；仅检索公共资料，没有输入、上传或使用真实个案信息。本文基于 HHS/OCR 官方指南、FAQ 与 eCFR 条文的已取得文本，提供设计依据，不认定 psychtool、任何供应商或任何工作流程已满足合规要求。
+研究日期与访问日期：2026-11-06。范围：Casemoor 的临床记录辅助设计；仅检索公共资料，没有输入、上传或使用真实个案信息。本文基于 HHS/OCR 官方指南、FAQ 与 eCFR 条文的已取得文本，提供设计依据，不认定 Casemoor、任何供应商或任何工作流程已满足合规要求。
 
 ## 1. 证据状态与来源
 
@@ -45,7 +45,7 @@
 
 来源：[HHS-001 Q1、Q2、Q4、Q5](https://www.hhs.gov/hipaa/for-professionals/special-topics/health-information-technology/cloud-computing/index.html)。因此，不能凭“付费账户”“不用于训练”“已加密”或营销中的 HIPAA 标签，对整条数据处理链作合规结论。
 
-**[INFERENCE] 对 psychtool 的设计含义：** 如果未来要处理真实临床内容，应先画出实际接收者清单：前端与服务端、模型 API、数据库、文件存储、日志、错误追踪、备份、客服访问与分包商。逐项核对实际产品、套餐、端点与合同覆盖范围，并明确谁负责访问控制、密钥、删除、恢复和事件响应。HHS 没有逐项列出这里所有现代 AI 组件；这个清单是把指南的处理链与风险分析要求应用到产品设计。
+**[INFERENCE] 对 Casemoor 的设计含义：** 如果未来要处理真实临床内容，应先画出实际接收者清单：前端与服务端、模型 API、数据库、文件存储、日志、错误追踪、备份、客服访问与分包商。逐项核对实际产品、套餐、端点与合同覆盖范围，并明确谁负责访问控制、密钥、删除、恢复和事件响应。HHS 没有逐项列出这里所有现代 AI 组件；这个清单是把指南的处理链与风险分析要求应用到产品设计。
 
 ### 2.3 退出服务、地域与事件处理
 
@@ -86,7 +86,7 @@ Safe Harbor 的 18 类按原 A–R 次序为：姓名；小于州的地理划分
 
 **已取正文，§3.7：** actual knowledge 指清楚、直接知悉本次剩余信息可识别个体。仅仅知道存在重识别研究，不自动构成该条件；不应把该要求描述为所有理论风险必须归零。指南同时明确：两种方法正确应用后的识别风险也不是零。来源：[§3.7](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html#specificstudies)、[De-identification and its Rationale](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html#rationale)。
 
-**[INFERENCE] 对 psychtool 的设计含义：**
+**[INFERENCE] 对 Casemoor 的设计含义：**
 
 1. 提供不涉及真实个案的虚构样例，让设计、模板与交互工作可以继续。不能把“从真实案例改几个细节”未经评估地叫作虚构或已去标识化。
 2. 若将来有机构允许的真实数据工作流，先明确处理发生在何处、由谁负责、使用哪条去标识化路径、对哪个接收者有效。扫描应提示直接标识符、日期、罕见经历和关系线索，并明确保留人工及机构判断；不显示“保证匿名”或“自动合规”。
@@ -103,7 +103,7 @@ Safe Harbor 的 18 类按原 A–R 次序为：姓名；小于州的地理划分
 
 来源：[HHS-003，第一段，引用 §164.501](https://www.hhs.gov/hipaa/for-professionals/faq/does-hipaa-provide-extra-protections-mental-health-information-compared-other-health.html)。
 
-| 内容或形态 | 官方原文可支持的区分 | psychtool 的设计推导 |
+| 内容或形态 | 官方原文可支持的区分 | Casemoor 的设计推导 |
 | --- | --- | --- |
 | 谈话内容的记录／分析，符合专业作者条件，且与其余病历分开 | 可能落入 psychotherapy notes 的定义；不能仅凭文件名判断。 | **[INFERENCE]** 如需支持，应由机构确认分类，并与普通进展记录分开管理权限、检索、导出与分享。 |
 | 药物处方和监测、会谈起止时间、治疗方式与频次、临床测试结果 | HHS-003 明确排除在 psychotherapy notes 定义之外。 | **[INFERENCE]** 不因为由心理治疗者书写就一律套用私人笔记分类。 |
@@ -122,7 +122,7 @@ Safe Harbor 的 18 类按原 A–R 次序为：姓名；小于州的地理划分
 
 来源：[45 CFR §164.508(a)(2)(i)(B)](https://www.ecfr.gov/current/title-45/section-164.508#p-164.508(a)(2)(i)(B))。本次转换文本还取得原作者治疗使用与机构应对当事人提起法律程序等段落，但部分其他编号段落未提取，本文不枚举全部例外。
 
-**[INFERENCE]** 不能因“学生在接受督导”就断言外部 AI 上传落入上述自身培训项目例外；也不能断言所有培训使用一概必须另外取得授权。psychtool 是否属于机构自身项目、外部服务角色、允许用途、患者授权与州法条件，都需要结合实际安排确认。BAA 与 psychotherapy notes 的使用／披露依据是不同问题，不能用“供应商签了 BAA”代替记录类型与用途判断。
+**[INFERENCE]** 不能因“学生在接受督导”就断言外部 AI 上传落入上述自身培训项目例外；也不能断言所有培训使用一概必须另外取得授权。Casemoor 是否属于机构自身项目、外部服务角色、允许用途、患者授权与州法条件，都需要结合实际安排确认。BAA 与 psychotherapy notes 的使用／披露依据是不同问题，不能用“供应商签了 BAA”代替记录类型与用途判断。
 
 **已取正文，CFR-001 (b)(3)(ii)：** psychotherapy notes 的使用／披露授权只能与另一份 psychotherapy notes 授权组合。**[INFERENCE]** 因此不能把一个通用“同意使用 AI”勾选框直接说成满足该条要求的有效授权。来源：[§164.508(b)(3)(ii)](https://www.ecfr.gov/current/title-45/section-164.508#p-164.508(b)(3)(ii))。
 
@@ -151,6 +151,6 @@ Safe Harbor 的 18 类按原 A–R 次序为：姓名；小于州的地理划分
 | 地域、分包商、客服访问、故障与安全事件责任 | 供应商具体服务文档和合同、机构风险分析 | 部署地域、数据路径、支持权限、事件联络与处理。 |
 | 未成年人、药物使用障碍记录等是否有额外适用要求 | 实际业务范围、机构隐私／法律材料及相关专门规则 | 访问与授权例外、分享和导出的具体限制；本文未研究其全部规则。 |
 
-HHS-002 已说明 PHI 定义中的若干教育／雇佣记录例外，并在脚注提示 FERPA 或其他联邦保护可能另行适用；这只能支持“需判断具体制度”，不能证明 psychtool 已适用或被排除。来源：[HHS-002 “Protected Health Information”、Glossary 与脚注 4](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html)。
+HHS-002 已说明 PHI 定义中的若干教育／雇佣记录例外，并在脚注提示 FERPA 或其他联邦保护可能另行适用；这只能支持“需判断具体制度”，不能证明 Casemoor 已适用或被排除。来源：[HHS-002 “Protected Health Information”、Glossary 与脚注 4](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html)。
 
 本次交付仅为资料研究，未运行测试、构建或格式化；未读取机构内部政策、患者授权或供应商实际合同，未对真实数据流程进行审计。

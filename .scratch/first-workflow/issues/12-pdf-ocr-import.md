@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 封装 Indra OCR 为 `psychtool/core/ocr.py`（或 gateway 同级的本地处理模块），输入 PDF/图片路径，输出 `(page_index, Page)` 或规范化文本 + 坐标框
+- [ ] 封装 Indra OCR 为 `casemoor/` 包内的本地处理模块（原计划 `core/ocr.py`；或 gateway 同级的本地处理模块），输入 PDF/图片路径，输出 `(page_index, Page)` 或规范化文本 + 坐标框
 - [ ] 输出 `Line(box, text, conf)` 映射为段落定位（页码 + 空间坐标），进入 `import_material`
 - [ ] 模型目录走 `INDRA_OCR_MODEL_DIR` 环境变量，支持离线（无网络下载）
 - [ ] CLI `import --file x.pdf` 自动识别 PDF/图片并走 OCR 路径（文本文件仍走原路径）

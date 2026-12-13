@@ -3,7 +3,8 @@
 Every note under ``docs/solutions/`` (except ``README.md``) needs YAML front
 matter with ``lesson`` and ``guard``. ``guard`` is a repo-relative path to the
 test or lint rule that enforces the lesson, optionally ``path::test_name``.
-Every capability configured as ``new`` needs a WORKLOG review entry.
+Every capability named for cut-over (``planlint --cutover NAME``) needs a WORKLOG
+review entry. No configuration file is read.
 """
 
 from __future__ import annotations
@@ -82,7 +83,7 @@ def check_solution_note(
 def check_review_entries(
     capabilities: Mapping[str, str], worklog_text: str, path: str = "WORKLOG.md"
 ) -> list[Finding]:
-    """Every capability set to ``new`` needs a WORKLOG entry with a review marker."""
+    """Every capability mapped to ``new`` needs a WORKLOG entry with a review marker."""
     entries = [
         "\n".join([e.heading, *(line for _, line in e.body)]) for e in split_entries(worklog_text)
     ]

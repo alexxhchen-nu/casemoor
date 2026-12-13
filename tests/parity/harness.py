@@ -1,12 +1,11 @@
-"""Implementation adapter for the Parity_Suite.
+"""Adapter for the Parity_Suite.
 
-The parity tests talk to an implementation only through ``Harness``. The
-Legacy_System adapter wraps ``psychtool.server.app.create_app`` (served in
-process through ``TestClient``) and a few legacy-only helpers for seeding and
-crash simulation. ``NewHarness`` is the New_System adapter: it wraps
-``psychtool_next.interfaces.server.create_app`` with the same helper surface.
-
-Select with ``PSYCHTOOL_IMPL=legacy|new`` (default ``legacy``).
+The parity tests talk to the implementation only through ``Harness``. It wraps
+``casemoor.interfaces.server.create_app`` (served in process through
+``TestClient``) and a few helpers for seeding and crash simulation. The suite
+first ran against the removed legacy implementation and recorded this contract;
+the legacy adapter and the implementation switch were removed with it
+(casemoor-rename task 3.3).
 
 Only synthetic data is used. Fixture text comes from
 ``fixtures/case_a001/materials`` (synthetic participant A and related notes).
@@ -15,60 +14,30 @@ Only synthetic data is used. Fixture text comes from
 from __future__ import annotations
 
 import json
-import os
-import sqlite3
-import subprocess
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 import pytest
 
-IMPL_ENV = "PSYCHTOOL_IMPL"
-VALID_IMPLS = ("legacy", "new")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_MATERIALS = REPO_ROOT / "fixtures" / "case_a001" / "materials"
 
-# Environment variables read by the legacy config loader. Cleared before each
-# test so a developer's shell cannot change what is recorded.
+# Environment variables read by the config loaders. Cleared before each test so a
+# developer's shell cannot change what is recorded.
 _CONFIG_ENV = (
-    "PSYCHTOOL_BASE_URL",
-    "PSYCHTOOL_MODEL",
-    "PSYCHTOOL_JUDGE_MODEL",
-    "PSYCHTOOL_DATA_TIER",
-    "PSYCHTOOL_API_KEY",
-    "PSYCHTOOL_REDACT",
-    "PSYCHTOOL_TRANSPORT",
-    "PSYCHTOOL_PROFILE",
-    "PSYCHTOOL_DEBUG_TRACEBACKS",
+    "CASEMOOR_BASE_URL",
+    "CASEMOOR_MODEL",
+    "CASEMOOR_JUDGE_MODEL",
+    "CASEMOOR_DATA_TIER",
+    "CASEMOOR_API_KEY",
+    "CASEMOOR_REDACT",
+    "CASEMOOR_TRANSPORT",
+    "CASEMOOR_PROFILE",
+    "CASEMOOR_DEBUG_TRACEBACKS",
 )
 
 LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
-
-# Seconds-free child script: take the production send lock and end the
-# process without releasing it, as a crashed server would.
-_CRASH_CHILD = """
-import os, sys
-from psychtool.core.egress_store import egress_send_lock
-from psychtool.store.sqlite_store import SqliteStore
-
-db, case_id, request_id = sys.argv[1:4]
-case = SqliteStore(db).case(case_id)
-egress_send_lock(case, request_id)
-os._exit(0)
-"""
-
-
-def select_impl() -> str:
-    """Return the selected implementation name, rejecting unknown values."""
-    value = os.environ.get(IMPL_ENV, "legacy").strip().lower() or "legacy"
-    if value not in VALID_IMPLS:
-        raise pytest.UsageError(
-            f"{IMPL_ENV}={value!r} is not one of {', '.join(VALID_IMPLS)}"
-        )
-    return value
-
 
 def fixture_material_text(material_id: str) -> str:
     """Synthetic fixture material as plain text, one paragraph per passage."""
@@ -81,102 +50,10 @@ def fixture_passage_texts(material_id: str) -> list[str]:
     return [passage["text"] for passage in data["passages"]]
 
 
-@dataclass
-class Harness:
-    """Legacy_System adapter. One instance per test, bound to a temp database."""
-
-    tmp_path: Path
-    monkeypatch: pytest.MonkeyPatch
-    transport_calls: list[dict] = field(default_factory=list)
-    transport_reply: str = "Synthetic model reply."
-
-    # -- lifecycle -----------------------------------------------------------
-
-    def __post_init__(self) -> None:
-        for name in _CONFIG_ENV:
-            self.monkeypatch.delenv(name, raising=False)
-        self.monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(self.db_path))
-
-    @property
-    def db_path(self) -> Path:
-        return self.tmp_path / "psychtool.db"
-
-    def new_client(self):
-        """A client over a freshly built app on the same database (a restart)."""
-        from fastapi.testclient import TestClient
-
-        from psychtool.server.app import create_app
-
-        app = create_app()
-        return TestClient(
-            app,
-            base_url="http://127.0.0.1",
-            headers={"X-Psychtool-Token": app.state.session_token},
-        )
-
-    # -- model egress configuration -----------------------------------------
-
-    def configure_egress(self, tier: str = "synthetic") -> None:
-        """Point the server at a local endpoint and a recording transport.
-
-        No socket is opened: the http transport is replaced by a recorder.
-        """
-        import psychtool.server.app as app_module
-
-        self.monkeypatch.setenv("PSYCHTOOL_BASE_URL", LOCAL_BASE_URL)
-        self.monkeypatch.setenv("PSYCHTOOL_MODEL", "local-model")
-        self.monkeypatch.setenv("PSYCHTOOL_DATA_TIER", tier)
-        self.monkeypatch.setenv("PSYCHTOOL_API_KEY", "synthetic-test-key")
-        self.monkeypatch.setenv("PSYCHTOOL_TRANSPORT", "http")
-
-        def recording_transport(config, envelope):
-            self.transport_calls.append(envelope)
-            return self.transport_reply
-
-        self.monkeypatch.setattr(app_module, "http_transport", recording_transport)
-
-    # -- legacy-only helpers -------------------------------------------------
-
-    def mark_claim_verified(self, case_id: str, claim_id: str) -> None:
-        """Seed a verified claim; the legacy API has no verify route."""
-        from psychtool.store.sqlite_store import SqliteStore
-
-        SqliteStore(self.db_path).case(case_id).mark_claim_status(claim_id, "verified")
-
-    def audit_actions(self, case_id: str) -> list[str]:
-        """Audit action names for one case, oldest first (never any text)."""
-        raw = sqlite3.connect(self.db_path)
-        try:
-            rows = raw.execute(
-                "SELECT action FROM audit_log WHERE case_id = ? ORDER BY seq",
-                (case_id,),
-            ).fetchall()
-        finally:
-            raw.close()
-        return [row[0] for row in rows]
-
-    def crash_while_sending(self, case_id: str, request_id: str) -> None:
-        """End a child process that holds the send lock, leaving it behind."""
-        result = subprocess.run(
-            [sys.executable, "-c", _CRASH_CHILD, str(self.db_path), case_id, request_id],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            timeout=120,
-        )
-        assert result.returncode == 0, "crash child failed before taking the lock"
-
-    def restart_and_recover(self) -> list[dict]:
-        """Run startup recovery of stale send locks as a new boot would."""
-        from psychtool.store.recovery import BOOT_ID, recover_stale_send_locks
-        from psychtool.store.sqlite_store import SqliteStore
-
-        return recover_stale_send_locks(SqliteStore(self.db_path), BOOT_ID)
-
-
 class _RecordingTransport:
     """Stands in for the model transport: records the envelope, opens no socket."""
 
-    def __init__(self, owner: NewHarness) -> None:
+    def __init__(self, owner: Harness) -> None:
         self._owner = owner
 
     def send(self, destination: str, content: str) -> str:
@@ -185,12 +62,11 @@ class _RecordingTransport:
 
 
 @dataclass
-class NewHarness:
-    """New_System adapter: ``psychtool_next.interfaces.server.create_app``.
+class Harness:
+    """One instance per test and temporary database, over ``casemoor``.
 
-    Same helper surface as ``Harness``. The legacy-only helpers act on the v2
-    store instead of the legacy one. The server reads ``app.state.config`` on
-    every request, so ``configure_egress`` after a client exists still applies.
+    The server reads ``app.state.config`` on every request, so
+    ``configure_egress`` after a client exists still applies.
     """
 
     tmp_path: Path
@@ -203,28 +79,28 @@ class NewHarness:
     def __post_init__(self) -> None:
         for name in _CONFIG_ENV:
             self.monkeypatch.delenv(name, raising=False)
-        self.monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(self.db_path))
+        self.monkeypatch.setenv("CASEMOOR_DB_PATH", str(self.db_path))
 
     @property
     def db_path(self) -> Path:
-        return self.tmp_path / "psychtool_next.db"
+        return self.tmp_path / "casemoor.db"
 
     def _config(self):
-        from psychtool_next.interfaces.server import ServerConfig
+        from casemoor.interfaces.server import ServerConfig
 
         return ServerConfig(db_path=self.db_path, web_dist=None, **self._egress)
 
     def new_client(self):
         from fastapi.testclient import TestClient
 
-        from psychtool_next.interfaces.server import create_app
+        from casemoor.interfaces.server import create_app
 
         app = create_app(self._config())
         self._apps.append(app)
         return TestClient(
             app,
             base_url="http://127.0.0.1",
-            headers={"X-Psychtool-Token": app.state.session_token},
+            headers={"X-Casemoor-Token": app.state.session_token},
         )
 
     def configure_egress(self, tier: str = "synthetic") -> None:
@@ -242,7 +118,7 @@ class NewHarness:
             app.state.config = config
 
     def _store(self):
-        from psychtool_next.adapters.store import CaseStore
+        from casemoor.adapters.store import CaseStore
 
         return CaseStore(self.db_path)
 
@@ -262,7 +138,7 @@ class NewHarness:
 
     def crash_while_sending(self, case_id: str, request_id: str) -> None:
         """Leave the request in ``sending`` as a crashed server would."""
-        from psychtool_next.domain.egress import EgressState
+        from casemoor.domain.egress import EgressState
 
         store = self._store()
         try:
@@ -271,8 +147,8 @@ class NewHarness:
             store.close()
 
     def restart_and_recover(self) -> list[dict]:
-        from psychtool_next.adapters.store import StagedHistoryRecord
-        from psychtool_next.application.egress_flow import EgressFlow
+        from casemoor.adapters.store import StagedHistoryRecord
+        from casemoor.application.egress_flow import EgressFlow
 
         store = self._store()
         try:
@@ -286,9 +162,6 @@ class NewHarness:
 
 
 def make_harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Harness:
-    """Build the adapter for the selected implementation, or skip."""
-    if select_impl() == "new":
-        return NewHarness(tmp_path, monkeypatch)  # type: ignore[return-value]
     return Harness(tmp_path, monkeypatch)
 
 

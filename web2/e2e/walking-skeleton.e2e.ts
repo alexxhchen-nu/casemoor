@@ -20,7 +20,7 @@ async function expectOnePrimary(page: Page, label: string): Promise<void> {
 test('walking skeleton: case, paste, claim, prepare, approve, send, save, approve, reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page).toHaveTitle('psychtool')
+  await expect(page).toHaveTitle('Casemoor')
   await expect(page.getByTestId('privacy-banner')).toBeVisible()
 
   const caseId = uniqueCaseId('e2e')

@@ -1,31 +1,58 @@
-"""Differential tests: domain protected-content screen vs legacy (task 6.11).
+"""Differential tests: domain protected-content screen vs recorded legacy output (task 6.11).
 
-Requirements 10.2, 10.5, 4.1. Fail-closed behavior (R13-AC2) and the NFKC
+Requirements 10.2, 10.5, 4.1; switched to Oracle_Fixtures in casemoor-rename task 3.1
+(Requirements 3.1, 3.2). The legacy outputs are in ``tests/fixtures/oracle/protected-*.json``
+and nothing here imports the legacy package. Fail-closed behavior (R13-AC2) and the NFKC
 normalization step are pinned by their own tests so a weakened implementation
-turns them red. One intended difference from legacy: format characters (Cf) cannot hide a term\n(tests below); that corpus is kept out of the legacy-differential lists.
+turns them red. One intended difference from legacy, kept explicit as ALLOWLIST below:
+format characters (Cf) cannot hide a term (tests below); that corpus is kept out of the
+legacy-differential lists.
 """
 
 from __future__ import annotations
 
 import pytest
-from psychtool_next.domain import protected as new
-from psychtool_next.domain.material import Passage as NewPassage
-from tests.next.domain_corpus import PROTECTED_TEXTS, fixture_texts
+from casemoor.domain import protected as new
+from casemoor.domain.material import Passage as NewPassage
+from tests.next import oracle_fixtures as oracle
+from tests.next.domain_corpus import PROTECTED_TEXTS
+
+# Intended difference (R13): legacy lets a zero-width split through, the rebuild blocks it.
+# The recorded legacy answer for each text here is "not protected"; the rebuild must say
+# "protected". Every other recorded case must match exactly.
+ALLOWLIST = {"n\u200borm table"}
+
+_IS_PROTECTED_CASES = oracle.load("protected-is_protected")
+_IS_PROTECTED = {c.input: c.output for c in _IS_PROTECTED_CASES}
+
+# Number of comparisons the differential tests made against legacy before the legacy
+# package was retired (task 3.1). The recorded fixtures must never hold fewer.
+RECORDED_CASE_FLOOR = {
+    "protected-is_protected": 195,
+    "protected-find_protected": 2,
+    "protected-filter_protected_passages": 6,
+    "protected-vocabulary": 6,
+    "protected-zero_width_allowlist": 1,
+}
 
 
-@pytest.mark.parametrize("text", PROTECTED_TEXTS + fixture_texts())
+def test_recorded_case_counts_do_not_shrink() -> None:
+    for name, floor in RECORDED_CASE_FLOOR.items():
+        assert len(oracle.load(name)) >= floor, name
+
+
+@pytest.mark.parametrize("text", [c.input for c in _IS_PROTECTED_CASES])
 def test_is_protected_matches_legacy(text: str) -> None:
-    from psychtool.core.protected import is_protected
-
-    assert new.is_protected(text) == is_protected(text)
+    assert oracle.encode(new.is_protected(text)) == _IS_PROTECTED[text]
 
 
 def test_find_protected_matches_legacy_on_whole_corpus() -> None:
-    from psychtool.core.protected import find_protected
-
-    texts = PROTECTED_TEXTS + fixture_texts()
-    assert new.find_protected(texts) == find_protected(texts)
-    assert new.find_protected([]) == find_protected([]) == []
+    cases = oracle.load("protected-find_protected")
+    assert cases[1].input == []
+    assert len(cases[0].input) >= len(PROTECTED_TEXTS)
+    for case in cases:
+        assert oracle.encode(new.find_protected(case.input)) == case.output
+    assert cases[1].output == []
 
 
 def test_corpus_exercises_both_outcomes() -> None:
@@ -69,10 +96,10 @@ def test_format_characters_cannot_hide_a_protected_term(text: str) -> None:
 
 
 def test_legacy_lets_a_zero_width_split_through_and_the_rebuild_does_not() -> None:
-    from psychtool.core.protected import is_protected
-
-    assert is_protected("n\u200borm table") is False
-    assert new.is_protected("n\u200borm table") is True
+    (case,) = oracle.load("protected-zero_width_allowlist")
+    assert {case.input} == ALLOWLIST
+    assert case.output is False  # recorded legacy answer
+    assert new.is_protected(case.input) is True
 
 
 @pytest.mark.parametrize(
@@ -107,15 +134,10 @@ def _passages(texts: list[str]) -> list[NewPassage]:
     ],
 )
 def test_filter_protected_passages_matches_legacy(texts: list[str]) -> None:
-    from psychtool.core.protected import filter_protected_passages
-    from psychtool.core.workspace import Passage
-
-    old_kept, old_count, old_hash = filter_protected_passages(
-        [Passage(id=p.id, text=p.text) for p in _passages(texts)]
-    )
+    expected = {tuple(c.input): c.output for c in oracle.load("protected-filter_protected_passages")}
     new_kept, new_count, new_hash = new.filter_protected_passages(_passages(texts))
-    assert [(p.id, p.text) for p in new_kept] == [(p.id, p.text) for p in old_kept]
-    assert (new_count, new_hash) == (old_count, old_hash)
+    got = ([(p.id, p.text) for p in new_kept], new_count, new_hash)
+    assert oracle.encode(got) == expected[tuple(texts)]
 
 
 def test_filter_renumbers_kept_passages_contiguously() -> None:
@@ -154,16 +176,12 @@ def test_matcher_error_inside_is_protected_reaches_the_fail_closed_wrapper(
 
 
 def test_rejection_vocabulary_matches_legacy() -> None:
-    from psychtool.core import protected as old
-
-    for name in (
-        "PROTECTED_CONTENT_REASON",
-        "PROTECTED_CHECK_FAILED_REASON",
-        "PROTECTED_CONTENT_MESSAGE",
-        "PROTECTED_CHECK_FAILED_MESSAGE",
-    ):
-        assert getattr(new, name) == getattr(old, name)
-    for reason in (new.PROTECTED_CONTENT_REASON, new.PROTECTED_CHECK_FAILED_REASON):
-        assert str(new.ProtectedContentError(reason)) == str(old.ProtectedContentError(reason))
+    for case in oracle.load("protected-vocabulary"):
+        kind, name = case.input
+        if kind == "constant":
+            got = getattr(new, name)
+        else:
+            got = str(new.ProtectedContentError(getattr(new, name)))
+        assert oracle.encode(got) == case.output, case.input
     with pytest.raises(ValueError, match="unknown protected-content reason"):
         new.ProtectedContentError("other")

@@ -1,4 +1,4 @@
-// Typed client for the local psychtool server (psychtool_next.interfaces.server).
+// Typed client for the local casemoor server (casemoor.interfaces.server).
 // Error bodies are never surfaced verbatim: an ApiError carries the HTTP status and,
 // for the few routes that send one, a reason code from a closed allowlist plus the
 // server's fixed message for that code (it never quotes input). ADR 0012.
@@ -210,15 +210,15 @@ export const KNOWN_REASONS: ReadonlySet<string> = new Set([
   'identifier_check_failed',
 ])
 
-const SESSION_HEADER = 'X-Psychtool-Token'
+const SESSION_HEADER = 'X-Casemoor-Token'
 let cachedToken: string | null | undefined
 
-// The server injects the per-start token as <meta name="psychtool-session">.
+// The server injects the per-start token as <meta name="casemoor-session">.
 export function sessionToken(): string | null {
   if (cachedToken !== undefined) return cachedToken
   cachedToken = null
   if (typeof document !== 'undefined') {
-    const content = document.querySelector<HTMLMetaElement>('meta[name="psychtool-session"]')?.content.trim()
+    const content = document.querySelector<HTMLMetaElement>('meta[name="casemoor-session"]')?.content.trim()
     if (content) cachedToken = content
   }
   return cachedToken

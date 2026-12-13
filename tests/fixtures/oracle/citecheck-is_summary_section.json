@@ -1,0 +1,6 @@
+{"cases":[
+{"input":{"$tuple":["summary",null]},"output":true},
+{"input":{"$tuple":["x"," Summary "]},"output":true},
+{"input":{"$tuple":["x",""]},"output":false},
+{"input":{"$tuple":["x",null]},"output":false}
+],"function":"citecheck.is_summary_section"}

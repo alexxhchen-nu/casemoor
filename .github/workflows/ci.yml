@@ -63,38 +63,16 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
+      # tests/next, tests/parity, tests/planlint and the kept top-level tests.
       - name: Backend tests
         run: uv run --extra dev pytest -q
-
-      - name: Install bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install frontend dependencies
-        working-directory: web
-        run: bun install --frozen-lockfile
-
-      - name: Frontend unit tests
-        working-directory: web
-        run: bun test
-
-      - name: Build frontend
-        working-directory: web
-        run: bun run build
-
-      - name: Install Chromium for Playwright
-        working-directory: web
-        run: bunx playwright install --with-deps chromium
-
-      - name: End-to-end test
-        working-directory: web
-        run: bun run e2e
 
   web2:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # The e2e starts the real new server (psychtool_next), so Python is needed,
+      # The e2e starts the real new server (casemoor), so Python is needed,
       # set up exactly as in the test job.
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -163,7 +141,7 @@ jobs:
         if: ${{ inputs.update_baselines }}
         working-directory: web2
         env:
-          PSYCHTOOL_UPDATE_BASELINES: '1'
+          CASEMOOR_UPDATE_BASELINES: '1'
         run: bunx playwright test e2e/visual.e2e.ts
 
       - name: Upload generated baselines

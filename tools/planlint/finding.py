@@ -21,4 +21,6 @@ class Finding:
     key: str
 
     def render(self) -> str:
+        if not self.message:
+            return f"{self.path}:{self.line}: {self.rule}"
         return f"{self.path}:{self.line}: {self.rule}: {self.message}"

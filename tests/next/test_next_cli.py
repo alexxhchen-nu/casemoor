@@ -10,21 +10,21 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from psychtool_next.adapters.store import CaseStore, NewParagraph
-from psychtool_next.domain.egress import EgressState
-from psychtool_next.interfaces.cli import egress_flow
-from psychtool_next.interfaces.cli.app import app
-from psychtool_next.interfaces.cli.banner import COMMANDS, LOGO, render_banner
-from psychtool_next.interfaces.cli.settings import load_settings
+from casemoor.adapters.store import CaseStore, NewParagraph
+from casemoor.domain.egress import EgressState
+from casemoor.interfaces.cli import egress_flow
+from casemoor.interfaces.cli.app import app
+from casemoor.interfaces.cli.banner import COMMANDS, LOGO, render_banner
+from casemoor.interfaces.cli.settings import load_settings
 
 runner = CliRunner()
 CASE = "case-a"
 _ENV = (
-    "PSYCHTOOL_PROFILE",
-    "PSYCHTOOL_TRANSPORT",
-    "PSYCHTOOL_BASE_URL",
-    "PSYCHTOOL_DB_PATH",
-    "PSYCHTOOL_MODEL",
+    "CASEMOOR_PROFILE",
+    "CASEMOOR_TRANSPORT",
+    "CASEMOOR_BASE_URL",
+    "CASEMOOR_DB_PATH",
+    "CASEMOOR_MODEL",
     "NO_COLOR",
 )
 
@@ -33,7 +33,7 @@ _ENV = (
 def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name in _ENV:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(tmp_path / "cases.db"))
+    monkeypatch.setenv("CASEMOOR_DB_PATH", str(tmp_path / "cases.db"))
 
 
 @pytest.fixture
@@ -83,14 +83,14 @@ def test_bare_invocation_shows_plain_banner_when_not_a_terminal() -> None:
     code, out, _ = _invoke()
     assert code == 0
     assert LOGO in out
-    assert "psychtool v" in out
+    assert "Casemoor v" in out
     assert "data_tier: synthetic" in out
     assert COMMANDS in out
     assert "\x1b[" not in out
 
 
 def test_real_profile_banner_warns_and_uses_real_tier(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PSYCHTOOL_PROFILE", "real")
+    monkeypatch.setenv("CASEMOOR_PROFILE", "real")
     _, out, _ = _invoke()
     assert "data_tier: real" in out
     assert "网络调用已禁用" in out
@@ -104,7 +104,7 @@ def test_color_banner_has_ansi_and_plain_banner_has_none() -> None:
 def test_subcommand_output_has_no_banner() -> None:
     code, out, _ = _invoke("case", "list")
     assert code == 0
-    assert "psychtool v" not in out
+    assert "Casemoor v" not in out
     assert LOGO not in out
 
 
@@ -125,7 +125,7 @@ def test_profile_and_transport_default_to_fake() -> None:
 
 
 def test_unknown_profile_and_transport_fall_back_to_fake() -> None:
-    settings = load_settings({"PSYCHTOOL_PROFILE": "cloud", "PSYCHTOOL_TRANSPORT": "carrier"})
+    settings = load_settings({"CASEMOOR_PROFILE": "cloud", "CASEMOOR_TRANSPORT": "carrier"})
     assert (settings.profile, settings.transport) == ("fake", "fake")
 
 
@@ -320,26 +320,26 @@ def test_prepare_with_unknown_claim_is_refused(db: Path) -> None:
     ("env", "reason"),
     [
         (
-            {"PSYCHTOOL_TRANSPORT": "http", "PSYCHTOOL_BASE_URL": "https://example.com/v1"},
+            {"CASEMOOR_TRANSPORT": "http", "CASEMOOR_BASE_URL": "https://example.com/v1"},
             "http_transport_non_local_endpoint",
         ),
         (
             {
-                "PSYCHTOOL_PROFILE": "real",
-                "PSYCHTOOL_TRANSPORT": "http",
-                "PSYCHTOOL_BASE_URL": "https://example.com/v1",
+                "CASEMOOR_PROFILE": "real",
+                "CASEMOOR_TRANSPORT": "http",
+                "CASEMOOR_BASE_URL": "https://example.com/v1",
             },
             "real_profile_non_local_endpoint",
         ),
         (
             {
-                "PSYCHTOOL_PROFILE": "real",
-                "PSYCHTOOL_TRANSPORT": "vertex",
-                "PSYCHTOOL_BASE_URL": "https://vertex.example/v1",
+                "CASEMOOR_PROFILE": "real",
+                "CASEMOOR_TRANSPORT": "vertex",
+                "CASEMOOR_BASE_URL": "https://vertex.example/v1",
             },
             "real_profile_non_local_endpoint",
         ),
-        ({"PSYCHTOOL_TRANSPORT": "http"}, "http_transport_non_local_endpoint"),
+        ({"CASEMOOR_TRANSPORT": "http"}, "http_transport_non_local_endpoint"),
     ],
 )
 def test_prepare_refuses_non_local_endpoints_before_staging(
@@ -360,15 +360,15 @@ def test_prepare_refuses_non_local_endpoints_before_staging(
 def test_local_http_is_allowed_by_policy_and_uses_the_http_transport(
     db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PSYCHTOOL_TRANSPORT", "http")
-    monkeypatch.setenv("PSYCHTOOL_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("CASEMOOR_TRANSPORT", "http")
+    monkeypatch.setenv("CASEMOOR_BASE_URL", "http://127.0.0.1:11434/v1")
     calls: list[str] = []
 
     def post(self: object, url: str, **kwargs: object) -> bytes:
         calls.append(url)
         return b'{"choices": [{"message": {"content": "Synthetic reply."}}]}'
 
-    monkeypatch.setattr("psychtool_next.adapters.transports.client.UrllibClient.post", post)
+    monkeypatch.setattr("casemoor.adapters.transports.client.UrllibClient.post", post)
     digest = _hash(_prepare(db))
     _invoke("egress", "approve", CASE, "r1", "--hash", digest, "--reviewer", "rev1")
     code, _, _ = _invoke("egress", "send", CASE, "r1", "--section", "background")
@@ -380,8 +380,8 @@ def test_local_http_is_allowed_by_policy_and_uses_the_http_transport(
 def test_send_rechecks_policy_when_the_profile_changes(
     db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PSYCHTOOL_TRANSPORT", "http")
-    monkeypatch.setenv("PSYCHTOOL_BASE_URL", "http://localhost:8000/v1")
+    monkeypatch.setenv("CASEMOOR_TRANSPORT", "http")
+    monkeypatch.setenv("CASEMOOR_BASE_URL", "http://localhost:8000/v1")
     digest = _hash(_prepare(db))
     _invoke("egress", "approve", CASE, "r1", "--hash", digest, "--reviewer", "rev1")
     conn = sqlite3.connect(db)

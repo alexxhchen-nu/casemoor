@@ -1,8 +1,12 @@
-"""Forbid imports of the legacy ``psychtool`` package from ``psychtool_next`` (task 6.13).
+"""Forbid imports of the old package names from ``casemoor`` and ``tests`` (rename guard).
 
-Requirements 10.1 and 3.4. The rebuilt package must not depend on the legacy one.
-``psychtool_next`` itself is allowed; only the exact top-level name ``psychtool`` is
-reported. The scan uses ``ast``, so comments and strings are never matched.
+The product was renamed from the old package names ``psychtool`` (removed legacy
+implementation) and ``psychtool_next`` (the rebuilt package before the rename) to
+``casemoor``. Nothing under ``casemoor/`` or ``tests/`` may import either old name.
+Only the exact top-level names are reported (``psychtools`` is not); relative
+imports are never old names. The scan uses ``ast``, so comments and strings are
+never matched. The import-linter contract ``no-old-names`` guards ``casemoor/`` too;
+this rule also covers ``tests/``, which import-linter does not analyse.
 """
 
 from __future__ import annotations
@@ -13,21 +17,21 @@ from pathlib import Path
 from tools.planlint.finding import Finding
 
 RULE_LEGACY_IMPORT = "legacy-import"
-LEGACY_PACKAGE = "psychtool"
-SCAN_ROOT = "psychtool_next"
+OLD_PACKAGES = ("psychtool", "psychtool_next")
+SCAN_ROOTS = ("casemoor", "tests")
 
 
-def _is_legacy(module: str | None) -> bool:
-    return module is not None and (
-        module == LEGACY_PACKAGE or module.startswith(LEGACY_PACKAGE + ".")
+def _is_old_name(module: str | None) -> bool:
+    return module is not None and any(
+        module == name or module.startswith(name + ".") for name in OLD_PACKAGES
     )
 
 
 def check_legacy_imports(source: str, path: str) -> list[Finding]:
-    """Report each ``import psychtool[.x]`` and ``from psychtool[.x] import y`` in ``source``.
+    """Report each ``import <old>[.x]`` and ``from <old>[.x] import y`` in ``source``.
 
-    Relative imports are never legacy. A file that does not parse yields no
-    findings here; ruff and mypy report syntax errors.
+    A file that does not parse yields no findings here; ruff and mypy report
+    syntax errors.
     """
     try:
         tree = ast.parse(source)
@@ -36,9 +40,9 @@ def check_legacy_imports(source: str, path: str) -> list[Finding]:
     findings: list[Finding] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names if _is_legacy(alias.name)]
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and _is_legacy(node.module):
-            names = [node.module or LEGACY_PACKAGE]
+            names = [alias.name for alias in node.names if _is_old_name(alias.name)]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and _is_old_name(node.module):
+            names = [node.module or OLD_PACKAGES[0]]
         else:
             continue
         findings += [
@@ -46,7 +50,7 @@ def check_legacy_imports(source: str, path: str) -> list[Finding]:
                 path=path,
                 line=node.lineno,
                 rule=RULE_LEGACY_IMPORT,
-                message=f"imports the legacy package ({name}); psychtool_next must not",
+                message=f"imports an old package name ({name}); import casemoor instead",
                 key=name,
             )
             for name in names
@@ -55,12 +59,13 @@ def check_legacy_imports(source: str, path: str) -> list[Finding]:
 
 
 def collect_legacy_imports(root: Path) -> list[Finding]:
-    """Scan every ``psychtool_next/**/*.py`` under ``root``."""
-    base = root / SCAN_ROOT
-    if not base.is_dir():
-        return []
+    """Scan every ``casemoor/**/*.py`` and ``tests/**/*.py`` under ``root``."""
     findings: list[Finding] = []
-    for file in sorted(base.rglob("*.py")):
-        rel = file.relative_to(root).as_posix()
-        findings += check_legacy_imports(file.read_text(encoding="utf-8"), rel)
+    for scan_root in SCAN_ROOTS:
+        base = root / scan_root
+        if not base.is_dir():
+            continue
+        for file in sorted(base.rglob("*.py")):
+            rel = file.relative_to(root).as_posix()
+            findings += check_legacy_imports(file.read_text(encoding="utf-8"), rel)
     return findings

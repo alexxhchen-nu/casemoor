@@ -44,7 +44,7 @@ type Actor = {
 };
 
 // 名牌颜色 = 身份编码：五人五色，便签 / 头像 / 光标三处一致
-// psychtool 重映射：五个身份 = 三个信息提供者（本人/照护者/教师）+ 学生 + 督导
+// Casemoor 重映射：五个身份 = 三个信息提供者（本人/照护者/教师）+ 学生 + 督导
 const ACTORS: Actor[] = [
   { name: '本人', initial: '本', color: '#4C6EF5', tint: '#e6edff', from: [-160, 260], home: [330, 470], gather: [318, 372], delay: 2, phase: 0.0 },
   { name: '照护者', initial: '照', color: '#0e9f6e', tint: '#dcf4e8', from: [2080, 220], home: [1600, 470], gather: [1512, 330], delay: 7, phase: 1.7 },
@@ -77,7 +77,7 @@ const TYPE_END = TYPE_AT[TYPE_AT.length - 1];
 
 // 便签：作者 = ACTORS 下标；depth 0 近 / 1 远（远层小一点、虚一点、视差小）
 const NOTES = [
-  // 便签 = 候选陈述（来源卡）——psychtool 的世界
+  // 便签 = 候选陈述（来源卡）——Casemoor 的世界
   { x: 96, y: 156, rot: -3.2, owner: 0, depth: 1, title: '本人：九月开始作业变慢', meta: 'A-Y1' },
   { x: 1540, y: 150, rot: 2.6, owner: 1, depth: 1, title: '照护者：七月就开始了', meta: 'A-C1' },
   { x: 60, y: 560, rot: 2.2, owner: 2, depth: 0, title: '教师：四份按时交回', meta: 'A-S1' },
@@ -248,7 +248,7 @@ export const CursorCastEnsemble: React.FC = () => {
           <span style={{ ...type(26, 800), color: '#fff' }}>p</span>
         </span>
         <span style={{ ...type(32, 700), color: L.ink }}>个案工作区 · TRAIN-A</span>
-        <span style={{ ...type(26, 500), color: L.ink3 }}>psychtool</span>
+        <span style={{ ...type(26, 500), color: L.ink3 }}>Casemoor</span>
       </div>
       <div style={{ position: 'absolute', right: 64, top: 46, display: 'flex', alignItems: 'center', gap: 18 }}>
         <span style={{ display: 'flex' }}>

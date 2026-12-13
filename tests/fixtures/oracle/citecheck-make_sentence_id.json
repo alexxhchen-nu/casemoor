@@ -1,0 +1,5 @@
+{"cases":[
+{"input":{"$tuple":[1,"a"]},"output":"sent_480f7fb57257c56247f95711"},
+{"input":{"$tuple":[2,"b c"]},"output":"sent_7d04af523220bd976789fb23"},
+{"input":{"$tuple":[30,"\u597d\u7684\u3002"]},"output":"sent_15b1a413831efb75a04f8876"}
+],"function":"citecheck.make_sentence_id"}

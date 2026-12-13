@@ -1,7 +1,8 @@
 """Example tests for ``LegacyImporter`` (R5.6). Property tests belong to task 6.8.
 
-The legacy workspaces are built with the legacy code (``psychtool``), which is
-allowed in tests. The importer itself never imports it.
+The legacy stores are committed synthetic fixtures (``tests/fixtures/legacy_store``,
+written once by a generator removed in casemoor-rename task 3.3; see its README). Each test copies what it needs into ``tmp_path``;
+nothing here imports the legacy package.
 """
 
 from __future__ import annotations
@@ -14,29 +15,20 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from psychtool.core.claims import add_claim as legacy_add_claim
-from psychtool.core.egress import EgressRequest, OutboundEnvelope, SourceRef
-from psychtool.core.sections import save_section as legacy_save_section
-from psychtool.core.workspace import (
-    Passage,
-    import_material,
-    init_workspace,
-)
-from psychtool.store.sqlite_store import _SCHEMA_VERSION as LEGACY_SCHEMA_VERSION
-from psychtool.store.sqlite_store import SqliteStore
-from psychtool_next.adapters.legacy_import import (
+from casemoor.adapters.legacy_import import (
     AUDIT_ACTOR,
     ImportReport,
     LegacyImporter,
     LegacyImportError,
 )
-from psychtool_next.adapters.legacy_import.importer import NOTES
-from psychtool_next.adapters.legacy_import.report import ENTITIES
-from psychtool_next.adapters.legacy_import.source import LEGACY_SCHEMA_VERSION as READER_VERSION
-from psychtool_next.adapters.store import SCHEMA_VERSION, CaseStore
-from psychtool_next.adapters.store import schema as store_schema
-from psychtool_next.adapters.store.case_store import GENESIS_PREV_HASH, entry_hash
-from psychtool_next.domain.egress import EgressState, content_hash
+from casemoor.adapters.legacy_import.importer import NOTES
+from casemoor.adapters.legacy_import.report import ENTITIES
+from casemoor.adapters.legacy_import.source import LEGACY_SCHEMA_VERSION as READER_VERSION
+from casemoor.adapters.store import SCHEMA_VERSION, CaseStore
+from casemoor.adapters.store import schema as store_schema
+from casemoor.adapters.store.case_store import GENESIS_PREV_HASH, entry_hash
+from casemoor.domain.egress import EgressState, content_hash
+from tests.next.legacy_fixtures import RICH_WAL, copy_db, copy_workspace
 
 SECRET = "ZEBRA-MARKER-7731"  # noqa: S105 - a marker that must never appear in errors
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
@@ -53,178 +45,13 @@ CLAIM_FIELDS = {
 }
 
 
-def _request(case_id: str, request_id: str, status: str) -> EgressRequest:
-    return EgressRequest(
-        request_id=request_id,
-        workspace_id=case_id,
-        purpose="section_generation",
-        data_tier="synthetic",
-        provider_base_url="http://127.0.0.1:9/v1",
-        envelope=OutboundEnvelope(
-            model="m", messages=[{"role": "user", "content": f"payload {SECRET}"}]
-        ),
-        source_refs=[SourceRef(kind="claim", id="c1", version=1, evidence_ids=["e1"])],
-        identifier_categories=["names"],
-        content_hash="0" * 64,
-        status=status,  # type: ignore[arg-type]
-        prepared_at="2026-03-01T10:00:00+00:00",
-    )
-
-
-def _build_legacy_case(store: SqliteStore, case_id: str) -> None:
-    store.create_case(case_id)
-    cs = store.case(case_id)
-    cs.set_known_names(["Test Child"])
-    for text in ("Intake note.\n\nSecond block v1.", "Intake note.\n\nSecond block v2.\n\nThird."):
-        cs.import_material(
-            material_id="m1",
-            title="Intake",
-            provider="Dr Example",
-            date="2026-01-01",
-            passages=[Passage(id=f"p{i:03d}", text=t) for i, t in enumerate(text.split("\n\n"), 1)],
-        )
-    cs.import_material(
-        material_id="m2",
-        title="Dims",
-        provider="Dr Example",
-        date="2026-01-01",
-        passages=[Passage(id="p001", text="Attention")],
-        kind="dims",
-    )
-    cs.add_claim(claim_id="c1", **CLAIM_FIELDS)
-    cs.mark_claim_status("c1", "verified")
-    base = {
-        "template_id": "intake-report",
-        "template_version": 1,
-        "review_gate": "standard",
-        "reviewer": None,
-    }
-    cs.save_section(
-        **base,
-        section_id="background",
-        text="Draft one.",
-        claim_ids=[],
-        status="draft",
-        updated_at="2026-02-01T09:00:00+00:00",
-    )
-    cs.save_section(
-        **base,
-        section_id="background",
-        text="Final background.",
-        claim_ids=["c1"],
-        status="approved",
-        updated_at="2026-02-02T09:00:00+00:00",
-    )
-    cs.save_section(
-        template_id="intake-report",
-        template_version=1,
-        section_id="recommendations",
-        text="My recommendations.",
-        claim_ids=[],
-        status="needs_review",
-        review_gate="licensed_clinician",
-        reviewer="Dr Example",
-        updated_at="2026-02-03T09:00:00+00:00",
-    )
-    cs.save_section(
-        **base,
-        section_id="history",
-        text="",
-        claim_ids=[],
-        status="empty",
-        updated_at="2026-02-04T09:00:00+00:00",
-    )
-    cs.save_egress_request(_request(case_id, "req-1", "invalidated"))
-    cs.save_egress_request(_request(case_id, "req-2", "sent"))
-    cs.save_egress_request(_request(case_id, "req-3", "approved"))
-    cs.append_audit(
-        case_id=case_id,
-        action="egress.prepare",
-        object_type="egress_request",
-        object_id="req-1",
-        destination="fake",
-        item_count=2,
-    )
-
-
-EVIDENCE_COLUMNS = (
-    "case_id, evidence_id, material_id, material_version, passage_id, start, end, quote,"
-    " suggested_category, category_reason, suggested_role, role_reason, category, role,"
-    " suggested_dimension_id, dim_state_suggested, dim_reason, dimension_choice, dimension_id,"
-    " status, rules_version, dim_rules_version"
-)
 DIM_ID = "dim_" + "a" * 24
 CONFIRMED_AT = "2026-01-05T08:00:00+00:00"
 
 
-def _add_rich_rows(path: Path, case_id: str) -> None:
-    """Rows the legacy test API has no helper for, inserted with the legacy foreign keys on."""
-    conn = sqlite3.connect(path)
-    try:
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute(
-            "UPDATE cases SET synthetic_confirmed_at = ? WHERE case_id = ?", (CONFIRMED_AT, case_id)
-        )
-        marks = ", ".join("?" * 22)
-        conn.execute(
-            f"INSERT INTO evidence ({EVIDENCE_COLUMNS}) VALUES ({marks})",  # noqa: S608
-            (case_id, "e1", "m1", 2, "p002", 0, 5, "Secon", "behavioral_observations", "rule-1",
-             "school", "role-1", "daily_living", "caregiver", DIM_ID, "needs_review", "dim-why",
-             "confirmed", DIM_ID, "active", "r1", "d1"),
-        )  # fmt: skip
-        conn.execute(
-            f"INSERT INTO evidence ({EVIDENCE_COLUMNS}) VALUES ({marks})",  # noqa: S608
-            (case_id, "e2", "m1", 2, "p003", 0, 5, "Third", "other", "r", "to_confirm", "r",
-             None, None, None, None, None, None, None, "superseded", "r1", None),
-        )  # fmt: skip
-        conn.execute(
-            "INSERT INTO claim_evidence (case_id, claim_id, version, evidence_id)"
-            " VALUES (?, 'c1', 1, 'e2'), (?, 'c1', 2, 'e1')",
-            (case_id, case_id),
-        )
-        version = conn.execute(
-            "SELECT MAX(version) FROM sections WHERE case_id = ? AND section_id = 'background'",
-            (case_id,),
-        ).fetchone()[0]
-        scope = (case_id, "intake-report", "background", version)
-        conn.execute(
-            "INSERT INTO section_sentences (case_id, template_id, section_id, version,"
-            " sentence_id, ordinal, text, state) VALUES (?, ?, ?, ?, 'sent_one', 1, 'S one.',"
-            " 'verified'), (?, ?, ?, ?, 'sent_two', 2, 'S two.', 'needs_review')",
-            scope + scope,
-        )
-        conn.execute(
-            "INSERT INTO sentence_evidence (case_id, template_id, section_id, version,"
-            " sentence_id, evidence_id) VALUES (?, ?, ?, ?, 'sent_one', 'e1')",
-            scope,
-        )
-        conn.execute(
-            "INSERT INTO material_token_maps (case_id, material_id, version, token, original)"
-            " VALUES (?, 'm1', 2, '[NAME_1]', 'Test Child')",
-            (case_id,),
-        )
-        conn.execute(
-            "UPDATE egress_requests SET approval_mode = 'human', reviewer = 'Dr Example',"
-            " approved_at = '2026-03-01T11:00:00+00:00'"
-            " WHERE case_id = ? AND request_id = 'req-3'",
-            (case_id,),
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
 @pytest.fixture
 def legacy_db(tmp_path: Path) -> Path:
-    path = tmp_path / "legacy.db"
-    store = SqliteStore(path)
-    _build_legacy_case(store, "case-a")
-    _build_legacy_case(store, "case-b")
-    store.append_audit(case_id=None, action="case.create", object_type="case", object_id="case-z")
-    store._connect().close()
-    _add_rich_rows(path, "case-a")
-    _add_rich_rows(path, "case-b")
-    return path
+    return copy_db(RICH_WAL, tmp_path, as_name="legacy.db")
 
 
 def _legacy_audit(path: Path, case_id: str) -> list[tuple[str, str]]:
@@ -250,8 +77,8 @@ def _unmapped(report: ImportReport) -> dict[str, int]:
     return {item.field: item.count for item in report.unmapped}
 
 
-def test_reader_schema_version_matches_legacy_code() -> None:
-    assert READER_VERSION == LEGACY_SCHEMA_VERSION
+def test_reader_schema_version_matches_legacy_code(legacy_db: Path) -> None:
+    assert _legacy_count(legacy_db, "PRAGMA user_version") == READER_VERSION
 
 
 def _legacy_counts(path: Path) -> dict[str, int]:
@@ -579,6 +406,18 @@ def test_legacy_source_is_not_modified(legacy_db: Path, tmp_path: Path) -> None:
     assert hashlib.sha256(legacy_db.read_bytes()).hexdigest() == digest
 
 
+def test_corrupt_sqlite_fixture_copy_is_refused_with_a_fixed_reason(
+    legacy_db: Path, tmp_path: Path
+) -> None:
+    legacy_db.write_bytes(b"\x00" * 100 + legacy_db.read_bytes()[100:])  # wipe the header
+    target = tmp_path / "new.sqlite3"
+    with pytest.raises(LegacyImportError) as caught:
+        LegacyImporter(target).import_sqlite(legacy_db)
+    assert caught.value.reason == "source_invalid"
+    assert str(caught.value) == "legacy import aborted: source_invalid"
+    assert not target.exists()
+
+
 def test_missing_source_aborts_with_fixed_reason(tmp_path: Path) -> None:
     with pytest.raises(LegacyImportError) as caught:
         LegacyImporter(tmp_path / "new.sqlite3").import_sqlite(tmp_path / "missing.db")
@@ -587,26 +426,7 @@ def test_missing_source_aborts_with_fixed_reason(tmp_path: Path) -> None:
 
 
 def _json_workspace(tmp_path: Path) -> Path:
-    ws = init_workspace(tmp_path / "ws", case_id="case-j")
-    import_material(
-        ws,
-        material_id="m1",
-        title="Intake",
-        provider="Dr Example",
-        date="2026-01-01",
-        text="First block.\n\nSecond block.",
-    )
-    legacy_add_claim(ws, claim_id="c1", **{**CLAIM_FIELDS, "source_version": 1})
-    legacy_save_section(
-        ws,
-        template_id="intake-report",
-        template_version=1,
-        section_id="history",
-        text="History text.",
-        claim_ids=["c1"],
-        status="approved",
-    )
-    return ws
+    return copy_workspace(tmp_path)
 
 
 def test_json_workspace_import(tmp_path: Path) -> None:
@@ -864,6 +684,8 @@ def test_unknown_json_key_aborts_without_echoing_the_key(tmp_path: Path) -> None
 @pytest.mark.parametrize("directory", ["drafts", "reviews"])
 def test_json_drafts_and_reviews_have_no_place(tmp_path: Path, directory: str) -> None:
     ws = _json_workspace(tmp_path)
+    # git does not track empty directories, so a clean checkout has no drafts/ or reviews/.
+    (ws / directory).mkdir(parents=True, exist_ok=True)
     (ws / directory / "d1.v1.json").write_text("{}", encoding="utf-8")
     error = _abort_of(LegacyImporter(tmp_path / "new.sqlite3"), "import_json_workspace", ws)
     assert (error.reason, error.field) == ("field_without_place", directory)

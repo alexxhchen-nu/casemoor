@@ -1,6 +1,6 @@
 # 01: 脚手架 + 配置 + data_tier 网络门
 
-**What to build:** 建立 `psychtool` Python 包骨架与单一模型网关出口。配置项 `base_url` / `api_key`（仅环境变量）/ `model` / `data_tier`。`data_tier: real` 时任何非本地网络调用被拒绝，`synthetic` 时放行。网关用假传输桩测试，不碰真 API。
+**What to build:** 建立 `casemoor` Python 包骨架与单一模型网关出口。配置项 `base_url` / `api_key`（仅环境变量）/ `model` / `data_tier`。`data_tier: real` 时任何非本地网络调用被拒绝，`synthetic` 时放行。网关用假传输桩测试，不碰真 API。
 
 **Blocked by:** None (can start immediately)
 

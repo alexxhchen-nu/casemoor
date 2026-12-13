@@ -12,7 +12,7 @@ test.use({ locale: 'en-US', launchOptions: { args: ['--lang=en-US'] } })
 // Save and Approve section. Every stop shows the focus ring from DESIGN.md section 6:
 // 2px solid accent-ink with a 3px offset.
 
-const ACCENT_INK = 'rgb(196, 42, 0)'
+const ACCENT_INK = 'rgb(67, 90, 71)'
 
 // Presses Tab until `target` has focus. Fails if it is not reached, so a control
 // that cannot be reached by keyboard is a test failure, not a hang.

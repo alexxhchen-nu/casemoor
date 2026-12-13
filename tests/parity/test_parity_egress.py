@@ -17,7 +17,6 @@ from tests.parity.harness import (
     confirmed_case_with_material,
     create_case,
     prepare_body,
-    select_impl,
 )
 
 PHONE = "312-555-0142"
@@ -217,16 +216,9 @@ def test_error_bodies_do_not_echo_text_or_secrets(harness, client):
             assert secret not in encoded
 
 
-@pytest.mark.xfail(
-    select_impl() == "new",
-    strict=True,
-    reason=(
-        "Deliberate divergence (Requirement 4.7, tasks 7.1): the legacy request stays "
-        "'sent' after a blocked model output; the New_System records the terminal state "
-        "'blocked' and refuses resend. Covered for the new server in "
-        "tests/next/test_server_api.py."
-    ),
-)
+# Intentional difference from the removed legacy system (redesign spec R4.7 / R10.5,
+# recorded in WORKLOG.md): after a blocked model output the legacy request stayed "sent";
+# the rebuilt system records the terminal state "blocked" and refuses resend.
 def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     harness.configure_egress("real")
     harness.transport_reply = "Provider returned person@example.com and 312-555-9999."
@@ -235,7 +227,9 @@ def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     response = client.post(f"{_path(prepared)}/send")
     assert response.status_code == 422
     assert response.json() == {"detail": "model output blocked"}
-    assert client.get(_path(prepared)).json()["status"] == "sent"
+    assert client.get(_path(prepared)).json()["status"] == "blocked"
+    assert client.post(f"{_path(prepared)}/send").status_code == 409
+    assert len(harness.transport_calls) == 1
 
 
 def test_unknown_request_is_404(harness, client):

@@ -269,10 +269,11 @@
 .source-passage {
   margin: 0;
   padding-left: var(--space-3);
-  border-left: 3px solid var(--line2);
+  border-left: 3px solid var(--accent);
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 1.0625rem;
   line-height: var(--leading-prose);
+  text-wrap: pretty;
 }
 .source-passage mark {
   background: var(--hl);
@@ -497,7 +498,7 @@
 }
 
 .section-heading .section-title {
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 .reviewer-row {
   margin-top: var(--space-1);

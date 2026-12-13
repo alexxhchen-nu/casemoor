@@ -1,0 +1,5 @@
+{"cases":[
+{"input":"nope","output":{"$error":"KeyError","message":"'unknown report template: nope'"}},
+{"input":"../intake-report","output":{"$error":"KeyError","message":"'unknown report template: ../intake-report'"}},
+{"input":"","output":{"$error":"KeyError","message":"'unknown report template: '"}}
+],"function":"report_templates.load_template"}

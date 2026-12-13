@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import { OFFLINE_MESSAGE } from '../copy'
 import { useWorkbench } from '../useWorkbench'
 import { CasePanel, NoteLine } from './CasePanel'
 import { PrimaryActionBar } from './PrimaryActionBar'
@@ -40,6 +41,7 @@ export function Workbench() {
     </section>
   ) : (
     <>
+      {wb.online ? null : <NoteLine note={{ kind: 'error', text: OFFLINE_MESSAGE }} />}
       <SectionEditor
         title={wb.activeTitle}
         status={wb.status}

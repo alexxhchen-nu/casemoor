@@ -9,20 +9,20 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from psychtool_next.adapters.screening import LocalIdentifierProcessor, ProtectedContentScreen
-from psychtool_next.adapters.store import CaseStore
-from psychtool_next.adapters.store_uploads import StoreUploads
-from psychtool_next.application.claims import CLAIM_MESSAGES
-from psychtool_next.application.ingest_upload import (
+from casemoor.adapters.screening import LocalIdentifierProcessor, ProtectedContentScreen
+from casemoor.adapters.store import CaseStore
+from casemoor.adapters.store_uploads import StoreUploads
+from casemoor.application.claims import CLAIM_MESSAGES
+from casemoor.application.ingest_upload import (
     MAX_UPLOAD_BYTES,
     UPLOAD_MESSAGES,
     IdentifierOutcome,
     ProcessedMaterial,
 )
-from psychtool_next.interfaces.cli import ingest
-from psychtool_next.interfaces.cli.app import app
-from psychtool_next.interfaces.server import ServerConfig, create_app
-from psychtool_next.interfaces.server import services as server_services
+from casemoor.interfaces.cli import ingest
+from casemoor.interfaces.cli.app import app
+from casemoor.interfaces.server import ServerConfig, create_app
+from casemoor.interfaces.server import services as server_services
 from typer.testing import CliRunner
 
 runner = CliRunner()
@@ -32,14 +32,14 @@ TOKEN = "s" * 40
 TEXT = "Synthetic participant A reported poor sleep."
 MARKER = "ZQXLEAKMARKER"
 
-_ENV = ("PSYCHTOOL_PROFILE", "PSYCHTOOL_TRANSPORT", "PSYCHTOOL_BASE_URL", "NO_COLOR")
+_ENV = ("CASEMOOR_PROFILE", "CASEMOOR_TRANSPORT", "CASEMOOR_BASE_URL", "NO_COLOR")
 
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name in _ENV:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(tmp_path / "cli.db"))
+    monkeypatch.setenv("CASEMOOR_DB_PATH", str(tmp_path / "cli.db"))
 
 
 @pytest.fixture
@@ -322,7 +322,7 @@ def claim_message(reason: str) -> str:
 def _server(tmp_path: Path) -> TestClient:
     config = ServerConfig(db_path=tmp_path / "server.db", session_token=TOKEN, web_dist=None)
     return TestClient(
-        create_app(config), base_url="http://127.0.0.1", headers={"X-Psychtool-Token": TOKEN}
+        create_app(config), base_url="http://127.0.0.1", headers={"X-Casemoor-Token": TOKEN}
     )
 
 

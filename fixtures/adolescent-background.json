@@ -1,7 +1,7 @@
 {
   "data_class": "entirely_synthetic",
   "purpose": "Background-writing provenance and isolation evaluation; no clinical diagnosis",
-  "authorship": "Original fictional material created for psychtool; not adapted from a patient or proprietary assessment",
+  "authorship": "Original fictional material created for Casemoor; not adapted from a patient or proprietary assessment",
   "cases": [
     {
       "case_id": "TRAIN-A",

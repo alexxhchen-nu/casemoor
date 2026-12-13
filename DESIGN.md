@@ -1,8 +1,8 @@
-# psychtool Workbench — Design System (`DESIGN.md`)
+# Casemoor Workbench — Design System (`DESIGN.md`)
 
-This document codifies the design system of the **web2 workbench** (`web2/`), the front end that the default `psychtool-server` serves. When implementation and this document diverge, prefer the verified tokens and tests in `web2/src/styles/tokens.css` and `web2/e2e/`, then update this file in the same change. A drift between the token table below and `tokens.css` fails `python -m tools.planlint --css web2/src/styles/tokens.css` (ADR 0026).
+This document codifies the design system of the **web2 workbench** (`web2/`), the front end served for the Casemoor workspace (currently served via `casemoor-server`). When implementation and this document diverge, prefer the verified tokens and tests in `web2/src/styles/tokens.css` and `web2/e2e/`, then update this file in the same change. A drift between the token table below and `tokens.css` fails `python -m tools.planlint --css web2/src/styles/tokens.css` (ADR 0026).
 
-The previous front end (`web/`, served by `psychtool-legacy-server`) is kept runnable and is not described here. Its tokens and tests live in `web/src/App.css` and `web/e2e/`.
+The previous front end (`web/`) was removed in casemoor-rename task 3.3 and is not described here.
 
 Product boundaries, clinical truthfulness rules, and non-goals remain governed by [`PRODUCT.md`](PRODUCT.md). Layout decisions are recorded in [ADR 0028](docs/adr/0028-web2-workbench-layout.md).
 
@@ -10,7 +10,7 @@ Product boundaries, clinical truthfulness rules, and non-goals remain governed b
 
 ## 1. Visual Direction & Principles
 
-- **Calm, flat, light-paper clinical workbench:** High legibility for long-form report drafting and source verification. Let the prose, inline citations, and source passages carry visual weight; keep chrome quiet.
+- **Calm, flat, gallery alabaster therapeutic workbench (90/8/2 restraint):** Warm gallery alabaster surfaces (`>= 90%`, `#FDFCFA` / `#F7F6F2`) paired with deep gallery charcoal-moss (`#171916`), botanical moss (`<= 8%`, `#435A47`) for primary focus and active guidance lines, and soft sage mist (`<= 2%`, `#EEF3EE` / `#DCE6DE`) accents for low-strain reading and source verification, aligned with the `oil-oil` / `Oil UI` calm gallery aesthetic.
 - **One primary action at a time:** Exactly one button is enabled and styled primary in the `PrimaryActionBar`. The flow is `Prepare request` → `Approve request` → `Send once` → `Save section` → `Approve section`; the other four are disabled secondary buttons (`web2/e2e/primary-action.e2e.ts`, requirement 6.6).
 - **Source-first, never modal:** Selecting a claim or citation opens it in the `Source` tab of the right inspector while the editor stays mounted and editable (requirement 6.2).
 - **Never color alone:** Every status pairs color with a glyph and a text label (`○` Empty, `!` Draft, `?` Needs review, `✓` Approved).
@@ -25,36 +25,36 @@ Product boundaries, clinical truthfulness rules, and non-goals remain governed b
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--paper` | `#FFFFFF` | Primary surface, clinical writing field |
-| `--paper2` | `#FAFAFA` | Subtle secondary surface (card footers, location pills) |
-| `--paper3` | `#F2F2F2` | Hover tint, quoted passage fill, progress track |
-| `--card` | `#FFFFFF` | Opaque content card (egress meta and preview) |
-| `--sheet` | `#F9F5EE` | Warm writing sheet behind the editor |
-| `--card-quiet` | `#F7F7F5` | Quiet card surface |
-| `--ink` | `#1D1D1D` | Primary text, privacy banner background |
-| `--ink2` / `--muted` | `#666666` | Secondary text, labels, metadata |
-| `--line` | `#E5E5E5` | Structural dividers and card borders |
-| `--line2` | `#D9D9D9` | Stronger dividers, preview box borders |
-| `--ctl` | `#858585` | Interactive control borders (at least 3:1 non-text contrast on white) |
-| `--accent` | `#E8460F` | Active rail indicator, quote border |
-| `--accent-ink` | `#C42A00` | AA-deepened primary action fill and accent text on white |
-| `--accent-ink-h` | `#A32300` | Primary action hover |
-| `--accent-bg` / `--accent-soft` | `#FFF8F5` | Selected or hovered row surface |
-| `--ok` / `--ok-bd` / `--ok-bg` | `#00753D` / `#008847` / `#F1FAF3` | Approved, verified, saved |
-| `--chk` / `--chk-bd` / `--chk-bg` | `#7D5A3C` / `#C98A3E` / `#FFF5ED` | Draft, needs review, clinician-authored, synthetic confirmation |
-| `--un` / `--un-bd` / `--un-bg` | `#9B3B36` / `#D33D3D` / `#FFF3F1` | Empty, unverified, error banners |
-| `--hl` | `#FFDACD` | Text selection and source passage highlight |
-| `--glass-surface` | `rgba(255, 255, 255, 0.78)` | Frosted chrome surface (top bar) |
-| `--glass-surface-strong` | `rgba(255, 255, 255, 0.88)` | Frosted elevated chrome |
-| `--glass-surface-subtle` | `rgba(250, 250, 252, 0.74)` | Secondary frosted strip |
-| `--glass-blur` | `blur(18px) saturate(165%)` | Backdrop blur (removed under `prefers-reduced-transparency: reduce`) |
-| `--glass-rim` | `rgba(255, 255, 255, 0.92)` | Specular top inset rim highlight |
+| `--paper` | `#FDFCFA` | Primary surface, clinical writing field |
+| `--paper2` | `#EBEAE2` | Subtle secondary surface (card footers, location pills, section rail) |
+| `--paper3` | `#E3EAE6` | Hover tint, quoted passage fill, progress track |
+| `--card` | `#FDFCFA` | Opaque content card (egress meta and preview) |
+| `--sheet` | `#F7F6F2` | Gallery alabaster writing sheet behind the editor |
+| `--card-quiet` | `#F4F6F4` | Quiet card surface |
+| `--ink` | `#171916` | Primary text, privacy banner background |
+| `--ink2` / `--muted` | `#525951` | Secondary text, labels, metadata |
+| `--line` | `#DFDDD4` | Structural dividers and card borders |
+| `--line2` | `#D4D1C6` | Stronger dividers, preview box borders |
+| `--ctl` | `#6D766D` | Interactive control borders (at least 3:1 non-text contrast on paper/sheet) |
+| `--accent` | `#435A47` | Active rail indicator, quote border, brand mark fill |
+| `--accent-ink` | `#435A47` | AAA-verified botanical moss primary action fill and accent text on gallery paper |
+| `--accent-ink-h` | `#2F4233` | Primary action hover |
+| `--accent-bg` / `--accent-soft` | `#EEF3EE` | Selected or hovered row surface |
+| `--ok` / `--ok-bd` / `--ok-bg` | `#2C5E3E` / `#3E7853` / `#EAF2EC` | Approved, verified, saved |
+| `--chk` / `--chk-bd` / `--chk-bg` | `#7D5310` / `#9E6E0C` / `#FBF3DF` | Draft, needs review, clinician-authored, synthetic confirmation |
+| `--un` / `--un-bd` / `--un-bg` | `#8F3829` / `#B64A36` / `#FBF0EC` | Empty, unverified, error banners |
+| `--hl` | `#DCE6DE` | Text selection and source passage highlight |
+| `--glass-surface` | `rgba(253, 252, 250, 0.82)` | Frosted chrome surface (top bar) |
+| `--glass-surface-strong` | `rgba(253, 252, 250, 0.92)` | Frosted elevated chrome |
+| `--glass-surface-subtle` | `rgba(247, 246, 242, 0.80)` | Secondary frosted strip |
+| `--glass-blur` | `blur(18px) saturate(140%)` | Backdrop blur (removed under `prefers-reduced-transparency: reduce`) |
+| `--glass-rim` | `rgba(253, 252, 250, 0.95)` | Specular top inset rim highlight |
 | `--topbar-h` | `56px` | Top bar height |
 | `--rail-w` | `256px` | Section rail width |
 | `--inspector-w` | `360px` | Source and Case inspector width |
 | `--reading-w` | `680px` | Reading width for prose |
 
-Other tokens in `tokens.css` (type sizes, spacing `--space-1`…`--space-7`, radii) are not repeated here; the file is their source.
+Other tokens in `tokens.css` (type sizes in `rem` for 200% zoom, spacing `--space-1`…`--space-7`, radii) are not repeated here; the file is their source.
 
 ### Contrast Floor (enforced by `web2/e2e/contrast.e2e.ts`)
 - Normal text: at least **4.5:1**.
@@ -65,12 +65,11 @@ Other tokens in `tokens.css` (type sizes, spacing `--space-1`…`--space-7`, rad
 
 ## 3. Typography & Origin Rules
 
-The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/interfaces/server/security.py`). Fonts and scripts load only from the page's own origin (requirement 6.8); fonts are bundled by Vite (SIL OFL 1.1).
+The server sends a strict Content-Security-Policy (ADR 0011, `casemoor/interfaces/server/security.py`). Fonts and scripts load only from the page's own origin (requirement 6.8); fonts are bundled by Vite (SIL OFL 1.1).
 
-- **Sans (`--sans`):** `"Geist"` (variable `.woff2` from npm `geist`). Body `15px / 1.6`; editor prose `15px / 1.75`; labels `12px–13px`.
-- **Serif (`--serif`):** `"Instrument Serif"` (`web2/src/fonts/InstrumentSerif-Regular.ttf`). Used only for the current section title.
-- **Mono (`--mono`):** `"Geist Mono"`. Case IDs, source IDs, version tags, hashes, and the egress preview.
-- **Tabular numerals:** `font-variant-numeric: tabular-nums` on counts (`.rail-count`).
+- **Sans & Section Headings (`--sans`, `--serif`):** `"Allo"` (variable `.woff2` with `wght`, `ROND`, and `opsz` axes + true obliques from npm `allo-font`). Enables `"ss02" 1` (`I`/`l`/`1`/`O`/`0` clinical disambiguation), `"tnum" 1` (tabular numerals), and calm roundness `"ROND" 24`. Body `0.9375rem / 1.6`; editor prose `0.9375rem / 1.75`; headings `1.875rem–2.25rem`; labels `0.75rem–0.8125rem`.
+- **Mono (`--mono`):** `"IBM Plex Mono"` (`.woff2` from `@fontsource/ibm-plex-mono`). Case IDs, source IDs, version tags, hashes, and the egress preview.
+- **Tabular numerals:** `font-variant-numeric: tabular-nums` and `"tnum" 1` on counts (`.rail-count`, `.topbar-status`).
 - **No component library:** web2 does not use `glisse`. Controls are native elements styled with the tokens above.
 
 ---
@@ -83,6 +82,10 @@ The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/int
 [ workbench grid ]        section rail (--rail-w) | editor (1fr) | inspector (--inspector-w)
                           Inspector tabs: Source | Case
 ```
+
+![Casemoor four-layer architecture and egress trust boundary](assets/readme/architecture.svg)
+
+End-to-end boundaries across `web2/` and the four-layer `casemoor` backend (`interfaces` → `application` → `domain` ← `adapters` and `Shared Egress Gate`; ADR 0022, ADR 0025).
 
 | Breakpoint | Behavior |
 | --- | --- |
@@ -122,4 +125,4 @@ The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/int
   python -m tools.planlint --css web2/src/styles/tokens.css
   ```
   - `web2/e2e/contrast.e2e.ts` must report **0 failures**.
-  - On a platform without committed baselines, run `PSYCHTOOL_UPDATE_BASELINES=1` once and review the images before committing.
+  - On a platform without committed baselines, run `CASEMOOR_UPDATE_BASELINES=1` once and review the images before committing.

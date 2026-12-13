@@ -1,0 +1,19 @@
+{
+  "id": "m1",
+  "case_id": "case-j",
+  "version": 1,
+  "title": "Intake",
+  "provider": "Dr Example",
+  "date": "2026-01-01",
+  "passages": [
+    {
+      "id": "p001",
+      "text": "First block."
+    },
+    {
+      "id": "p002",
+      "text": "Second block."
+    }
+  ],
+  "kind": "case"
+}

@@ -41,3 +41,6 @@ EW Report Template.pdf
 .context/compound-engineering/
 # Generated parity evidence (JUnit XML); regenerate, never commit
 .context/parity/
+# Loose scratch outputs (screenshots, test logs); tracker dirs stay tracked
+.scratch/preview/
+.scratch/*.txt

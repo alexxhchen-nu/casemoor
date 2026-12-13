@@ -1,0 +1,4 @@
+{"cases":[
+{"input":"Intake Report Template.md","output":{"$error":"ValueError","message":"template markdown and source snapshot must exist"}},
+{"input":"Intake Report Template.txt","output":{"$error":"ValueError","message":"template markdown and source snapshot must exist"}}
+],"function":"report_templates.load_template"}

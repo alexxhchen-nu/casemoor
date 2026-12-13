@@ -1,27 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
-  <title id="t">psychtool — 来源可溯的临床写作工作区</title>
-  <desc id="d">左侧为项目名与定位，右侧为一张带来源定位的证据索引卡，虚线表示从材料到陈述的溯源路径。</desc>
-  <rect width="1200" height="320" rx="16" fill="#FAF8F2"/>
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-    <text x="64" y="52" font-size="18" fill="#6E7681">// CLINICAL WRITING · PSYCHOLOGY · RESEARCH STAGE</text>
-    <text x="64" y="270" font-size="18" fill="#6E7681">▰ research + spec  ▰ local app (dev build)</text>
-  </g>
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
-    <text x="64" y="120" font-size="64" font-weight="700" fill="#1F2430">psychtool</text>
-    <text x="64" y="160" font-size="24" fill="#1F2430">来源可溯的临床写作工作区</text>
-    <text x="64" y="196" font-size="20" fill="#6E7681">每条陈述都能回到来源 —— every claim traces back</text>
-    <text x="64" y="240" font-size="20" fill="#1F2430">给没有技术背景的临床培训生；事实与解释由本人及督导审核</text>
-  </g>
-  <line x1="640" y1="200" x2="720" y2="200" stroke="#4C6EF5" stroke-width="2" stroke-dasharray="4 6"/>
-  <polygon points="720,200 710,195 710,210" fill="#4C6EF5"/>
-  <g>
-    <rect x="736" y="72" width="400" height="176" rx="12" fill="#FFFFFF" stroke="#D8DEE4"/>
-    <text x="760" y="104" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6E7681">src: A-Y1 · doc v1 · ¶1</text>
-    <line x1="760" y1="118" x2="1112" y2="118" stroke="#E3E6EA"/>
-    <text x="760" y="148" font-size="19" font-family="-apple-system, 'PingFang SC', sans-serif" fill="#1F2430">「九月开学后作业用时变长…」</text>
-    <text x="760" y="178" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6E7681">informant: 本人 · 访谈练习</text>
-    <rect x="760" y="196" width="176" height="34" rx="8" fill="#EEF2FF"/>
-    <text x="778" y="220" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#4C6EF5">claim A-F1 ✓</text>
-    <text x="960" y="220" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6E7681">status: 已核对</text>
-  </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="hero-title hero-desc" id="hero-root">
+  <title id="hero-title">Casemoor — 来源可溯的临床写作工作区</title>
+  <desc id="hero-desc">Oil UI 画廊白与植物苔绿调的 Casemoor 主视觉卡：左侧展示拱波品牌标、产品定位与研究边界徽标，右侧展示带有选中控点的证据索引与人工审阅面板。</desc>
+  <defs>
+      <style>#hero-root { color: #171916; font-family: 'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif; }
+      #hero-root .diagram-container { width: 100%; overflow-x: auto; max-width: 1200px; margin: 0 auto; }</style>
+    <marker id="hero-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#435A47"/>
+    </marker>
+  </defs>
+
+  <!-- Gallery alabaster canvas -->
+  <rect x="0" y="0" width="1200" height="360" rx="24" fill="#F7F6F2"/>
+  <rect x="1" y="1" width="1198" height="358" rx="24" fill="none" stroke="#DFDDD4" stroke-width="2"/>
+  <path d="M56 64H544M56 304H544" stroke="#E5E2D9" stroke-width="1"/>
+
+  <!-- Connector (drawn before right panel) -->
+  <line x1="548" y1="180" x2="596" y2="180" stroke="#435A47" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#hero-arrow-accent)"/>
+  <rect x="550" y="156" width="44" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="572" y="167" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.08em" fill="#435A47" text-anchor="middle">TRACE</text>
+
+  <!-- Left zone: Brand lockup & honest scope -->
+  <text x="56" y="44" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="0.12em" fill="#435A47">CLINICAL WRITING WORKBENCH · SOURCE-TRACEABLE</text>
+
+  <!-- Locked Casemoor 48x48 rounded-square arch-and-wave mark -->
+  <rect x="56" y="84" width="48" height="48" rx="12" fill="#435A47"/>
+  <path d="M70.5 105.5a9.5 9.5 0 0 1 19 0v10.3a3.2 3.2 0 0 1-3.2 3.2h-12.6a3.2 3.2 0 0 1-3.2-3.2v-10.3Z" fill="none" stroke="#F7F6F2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70.5 112.7c3.3-1.9 6.2-1.9 9.5 0s6.2 1.9 9.5 0" fill="none" stroke="#F7F6F2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="120" y="126" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="52" font-weight="700" fill="#171916">Casemoor</text>
+
+  <text x="56" y="172" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#232822">来源可溯的临床写作工作区</text>
+  <text x="56" y="200" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#435A47">Calm, source-traceable clinical synthesis — every claim traces back</text>
+  <text x="56" y="222" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="13" font-weight="400" fill="#525951">面向临床培训生 · 事实与解释由本人及督导审阅</text>
+
+  <!-- Three Oil UI rounded pills -->
+  <rect x="56" y="244" width="188" height="32" rx="16" fill="#435A47"/>
+  <text x="150" y="264" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#FDFCFA" text-anchor="middle">web2 + cli 本地工作台</text>
+
+  <rect x="256" y="244" width="116" height="32" rx="16" fill="#EBEAE2" stroke="#D4D1C6" stroke-width="1"/>
+  <text x="314" y="264" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#171916" text-anchor="middle">仅用合成材料</text>
+
+  <rect x="384" y="244" width="128" height="32" rx="16" fill="#EBEAE2" stroke="#D4D1C6" stroke-width="1"/>
+  <text x="448" y="264" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#171916" text-anchor="middle">未作 HIPAA 认证</text>
+
+  <text x="56" y="330" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#525951">research + spec · 127.0.0.1 · not HIPAA-certified</text>
+
+  <!-- Right zone: Oil UI gallery proof panel -->
+  <rect x="600" y="32" width="548" height="296" rx="16" fill="#F7F6F2"/>
+  <rect x="600" y="32" width="548" height="296" rx="16" fill="#FDFCFA" stroke="#DFDDD4" stroke-width="1.5"/>
+  <path d="M600 76H1148" stroke="#EBEAE2" stroke-width="1"/>
+
+  <text x="620" y="58" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#171916">来源溯源与人工审阅面板</text>
+  <text x="1128" y="58" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#435A47" text-anchor="end">src: A-Y1 · doc v1 · ¶1</text>
+
+  <!-- Selected Evidence Card with Oil UI focal frame & 4 corner handles -->
+  <rect x="620" y="92" width="508" height="168" rx="12" fill="none" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="624" y="96" width="500" height="160" rx="10" fill="#EEF3EE" stroke="#B6C8BA" stroke-width="1"/>
+  <rect x="616" y="88" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="1124" y="88" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="616" y="256" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="1124" y="256" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+
+  <rect x="640" y="112" width="4" height="128" rx="2" fill="#435A47"/>
+  <text x="656" y="126" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#435A47">claim excerpt · paragraph 1</text>
+  <rect x="1024" y="112" width="84" height="20" rx="4" fill="#FDFCFA" stroke="#435A47" stroke-width="1"/>
+  <text x="1066" y="125" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="700" letter-spacing="0.06em" fill="#435A47" text-anchor="middle">EVIDENCE</text>
+
+  <text x="656" y="160" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#171916">「九月开学后作业用时变长…」</text>
+  <text x="656" y="188" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#525951">informant: 本人 · 访谈练习 (synthetic)</text>
+
+  <rect x="656" y="208" width="188" height="32" rx="8" fill="#EAF2EC" stroke="#3E7853" stroke-width="1"/>
+  <text x="750" y="228" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2C5E3E" text-anchor="middle">✓ claim A-F1 · 已核对</text>
+  <text x="860" y="228" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" fill="#525951">human gate required</text>
+
+  <!-- Quiet bottom status strip (Oil UI signature) -->
+  <rect x="620" y="276" width="508" height="36" rx="10" fill="#F4F6F4" stroke="#D8E1DB" stroke-width="1"/>
+  <circle cx="636" cy="294" r="4" fill="#435A47"/>
+  <text x="648" y="298" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#171916">人工审阅前置 · 零未授权外发</text>
+  <text x="1112" y="298" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#435A47" text-anchor="end">evidence &gt; fluency</text>
 </svg>

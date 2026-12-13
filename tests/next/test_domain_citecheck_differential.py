@@ -1,17 +1,23 @@
-"""Differential tests: ``psychtool_next.domain.citecheck`` against legacy citecheck.
+"""Differential tests: ``casemoor.domain.citecheck`` against recorded legacy output.
 
-Task 6.12, Requirements 10.3, 10.5. Legacy is imported inside the tests only. There
-is no allowlist: the two implementations must decide identically on every input,
-including the ordinary phrases ADR 0021 documents as still blocked (待验证). Those
-are asserted as blocked here on purpose; do not relax them without the psychologist.
+Task 6.12 (Requirements 10.3, 10.5), switched to Oracle_Fixtures in casemoor-rename
+task 3.1 (Requirements 3.1, 3.2). The legacy outputs are recorded in
+``tests/fixtures/oracle/citecheck-*.json``; nothing here imports the legacy package.
+There is no allowlist: the rebuilt code must decide identically on every recorded
+input, including the ordinary phrases ADR 0021 documents as still blocked (待验证).
+Those are asserted as blocked here on purpose; do not relax them without the
+psychologist.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from psychtool_next.domain import citecheck as new
-from psychtool_next.domain.citecheck import CiteSentence
-from tests.next.domain_corpus import fixture_materials, fixture_texts
+from casemoor.domain import citecheck as new
+from casemoor.domain.citecheck import CiteSentence
+from tests.next import oracle_fixtures as oracle
+from tests.next.domain_corpus import fixture_texts
 
 # --- curated inputs -------------------------------------------------------------
 
@@ -126,12 +132,76 @@ SECTIONS = (
 )
 
 
-def _legacy_check(
-    section_id: str, text: str, uploaded: tuple[str, ...], clinician: bool, title: str | None
-) -> str | None:
-    from psychtool.core.citecheck import check_draft_text
+_CHECK_DRAFT = oracle.load("citecheck-check_draft_text")
+_CITE_FROM_TEXT = oracle.load("citecheck-cite_check_from_text")
 
-    return check_draft_text(section_id, text, uploaded, clinician_authored=clinician, title=title)
+# Number of comparisons the differential tests made against legacy before the legacy
+# package was retired (task 3.1). The recorded fixtures must never hold fewer.
+RECORDED_CASE_FLOOR = {
+    "citecheck-check_draft_text": 6183,
+    "citecheck-recommendation_fragment": 229,
+    "citecheck-diagnostic_fragment": 687,
+    "citecheck-constants": 9,
+    "citecheck-split_draft_sentences": 229,
+    "citecheck-make_sentence_id": 3,
+    "citecheck-is_summary_section": 4,
+    "citecheck-is_clinician_authored_section_id": 5,
+    "citecheck-cite_check_from_text": 2259,
+    "citecheck-cite_check_fixture_drafts": 22,
+    "citecheck-cite_check_existing": 13,
+    "citecheck-cite_check_provided": 5,
+    "citecheck-cite_check_provided_errors": 3,
+    "citecheck-draft_sentence_ordinal": 1,
+}
+
+
+def _evidence_map() -> dict[str, str]:
+    """Evidence of the synthetic fixture materials, recorded with the oracle outputs."""
+    (case,) = oracle.load("citecheck-evidence_map")
+    return dict(oracle.decode(case.output))
+
+
+def _new_constant(name: str) -> object:
+    if name == "REFERRAL_PATTERN":
+        return new.REFERRAL_PATTERN
+    if name == "CRITERION_PATTERNS":
+        return [(p.pattern, p.flags) for p in new.CRITERION_PATTERNS]
+    return getattr(new, name)
+
+
+def _view(verdict: new.CiteVerdict) -> tuple[object, ...]:
+    sentences = tuple(
+        (s.sentence_id, s.ordinal, s.text, s.evidence_ids, s.state) for s in verdict.sentences
+    )
+    return (sentences, verdict.blocked, verdict.detail)
+
+
+def _run(inp: dict[str, Any], evidence: dict[str, str]) -> new.CiteVerdict:
+    """Run the rebuilt ``cite_check`` on one recorded input."""
+    if inp["fixture_evidence"]:
+        used, known = evidence, list(evidence)
+    else:
+        used, known = inp["evidence"] or {}, list(inp["known"])
+    provided = inp["provided"]
+    return new.cite_check(
+        section_id=inp["section_id"],
+        title=inp["title"],
+        text=inp["text"],
+        clinician_authored=inp["clinician_authored"],
+        evidence=used,
+        known_evidence_ids=known,
+        existing=tuple(CiteSentence(*s) for s in inp["existing"]),
+        uploaded_texts=inp["uploaded"],
+        provided=None if provided is None else tuple(CiteSentence(*s) for s in provided),
+    )
+
+
+def _assert_cite_cases(cases: list[oracle.Case]) -> None:
+    evidence = _evidence_map()
+    assert cases
+    for case in cases:
+        got = oracle.encode(_view(_run(case.input, evidence)))
+        assert got == case.output, case.input["text"]
 
 
 # --- tests ----------------------------------------------------------------------
@@ -143,264 +213,123 @@ def test_corpus_covers_every_adr_phrase_and_fixtures() -> None:
     assert len(ALL_TEXTS) > len(CURATED) + 20
 
 
+def test_recorded_case_counts_do_not_shrink() -> None:
+    for name, floor in RECORDED_CASE_FLOOR.items():
+        assert len(oracle.load(name)) >= floor, name
+
+
 @pytest.mark.parametrize("uploaded", UPLOADED_VARIANTS)
 @pytest.mark.parametrize(("section_id", "title", "clinician"), SECTIONS)
 def test_check_draft_text_matches_legacy(
     section_id: str, title: str | None, clinician: bool, uploaded: tuple[str, ...]
 ) -> None:
-    for text in ALL_TEXTS:
+    key = (section_id, title, clinician, uploaded)
+    cases = [
+        c
+        for c in _CHECK_DRAFT
+        if (
+            c.input["section_id"],
+            c.input["title"],
+            c.input["clinician_authored"],
+            c.input["uploaded_texts"],
+        )
+        == key
+    ]
+    assert len(cases) >= len(ALL_TEXTS)
+    for case in cases:
+        text = case.input["text"]
         got = new.check_draft_text(
             section_id, text, uploaded, clinician_authored=clinician, title=title
         )
-        assert got == _legacy_check(section_id, text, uploaded, clinician, title), text
+        assert oracle.encode(got) == case.output, text
 
 
 def test_recommendation_and_diagnostic_fragments_match_legacy() -> None:
-    from psychtool.core.citecheck import _diagnostic_fragment, _recommendation_fragment
-
-    for text in ALL_TEXTS:
-        assert new.recommendation_fragment(text) == _recommendation_fragment(text), text
-        for uploaded in UPLOADED_VARIANTS:
-            assert new.diagnostic_fragment(text, uploaded) == _diagnostic_fragment(
-                text, uploaded
-            ), text
+    for case in oracle.load("citecheck-recommendation_fragment"):
+        assert oracle.encode(new.recommendation_fragment(case.input)) == case.output, case.input
+    for case in oracle.load("citecheck-diagnostic_fragment"):
+        text, uploaded = case.input["text"], case.input["uploaded_texts"]
+        assert oracle.encode(new.diagnostic_fragment(text, uploaded)) == case.output, text
 
 
 def test_lists_and_reasons_match_legacy() -> None:
-    from psychtool.core import citecheck as old
-    from psychtool.core import dimensions as old_dim
-
-    assert new.RECOMMENDATION_STEMS == old.RECOMMENDATION_STEMS
-    assert new.RECOMMENDATION_SHOULD_PATTERNS == old.RECOMMENDATION_SHOULD_PATTERNS
-    assert new.RECOMMENDATION_PHRASES == old.RECOMMENDATION_PHRASES
-    assert new.DRAFT_DIAGNOSIS_PHRASES == old.DRAFT_DIAGNOSIS_PHRASES
-    assert new.DISCLAIMER_PHRASE == old.DISCLAIMER_PHRASE
-    assert new.SUMMARY_DRAFT_REASON == old.SUMMARY_DRAFT_REASON
-    assert new.DRAFT_FILTER_REASON == old.DRAFT_FILTER_REASON
-    assert old._RECOMMENDATION_REFERRAL_RE.pattern == new.REFERRAL_PATTERN
-    legacy_patterns = (*old_dim._CRITERION_PATTERNS, *old_dim._BLOCKED_NAME_TOKENS)
-    assert [(p.pattern, p.flags) for p in new.CRITERION_PATTERNS] == [
-        (p.pattern, p.flags) for p in legacy_patterns
-    ]
+    cases = oracle.load("citecheck-constants")
+    assert {c.input for c in cases} >= {"RECOMMENDATION_STEMS", "CRITERION_PATTERNS"}
+    for case in cases:
+        assert oracle.encode(_new_constant(case.input)) == case.output, case.input
 
 
 def test_helpers_match_legacy() -> None:
-    from psychtool.core import citecheck as old
-
-    for text in ALL_TEXTS:
-        assert new.split_draft_sentences(text) == old.split_draft_sentences(text)
-    for ordinal, text in ((1, "a"), (2, "b c"), (30, "好的。")):
-        assert new.make_sentence_id("history", ordinal, text) == old.make_sentence_id(
-            "history", ordinal, text
-        )
-    for section_id, title in (("summary", None), ("x", " Summary "), ("x", ""), ("x", None)):
-        assert new.is_summary_section(section_id, title) == old.is_summary_section(
-            section_id, title
-        )
-    for section_id in ("clinical_impressions", "recommendations", "summary", "history", ""):
-        assert new.is_clinician_authored_section_id(
-            section_id
-        ) == old.is_clinician_authored_section_id(section_id)
-
-
-def _evidence_map() -> dict[str, str]:
-    from psychtool_next.domain.extract import RuleExtractor
-    from psychtool_next.domain.material import Material, Passage
-
-    out: dict[str, str] = {}
-    for case_id, material_id, version, provider, passages in fixture_materials():
-        material = Material(
-            id=material_id,
-            case_id=case_id,
-            version=version,
-            title=material_id,
-            provider=provider or "unknown",
-            date="",
-            passages=tuple(Passage(id=p, text=t) for p, t in passages),
-        )
-        for cand in RuleExtractor().extract(material):
-            out[cand.id] = cand.quote
-    return out
-
-
-def _fixture_drafts() -> list[str]:
-    drafts = []
-    for _case, _mid, _ver, _prov, passages in fixture_materials():
-        texts = [text for _pid, text in passages]
-        drafts.append(" ".join(texts[:3]))
-        drafts.append(texts[0] + " An unrelated unsourced sentence follows here.")
-    return drafts
-
-
-def _legacy_verdict(**kw: object) -> object:
-    from tests.next import legacy_oracle
-
-    to_old = [
-        legacy_oracle.CiteSentence(s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
-        for s in kw.pop("existing")  # type: ignore[attr-defined]
-    ]
-    provided = kw.pop("provided")
-    old_provided = (
-        None
-        if provided is None
-        else [
-            legacy_oracle.CiteSentence(s.sentence_id, s.ordinal, s.text, s.evidence_ids, s.state)
-            for s in provided  # type: ignore[attr-defined]
-        ]
-    )
-    return legacy_oracle.cite_check(existing=to_old, provided=old_provided, **kw)  # type: ignore[arg-type]
-
-
-def _same(verdict: new.CiteVerdict, legacy: object) -> bool:
-    got = [(s.sentence_id, s.ordinal, s.text, s.evidence_ids, s.state) for s in verdict.sentences]
-    want = [
-        (s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
-        for s in legacy.sentences  # type: ignore[attr-defined]
-    ]
-    return (
-        got == want
-        and verdict.blocked == legacy.blocked  # type: ignore[attr-defined]
-        and verdict.detail == legacy.detail  # type: ignore[attr-defined]
-    )
-
-
-def _run_both(
-    text: str,
-    *,
-    section_id: str = "history",
-    title: str = "History",
-    clinician: bool = False,
-    evidence: dict[str, str] | None = None,
-    known: tuple[str, ...] = (),
-    existing: tuple[CiteSentence, ...] = (),
-    uploaded: tuple[str, ...] = (),
-    provided: tuple[CiteSentence, ...] | None = None,
-) -> tuple[new.CiteVerdict, object]:
-    kwargs = {
-        "section_id": section_id,
-        "title": title,
-        "text": text,
-        "clinician_authored": clinician,
-        "evidence": evidence or {},
-        "known_evidence_ids": list(known),
-        "existing": existing,
-        "uploaded_texts": uploaded,
-        "provided": provided,
-    }
-    got = new.cite_check(**kwargs)  # type: ignore[arg-type]
-    return got, _legacy_verdict(**kwargs)
+    for case in oracle.load("citecheck-split_draft_sentences"):
+        assert oracle.encode(new.split_draft_sentences(case.input)) == case.output
+    for case in oracle.load("citecheck-make_sentence_id"):
+        ordinal, text = case.input
+        assert oracle.encode(new.make_sentence_id("history", ordinal, text)) == case.output
+    for case in oracle.load("citecheck-is_summary_section"):
+        assert oracle.encode(new.is_summary_section(*case.input)) == case.output
+    for case in oracle.load("citecheck-is_clinician_authored_section_id"):
+        assert oracle.encode(new.is_clinician_authored_section_id(case.input)) == case.output
 
 
 @pytest.mark.parametrize(("section_id", "title", "clinician"), SECTIONS)
 def test_cite_check_from_text_matches_legacy(
     section_id: str, title: str | None, clinician: bool
 ) -> None:
-    evidence = _evidence_map()
-    assert len(evidence) > 10
-    for text in ALL_TEXTS + tuple(_fixture_drafts()):
-        got, legacy = _run_both(
-            text,
-            section_id=section_id,
-            title=title or "",
-            clinician=clinician,
-            evidence=evidence,
-            known=tuple(evidence),
-        )
-        assert _same(got, legacy), text
+    assert len(_evidence_map()) > 10
+    key = (section_id, title or "", clinician)
+    cases = [
+        c
+        for c in _CITE_FROM_TEXT
+        if (c.input["section_id"], c.input["title"], c.input["clinician_authored"]) == key
+    ]
+    assert len(cases) >= len(ALL_TEXTS)
+    _assert_cite_cases(cases)
 
 
 def test_cite_check_some_fixture_draft_is_actually_cited() -> None:
     evidence = _evidence_map()
-    cited = 0
-    for text in _fixture_drafts():
-        got, legacy = _run_both(text, evidence=evidence, known=tuple(evidence))
-        assert _same(got, legacy)
-        cited += sum(1 for s in got.sentences if s.evidence_ids)
+    cases = oracle.load("citecheck-cite_check_fixture_drafts")
+    _assert_cite_cases(cases)
+    cited = sum(
+        1 for c in cases for s in _run(c.input, evidence).sentences if s.evidence_ids
+    )
     assert cited > 0
 
 
 def test_cite_check_existing_states_match_legacy() -> None:
-    evidence = _evidence_map()
-    quote = next(iter(evidence.values()))
-    ev_id = next(iter(evidence))
-    text = f"{quote}. The client is one of the most outgoing students in the class."
-    first = new.split_draft_sentences(text)
-    for state in ("verified", "my_judgment", "needs_review", "unverified"):
-        for ids in ((ev_id,), (), ("other",)):
-            existing = tuple(
-                CiteSentence(new.make_sentence_id("history", n, s), n, s, ids, state)
-                for n, s in enumerate(first, start=1)
-            )
-            got, legacy = _run_both(
-                text, evidence=evidence, known=tuple(evidence), existing=existing
-            )
-            assert _same(got, legacy), (state, ids)
-    # Matched by (ordinal, text) when the id differs.
-    renamed = (CiteSentence("old-id", 2, first[1], (), "my_judgment"),)
-    got, legacy = _run_both(text, evidence=evidence, known=tuple(evidence), existing=renamed)
-    assert _same(got, legacy)
+    cases = oracle.load("citecheck-cite_check_existing")
+    _assert_cite_cases(cases)
+    # Matched by (ordinal, text) when the id differs: the last recorded case.
+    renamed = cases[-1]
+    assert renamed.input["existing"][0][0] == "old-id"
+    got = _run(renamed.input, _evidence_map())
     assert got.sentences[1].state == "my_judgment"
 
 
 def test_cite_check_provided_sentences_match_legacy() -> None:
-    evidence = {"ev1": "The teacher notes the client looks out the window."}
-    known = ("ev1", "ev_old")
-    cases: list[tuple[CiteSentence, ...]] = [
-        (CiteSentence("ignored", 1, "  A claimed sentence.  ", (), "verified"),),
-        (CiteSentence("x", 1, "Cited one.", ("ev1", "ev1", "ev_old"), "verified"),),
-        (CiteSentence("x", 5, "Mine.", (), "my_judgment"),),
-        (
-            CiteSentence("a", 1, "First.", ("ev1",), "needs_review"),
-            CiteSentence("b", 2, "Second.", (), "unverified"),
-        ),
-        (),
-    ]
-    for provided in cases:
-        got, legacy = _run_both(
-            "A claimed sentence. Cited one.",
-            evidence=evidence,
-            known=known,
-            provided=provided,
-        )
-        assert _same(got, legacy)
-        if provided and provided[0].text.strip() == "A claimed sentence.":
+    cases = oracle.load("citecheck-cite_check_provided")
+    _assert_cite_cases(cases)
+    for case in cases:
+        provided = case.input["provided"]
+        if provided and provided[0][2].strip() == "A claimed sentence.":
             # A caller cannot mark an unsourced sentence verified.
-            assert got.sentences[0].state == "unverified"
+            assert _run(case.input, {}).sentences[0].state == "unverified"
 
 
 def test_cite_check_provided_errors_match_legacy() -> None:
-    evidence = {"ev1": "The teacher notes the client looks out the window."}
-    bad_cases = [
-        (CiteSentence("x", 1, "Cited.", ("unknown",), "needs_review"),),
-        (CiteSentence("x", 1, "   ", (), "needs_review"),),
-        (CiteSentence("x", 1, "", (), "needs_review"),),
-    ]
-    for provided in bad_cases:
-        with pytest.raises(ValueError, match=r".") as new_err:
-            _run_both("t", evidence=evidence, known=("ev1",), provided=provided)
-        # _run_both calls the new function first; run legacy separately for its message.
-        with pytest.raises(ValueError, match=r".") as old_err:
-            _legacy_verdict(
-                section_id="history",
-                title="History",
-                text="t",
-                clinician_authored=False,
-                evidence=evidence,
-                known_evidence_ids=["ev1"],
-                existing=(),
-                uploaded_texts=(),
-                provided=provided,
-            )
-        assert str(new_err.value) == str(old_err.value)
+    cases = oracle.load("citecheck-cite_check_provided_errors")
+    assert cases
+    for case in cases:
+        assert case.output["$error"] == "ValueError"
+        assert oracle.outcome(lambda inp=case.input: _run(inp, {})) == case.output
 
 
 def test_ordinal_below_one_is_rejected_like_legacy() -> None:
-    from psychtool.core.citecheck import DraftSentence
-
+    (case,) = oracle.load("citecheck-draft_sentence_ordinal")
+    assert case.output["$error"] == "ValueError"
+    assert "ordinal" in case.output["message"]
     with pytest.raises(ValueError, match="ordinal"):
-        DraftSentence(sentence_id="x", ordinal=0, text="t")
-    with pytest.raises(ValueError, match="ordinal"):
-        CiteSentence("x", 0, "t", (), "unverified")
+        CiteSentence("x", case.input, "t", (), "unverified")
 
 
 # --- ADR 0021 behaviour, asserted on the new code directly ------------------------

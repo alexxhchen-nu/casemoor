@@ -15,10 +15,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from psychtool_next.adapters.store import CaseStore
-from psychtool_next.interfaces.cli import egress_flow as cli_flow
-from psychtool_next.interfaces.cli.settings import Settings
-from psychtool_next.interfaces.server import ServerConfig, create_app
+from casemoor.adapters.store import CaseStore
+from casemoor.interfaces.cli import egress_flow as cli_flow
+from casemoor.interfaces.cli.settings import Settings
+from casemoor.interfaces.server import ServerConfig, create_app
 
 LOCAL = "http://127.0.0.1:11434/v1"
 CASE = "case-a"
@@ -53,7 +53,7 @@ def client(db: Path) -> TestClient:
     return TestClient(
         create_app(config),
         base_url="http://127.0.0.1",
-        headers={"X-Psychtool-Token": TOKEN},
+        headers={"X-Casemoor-Token": TOKEN},
     )
 
 

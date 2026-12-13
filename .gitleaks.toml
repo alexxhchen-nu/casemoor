@@ -1,4 +1,4 @@
-title = "psychtool gitleaks config"
+title = "casemoor gitleaks config"
 
 [extend]
 useDefault = true

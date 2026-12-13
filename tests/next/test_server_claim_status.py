@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from psychtool_next.interfaces.server import ServerConfig, create_app
+from casemoor.interfaces.server import ServerConfig, create_app
 
 TOKEN = "s" * 40
 CASE = "case-a"
@@ -15,7 +15,7 @@ CASE = "case-a"
 def _client(tmp_path: Path) -> TestClient:
     config = ServerConfig(db_path=tmp_path / "next.db", session_token=TOKEN, web_dist=None)
     return TestClient(
-        create_app(config), base_url="http://127.0.0.1", headers={"X-Psychtool-Token": TOKEN}
+        create_app(config), base_url="http://127.0.0.1", headers={"X-Casemoor-Token": TOKEN}
     )
 
 

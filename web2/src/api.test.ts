@@ -42,14 +42,14 @@ afterEach(() => {
 test('every request carries the session token header', async () => {
   mockFetch(() => ok([]))
   await api.listCases()
-  expect(header(calls[0], 'X-Psychtool-Token')).toBe('tok-123')
+  expect(header(calls[0], 'X-Casemoor-Token')).toBe('tok-123')
 })
 
 test('no token header when the page has no session token', async () => {
   api.setSessionTokenForTest(null)
   mockFetch(() => ok([]))
   await api.listCases()
-  expect(header(calls[0], 'X-Psychtool-Token')).toBeNull()
+  expect(header(calls[0], 'X-Casemoor-Token')).toBeNull()
 })
 
 test('createCase posts JSON to /api/workspaces', async () => {

@@ -1,8 +1,10 @@
 """Differential tests: domain extraction, spans, evidence ids and categories vs legacy.
 
-Task 6.11, Requirements 10.2, 10.5. The legacy functions are imported inside the
-tests only. No intended differences exist here, so there is no allowlist; any
-mismatch is a bug in the new code.
+Task 6.11 (Requirements 10.2, 10.5), switched to Oracle_Fixtures in casemoor-rename
+task 3.1 (Requirements 3.1, 3.2). The legacy outputs are recorded in
+``tests/fixtures/oracle/{extract,categorize}-*.json``; nothing here imports the legacy
+package. No intended differences exist here, so there is no allowlist; any mismatch
+is a bug in the new code.
 """
 
 from __future__ import annotations
@@ -10,40 +12,40 @@ from __future__ import annotations
 import time
 
 import pytest
-from psychtool_next.domain import categorize as new_cat
-from psychtool_next.domain import extract as new_ext
-from psychtool_next.domain.evidence import evidence_id as new_evidence_id
-from psychtool_next.domain.material import Material as NewMaterial
-from psychtool_next.domain.material import Passage as NewPassage
-from psychtool_next.domain.spans import Span as NewSpan
-from psychtool_next.domain.spans import span_text as new_span_text
-from psychtool_next.domain.spans import verify_quote as new_verify_quote
+from casemoor.domain import categorize as new_cat
+from casemoor.domain import extract as new_ext
+from casemoor.domain.evidence import evidence_id as new_evidence_id
+from casemoor.domain.material import Material as NewMaterial
+from casemoor.domain.material import Passage as NewPassage
+from casemoor.domain.spans import Span as NewSpan
+from casemoor.domain.spans import span_text as new_span_text
+from casemoor.domain.spans import verify_quote as new_verify_quote
+from tests.next import oracle_fixtures as oracle
 from tests.next.domain_corpus import (
-    TRICKY_PASSAGES,
     TRICKY_QUOTES,
     MaterialRow,
     fixture_materials,
     fixture_texts,
 )
 
-_ROWS: list[MaterialRow] = fixture_materials() + [
-    ("tricky", f"t{i}", 1 + i % 3, "tester", passages) for i, passages in enumerate(TRICKY_PASSAGES)
-]
+_EXTRACT_EVIDENCE = oracle.load("extract-extract_evidence")
+_EXTRACT_CANDIDATES = oracle.load("extract-extract_candidates")
+_SUGGEST_CASES = oracle.load("categorize-suggest_category_and_role")
+_SUGGEST = {c.input: c.output for c in _SUGGEST_CASES}
 
-
-def _legacy_material(row: MaterialRow) -> object:
-    from psychtool.core.workspace import Material, Passage
-
-    case_id, material_id, version, provider, passages = row
-    return Material(
-        id=material_id,
-        case_id=case_id,
-        version=version,
-        title=material_id,
-        provider=provider,
-        date="",
-        passages=[Passage(id=pid, text=text) for pid, text in passages],
-    )
+# Number of comparisons the differential tests made against legacy before the legacy
+# package was retired (task 3.1). The recorded fixtures must never hold fewer.
+RECORDED_CASE_FLOOR = {
+    "extract-extract_evidence": 36,
+    "extract-extract_candidates": 36,
+    "extract-extract_candidates_blank_provider": 1,
+    "extract-evidence_id": 4,
+    "categorize-suggest_category_and_role": 183,
+    "categorize-tables": 6,
+    "extract-verify_quote_and_span_text": 13,
+    "extract-span_validation": 7,
+    "extract-material_provider_rule": 1,
+}
 
 
 def _new_material(row: MaterialRow) -> NewMaterial:
@@ -68,22 +70,17 @@ def test_corpus_is_not_trivially_small() -> None:
     assert len(fixture_texts()) >= 20
 
 
-@pytest.mark.parametrize("row", _ROWS, ids=_rows_id)
-def test_extract_evidence_matches_legacy(row: MaterialRow) -> None:
-    from psychtool.core.extract import RuleExtractor, extract_evidence
+def test_recorded_case_counts_do_not_shrink() -> None:
+    for name, floor in RECORDED_CASE_FLOOR.items():
+        assert len(oracle.load(name)) >= floor, name
 
-    old = extract_evidence(RuleExtractor(), [_legacy_material(row)])  # type: ignore[list-item]
+
+@pytest.mark.parametrize(
+    ("row", "expected"),
+    [pytest.param(c.input, c.output, id=_rows_id(c.input)) for c in _EXTRACT_EVIDENCE],
+)
+def test_extract_evidence_matches_legacy(row: MaterialRow, expected: object) -> None:
     new = new_ext.extract_evidence(new_ext.RuleExtractor(), [_new_material(row)])
-    flatten_old = [
-        (
-            i.id,
-            i.quote,
-            i.paragraph,
-            (i.span.material_id, i.span.material_version, i.span.passage_id),
-            (i.span.start, i.span.end),
-        )
-        for i in old.items
-    ]
     flatten_new = [
         (
             i.id,
@@ -94,25 +91,21 @@ def test_extract_evidence_matches_legacy(row: MaterialRow) -> None:
         )
         for i in new.items
     ]
-    assert flatten_new == flatten_old
-    assert new.dropped == old.dropped
+    assert oracle.encode({"items": flatten_new, "dropped": new.dropped}) == expected
     # Every kept quote is the verbatim slice of its passage (no repair).
     texts = {p[0]: p[1] for p in row[4]}
     for item in new.items:
         assert texts[item.span.passage_id][item.span.start : item.span.end] == item.quote
 
 
-@pytest.mark.parametrize("row", _ROWS, ids=_rows_id)
-def test_extract_candidates_matches_legacy_bridge(row: MaterialRow) -> None:
-    from tests.next import legacy_oracle
-
+@pytest.mark.parametrize(
+    ("row", "expected"),
+    [pytest.param(c.input, c.output, id=_rows_id(c.input)) for c in _EXTRACT_CANDIDATES],
+)
+def test_extract_candidates_matches_legacy_bridge(row: MaterialRow, expected: object) -> None:
     case_id, material_id, version, provider, passages = row
-    old, old_dropped = legacy_oracle.extract_candidates(
-        case_id, material_id, version, provider, passages
-    )
     new, new_dropped = new_ext.extract_candidates(case_id, material_id, version, provider, passages)
-    assert [vars_of(c) for c in new] == [vars_of(c) for c in old]
-    assert new_dropped == old_dropped
+    assert oracle.encode(([vars_of(c) for c in new], new_dropped)) == expected
 
 
 def vars_of(candidate: object) -> dict[str, object]:
@@ -132,29 +125,19 @@ def vars_of(candidate: object) -> dict[str, object]:
 
 
 def test_extract_candidates_blank_provider_falls_back_to_unknown() -> None:
-    from tests.next import legacy_oracle
-
-    args = ("c", "m", 1, "   ", [("p1", "A long enough sentence here.")])
-    new, new_dropped = new_ext.extract_candidates(*args)
-    old, old_dropped = legacy_oracle.extract_candidates(*args)
+    (case,) = oracle.load("extract-extract_candidates_blank_provider")
+    new, new_dropped = new_ext.extract_candidates(*case.input)
     assert new
-    assert [vars_of(c) for c in new] == [vars_of(c) for c in old]
-    assert new_dropped == old_dropped
+    assert oracle.encode(([vars_of(c) for c in new], new_dropped)) == case.output
 
 
-@pytest.mark.parametrize(
-    "args",
-    [
-        ("case-a001", "m1", 1, "p001", 0, 10),
-        ("", "", 1, "", 0, 1),
-        ("c", "m", 2, "p\x1f", 5, 99),
-        ("案例", "材料", 3, "段", 0, 4),
-    ],
-)
+_EVIDENCE_ID_CASES = oracle.load("extract-evidence_id")
+
+
+@pytest.mark.parametrize("args", [c.input for c in _EVIDENCE_ID_CASES])
 def test_evidence_id_matches_legacy(args: tuple[str, str, int, str, int, int]) -> None:
-    from psychtool.core.evidence_store import evidence_id
-
-    assert new_evidence_id(*args) == evidence_id(*args)
+    expected = {c.input: c.output for c in _EVIDENCE_ID_CASES}[args]
+    assert oracle.encode(new_evidence_id(*args)) == expected
 
 
 def test_evidence_id_changes_with_every_location_part() -> None:
@@ -167,29 +150,41 @@ def test_evidence_id_changes_with_every_location_part() -> None:
     assert len(ids) == 7
 
 
-@pytest.mark.parametrize("quote", TRICKY_QUOTES + fixture_texts())
+@pytest.mark.parametrize("quote", [c.input for c in _SUGGEST_CASES])
 def test_category_and_role_match_legacy(quote: str) -> None:
-    from psychtool.core.categorize import suggest_category, suggest_role
+    got = (new_cat.suggest_category(quote), new_cat.suggest_role(quote))
+    assert oracle.encode(got) == _SUGGEST[quote]
 
-    assert new_cat.suggest_category(quote) == suggest_category(quote)
-    assert new_cat.suggest_role(quote) == suggest_role(quote)
+
+def _new_category_table(name: str) -> object:
+    rules = new_cat.default_rules()
+
+    def rows(items: object) -> list[tuple[object, ...]]:
+        return [(r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in items]  # type: ignore[attr-defined]
+
+    tables: dict[str, object] = {
+        "RULES_VERSION": new_cat.RULES_VERSION,
+        "CATEGORY_KEYS": new_cat.CATEGORY_KEYS,
+        "ROLE_KEYS": new_cat.ROLE_KEYS,
+        "CATEGORY_RULES": rows(rules.categories),
+        "ROLE_RULES": rows(rules.roles),
+        "EVIDENCE_LABELS": new_cat.evidence_labels(),
+    }
+    return tables[name]
 
 
 def test_category_tables_and_labels_match_legacy() -> None:
-    from psychtool.core import categorize as old
-    from tests.next import legacy_oracle
-
-    assert new_cat.RULES_VERSION == old.RULES_VERSION
-    assert new_cat.CATEGORY_KEYS == old.CATEGORY_KEYS
-    assert new_cat.ROLE_KEYS == old.ROLE_KEYS
-    old_rules, new_rules = old.default_rules(), new_cat.default_rules()
-    assert [(r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in new_rules.categories] == [
-        (r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in old_rules.categories
-    ]
-    assert [(r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in new_rules.roles] == [
-        (r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in old_rules.roles
-    ]
-    assert new_cat.evidence_labels() == legacy_oracle.evidence_labels()
+    cases = oracle.load("categorize-tables")
+    assert {c.input for c in cases} == {
+        "RULES_VERSION",
+        "CATEGORY_KEYS",
+        "ROLE_KEYS",
+        "CATEGORY_RULES",
+        "ROLE_RULES",
+        "EVIDENCE_LABELS",
+    }
+    for case in cases:
+        assert oracle.encode(_new_category_table(case.input)) == case.output, case.input
 
 
 def test_suggestions_never_emit_other_and_reason_is_bounded() -> None:
@@ -203,41 +198,16 @@ def test_suggestions_never_emit_other_and_reason_is_bounded() -> None:
 
 # --- spans -----------------------------------------------------------------------
 
-
-_SPAN_CASES: list[tuple[str, int, str, int, int, str]] = [
-    # (material_id, version, passage_id, start, end, quote) against m/1/p1 = "Hello world"
-    ("m", 1, "p1", 0, 5, "Hello"),
-    ("m", 1, "p1", 6, 11, "world"),  # end boundary == len(text)
-    ("m", 1, "p1", 6, 12, "world!"),  # end past the text
-    ("m", 1, "p1", 0, 11, "Hello world"),
-    ("m", 1, "p1", 0, 5, "hello"),  # case differs
-    ("m", 1, "p1", 0, 5, ""),  # empty quote
-    ("m", 1, "p1", 0, 5, "Hello "),
-    ("m", 2, "p1", 0, 5, "Hello"),  # wrong version
-    ("x", 1, "p1", 0, 5, "Hello"),  # wrong material
-    ("m", 1, "nope", 0, 5, "Hello"),  # unknown passage
-    ("m", 1, "p2", 0, 3, "астр"[:3]),
-    ("m", 1, "p2", 0, 4, "😀a😀b"),  # code points, not UTF-16 units
-    ("m", 1, "p2", 1, 3, "a😀"),
-]
+_SPAN_CASES = oracle.load("extract-verify_quote_and_span_text")
+_SPAN_VALIDATION = oracle.load("extract-span_validation")
 
 
-@pytest.mark.parametrize("case", _SPAN_CASES)
+@pytest.mark.parametrize("case", [c.input for c in _SPAN_CASES])
 def test_verify_quote_and_span_text_match_legacy(case: tuple[str, int, str, int, int, str]) -> None:
-    from psychtool.core.spans import Span, span_text, verify_quote
-    from psychtool.core.workspace import Material, Passage
-
+    expected = {c.input: c.output for c in _SPAN_CASES}[case]
     material_id, version, passage_id, start, end, quote = case
+    # Recorded against m/1 with passages p1 = "Hello world" and p2 = "😀a😀b".
     passages = (("p1", "Hello world"), ("p2", "😀a😀b"))
-    old_material = Material(
-        id="m",
-        case_id="c",
-        version=1,
-        title="t",
-        provider="p",
-        date="",
-        passages=[Passage(id=i, text=t) for i, t in passages],
-    )
     new_material = NewMaterial(
         id="m",
         case_id="c",
@@ -247,39 +217,23 @@ def test_verify_quote_and_span_text_match_legacy(case: tuple[str, int, str, int,
         date="",
         passages=tuple(NewPassage(i, t) for i, t in passages),
     )
-    old_span = Span(
-        material_id=material_id,
-        material_version=version,
-        passage_id=passage_id,
-        start=start,
-        end=end,
-    )
     new_span = NewSpan(material_id, version, passage_id, start, end)
-    assert new_verify_quote(new_material, new_span, quote) == verify_quote(
-        old_material, old_span, quote
-    )
-    try:
-        expected: object = span_text(old_material, old_span)
-    except (ValueError, IndexError) as error:
-        expected = type(error)
-    try:
-        actual: object = new_span_text(new_material, new_span)
-    except (ValueError, IndexError) as error:
-        actual = type(error)
-    assert actual == expected
+    got = {
+        "verify_quote": oracle.encode(new_verify_quote(new_material, new_span, quote)),
+        "span_text": oracle.outcome(lambda: new_span_text(new_material, new_span), message=False),
+    }
+    assert got == expected
 
 
 @pytest.mark.parametrize(
     ("version", "start", "end"),
-    [(0, 0, 1), (-1, 0, 1), (1, -1, 3), (1, 3, 3), (1, 4, 3), (1, 0, 0), (1, 2, -1)],
+    [c.input for c in _SPAN_VALIDATION],
 )
 def test_span_validation_matches_legacy(version: int, start: int, end: int) -> None:
-    from psychtool.core.spans import Span
-
-    with pytest.raises(ValueError, match=r".*"):
-        Span(material_id="m", material_version=version, passage_id="p", start=start, end=end)
-    with pytest.raises(ValueError, match=r".*"):
-        NewSpan("m", version, "p", start, end)
+    expected = {c.input: c.output for c in _SPAN_VALIDATION}[(version, start, end)]
+    assert expected == {"$error": "ValueError"}
+    got = oracle.outcome(lambda: NewSpan("m", version, "p", start, end), message=False)
+    assert got == expected
 
 
 def test_span_boundary_one_character_is_valid() -> None:
@@ -289,10 +243,9 @@ def test_span_boundary_one_character_is_valid() -> None:
 
 
 def test_material_provider_rule_matches_legacy() -> None:
-    from psychtool.core.workspace import Material
-
-    with pytest.raises(ValueError, match="provider must not be empty"):
-        Material(id="m", case_id="c", title="t", provider="  ", date="", passages=[])
+    (case,) = oracle.load("extract-material_provider_rule")
+    assert case.output["$error"] == "ValueError"
+    assert "provider must not be empty" in case.output["message"]
     with pytest.raises(ValueError, match="provider must not be empty"):
         NewMaterial(id="m", case_id="c", version=1, title="t", provider="  ", date="", passages=())
     assert NewMaterial("m", "c", 1, "t", " dr ", "", ()).provider == "dr"

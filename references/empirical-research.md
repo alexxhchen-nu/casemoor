@@ -1,6 +1,6 @@
 # 实证研究入口与覆盖范围
 
-检索日期：2026-11-06。目标：用真实发表的研究与明确标记的预印本，支持 psychtool 首个写作流程与评测设计。不是系统综述或临床效能证明，也不是患者数据集。
+检索日期：2026-11-06。目标：用真实发表的研究与明确标记的预印本，支持 Casemoor 首个写作流程与评测设计。不是系统综述或临床效能证明，也不是患者数据集。
 
 ## 检索实际结果
 
@@ -37,7 +37,7 @@ research-lookup 默认的 Parallel Search/Extract 在本环境没有发现 CLI �
 
 ## 接入首个验证场景
 
-- [首个工作流规格草案](../docs/first-workflow-spec.md)
+- [首个工作流规格草案](../docs/archive/first-workflow-spec.md)
 - [原创虚构个案与参考事实](../fixtures/adolescent-background.json)
 - [成对来源保真变体](../fixtures/source-fidelity-variants.json)
 

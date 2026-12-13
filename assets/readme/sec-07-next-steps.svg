@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 56" role="img" aria-labelledby="t">
-  <title id="t">07 下一步 — NEXT STEPS</title>
-  <rect width="1200" height="56" rx="10" fill="#FAF8F2"/>
-  <rect x="0" y="0" width="6" height="56" rx="3" fill="#4C6EF5"/>
-  <text x="36" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" fill="#4C6EF5">07</text>
-  <text x="92" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#1F2430">下一步</text>
-  <text x="1136" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#6E7681" text-anchor="end">NEXT STEPS /</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="112" viewBox="0 0 1200 112" role="img" aria-labelledby="sec-07-title sec-07-desc">
+  <title id="sec-07-title">07 下一步 — NEXT STEPS</title>
+  <desc id="sec-07-desc">第七章：下一步（NEXT STEPS），列出里程碑规划与后续待建能力。</desc>
+  <rect x="1" y="1" width="1198" height="110" rx="22" fill="#F7F6F2" stroke="#DFDDD4" stroke-width="2"/>
+  <text x="44" y="30" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#435A47">07 · NEXT STEPS</text>
+  <rect x="44" y="42" width="48" height="5" rx="2.5" fill="#435A47"/>
+  <text x="44" y="88" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="34" font-weight="700" fill="#171916">下一步</text>
+  <circle cx="1044" cy="84" r="5" fill="#435A47"/>
+  <text x="1148" y="92" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="68" font-weight="800" fill="#171916" fill-opacity="0.07" text-anchor="end">07</text>
 </svg>

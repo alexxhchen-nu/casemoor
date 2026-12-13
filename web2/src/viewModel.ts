@@ -10,6 +10,7 @@ import type {
   SectionRecord,
   Status,
 } from './api'
+import { OFFLINE_MESSAGE, initialLoadErrorMessage, saveFailureMessage } from './copy'
 import type { FlowState } from './components/primaryAction'
 import type { SourceCardData } from './components/SourceInspector'
 
@@ -90,10 +91,13 @@ export type ErrorContext = 'general' | 'upload' | 'prepare' | 'approve' | 'send'
 // reason code from the allowlist (KNOWN_REASONS); everything else is chosen here.
 export function errorText(error: unknown, context: ErrorContext = 'general'): string {
   if (!(error instanceof ApiError)) return 'Something went wrong. Try again.'
+  // Saving always ends in the fixed save-failure copy (ADR 0023), except for a 4xx
+  // that carries an allowlisted message.
+  if (context === 'save') return saveFailureMessage(error)
   if (error.serverMessage !== null) return error.serverMessage
   switch (error.status) {
     case 0:
-      return 'Could not reach the local server. Check that it is running, then try again.'
+      return OFFLINE_MESSAGE
     case 401:
       return 'The session is no longer valid. Reload the page.'
     case 403:
@@ -117,11 +121,16 @@ export function errorText(error: unknown, context: ErrorContext = 'general'): st
       return 'A request could not be prepared for this section. Impressions and recommendations are written by the clinician and are not sent to the model.'
     case 'approve':
       return 'The approval was rejected. Prepare the request again and review it before approving.'
-    case 'save':
-      return 'The section could not be saved. Check the text and try again.'
     default:
       return 'The request was refused. Check the entries and try again.'
   }
+}
+
+// Errors while the first load runs: an unreachable server reads as "not running" when the
+// browser is online and as "offline" when it is not.
+export function startupErrorText(error: unknown, online: boolean): string {
+  if (error instanceof ApiError && error.status === 0) return initialLoadErrorMessage(online)
+  return errorText(error)
 }
 
 export interface SendOutcome {

@@ -19,7 +19,7 @@
 ├── docs/adr/
 │   ├── 0001-cli-first-gui-later.md
 │   └── …
-└── docs/specs/
+└── docs/archive/specs/
 ```
 
 ## 使用术语表词汇

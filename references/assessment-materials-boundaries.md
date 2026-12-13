@@ -17,7 +17,7 @@ Pearson Assessments US：[Terms and Conditions of Sale and Use of Pearson Produc
 
 这是一家供应商的条款；不能据此推定所有出版商使用同样条件。具体合同、服务和书面许可可能另有安排，应分别核对。
 
-## 对 psychtool 的设计决定
+## 对 Casemoor 的设计决定
 
 以下是项目默认值，尚未实现：
 

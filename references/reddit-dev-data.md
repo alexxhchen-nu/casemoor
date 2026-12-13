@@ -1,6 +1,6 @@
 # Reddit as a development research source
 
-Checked 2026-11-08. Reddit posts have **not** been imported into psychtool.
+Checked 2026-11-08. Reddit posts have **not** been imported into Casemoor.
 
 Use public discussion only to identify broad narrative patterns worth testing:
 conflicting informants, uncertain onset, missing dates, source attribution, and

@@ -14,6 +14,8 @@ body {
   font-family: var(--sans);
   font-size: var(--text-body);
   line-height: var(--leading-body);
+  font-feature-settings: "ss02" 1, "tnum" 1;
+  font-variation-settings: "ROND" 24;
 }
 
 ::selection {
@@ -55,13 +57,34 @@ body {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
   font-weight: 650;
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+}
+
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-mark-bg {
+  fill: var(--accent);
+}
+
+.brand-mark-stroke {
+  fill: none;
+  stroke: var(--sheet);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .brand-description {
-  margin-left: var(--space-2);
+  margin-left: var(--space-1);
   color: var(--ink2);
   font-size: var(--text-label);
   font-weight: 400;
@@ -213,14 +236,18 @@ body {
   margin: 0 0 var(--space-5);
   font-family: var(--serif);
   font-size: var(--text-title);
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.15;
+  text-wrap: balance;
+  font-variation-settings: "ROND" 24, "opsz" 32;
 }
 
 .prose {
   margin: 0 0 var(--space-4);
   font-size: var(--text-body);
   line-height: var(--leading-prose);
+  text-wrap: pretty;
 }
 
 .placeholder-note {
@@ -282,7 +309,7 @@ body {
 }
 
 /* ---------- Breakpoints ---------- */
-@media (max-width: 1180px) and (min-width: 1025px) {
+@media (max-width: 1180px) {
   .brand-description {
     display: none;
   }

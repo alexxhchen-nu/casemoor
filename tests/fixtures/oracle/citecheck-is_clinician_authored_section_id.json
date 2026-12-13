@@ -1,0 +1,7 @@
+{"cases":[
+{"input":"clinical_impressions","output":true},
+{"input":"recommendations","output":true},
+{"input":"summary","output":false},
+{"input":"history","output":false},
+{"input":"","output":false}
+],"function":"citecheck.is_clinician_authored_section_id"}

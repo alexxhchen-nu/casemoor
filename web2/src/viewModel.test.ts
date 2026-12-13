@@ -3,6 +3,7 @@ import fc from 'fast-check'
 import { ApiError } from './api'
 import type { Claim, EgressRequest, EvidenceItem, Material, SectionRecord, Status } from './api'
 import { FLOW_STATES, primaryAction } from './components/primaryAction'
+import { OFFLINE_MESSAGE } from './copy'
 import {
   NO_DESTINATION_TEXT,
   approvedCount,
@@ -184,7 +185,7 @@ test('sourceCardFor returns null for a changed material version or a missing pas
 test('errorText uses fixed wording and never the server body', () => {
   const hostile = new ApiError(400, null, null)
   expect(errorText(hostile, 'upload')).not.toContain('secret')
-  expect(errorText(new ApiError(0))).toContain('Could not reach the local server')
+  expect(errorText(new ApiError(0))).toBe(OFFLINE_MESSAGE)
   expect(errorText(new ApiError(401))).toContain('Reload')
   expect(errorText(new ApiError(500))).toContain('Nothing was changed')
   expect(errorText(new ApiError(413), 'upload')).toContain('10 MiB')

@@ -1,0 +1,17 @@
+{
+  "id": "c1",
+  "case_id": "case-j",
+  "version": 1,
+  "source_document_id": "m1",
+  "source_version": 1,
+  "source_passage_id": "p002",
+  "provider_role": "other_report",
+  "observation_setting": "school",
+  "record_time": "2026-01-02",
+  "event_time": null,
+  "category": "behavioral_observations",
+  "topic": "attention",
+  "text": "Teacher reports short attention span.",
+  "verification_status": "pending",
+  "evidence_ids": []
+}
