@@ -1,6 +1,6 @@
 """Startup banner (R7.2; ADR 0006). Presentation only; rich is allowed here.
 
-Text and behaviour follow ``psychtool/banner/banner.py``: a logo, the version, a
+Text and behaviour follow the removed legacy banner: a logo, the version, a
 ``data_tier`` line (green for synthetic, red plus a warning for real) and a
 command list. Colour is dropped by the caller for non-terminals and ``NO_COLOR``.
 The command list names the commands this CLI actually has.

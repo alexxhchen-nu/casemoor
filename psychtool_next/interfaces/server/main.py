@@ -9,7 +9,7 @@ quote request data. ``main`` therefore runs uvicorn with a filter that reduces s
 records to the exception type name (ADR 0012).
 
 The ``psychtool-server`` console script points here (cutover, task 10.1). The
-Legacy_System stays runnable as ``psychtool-legacy-server``.
+legacy server and its console script were removed in casemoor-rename task 3.3.
 """
 
 from __future__ import annotations

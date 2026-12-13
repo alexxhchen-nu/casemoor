@@ -1,7 +1,7 @@
 """S3 "no telemetry": shipped source makes no calls to non-loopback hosts.
 
-Scans the backend package and the SPA source (TS/TSX/CSS/HTML) for http(s)
-URLs. Only loopback hosts are allowed; a remote URL (analytics, CDN, web
+Scans the backend package (``psychtool_next``) and the SPA source (``web2/src``
+and ``web2/index.html``; TS/TSX/CSS/HTML) for http(s) URLs. Only loopback hosts are allowed; a remote URL (analytics, CDN, web
 fonts) would also be blocked by the strict CSP at runtime.
 """
 
@@ -13,9 +13,8 @@ from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 SCANNED = [
-    (REPO / "psychtool", ("*.py",)),
     (REPO / "psychtool_next", ("*.py",)),
-    (REPO / "web" / "src", ("*.ts", "*.tsx", "*.css", "*.html")),
+    (REPO / "web2" / "src", ("*.ts", "*.tsx", "*.css", "*.html")),
 ]
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 URL_RE = re.compile(r"https?://[^\s'\"`<>()]+")
@@ -25,7 +24,7 @@ def _source_files():
     for root, patterns in SCANNED:
         for pattern in patterns:
             yield from root.rglob(pattern)
-    yield REPO / "web" / "index.html"
+    yield REPO / "web2" / "index.html"
 
 
 def test_no_remote_urls_in_shipped_source():

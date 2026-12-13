@@ -9,9 +9,10 @@ and the caller's text is left exactly as written. Nothing in this module strips,
 replaces or repairs wording, and the verdict carries no rewritten text at all
 (ADR 0021).
 
-Decisions must stay identical to ``psychtool/core/citecheck.py`` and to
-``web/src/citecheck.ts``. The stem, phrase and pattern lists below are compared
-with the TypeScript file by ``tests/next/test_domain_citecheck_ts_consistency.py``.
+Decisions are the ones recorded from the removed legacy ``citecheck`` module; the
+differential test compares them with ``tests/fixtures/oracle``. The TypeScript copy
+in the removed ``web/`` front end and its consistency test were deleted in
+casemoor-rename task 3.3; ``web2`` has no wording guard of its own.
 The recommendation list is pending psychologist validation (待验证); the ordinary
 phrases it still blocks ("the results suggest", "should be noted", "advisory",
 "suggestion") are intentionally not relaxed here.

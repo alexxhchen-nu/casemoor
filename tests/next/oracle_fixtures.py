@@ -4,8 +4,9 @@ Task 3.1 (casemoor-rename, Requirements 3.1, 3.2). A fixture file holds one
 function: ``{"function": str, "cases": [{"input": ..., "output": ...}]}``. The
 differential tests encode the rebuilt function's result with ``encode`` and
 compare it to the recorded ``output`` exactly. This module imports nothing from
-the legacy package; the one-time recorder (``tests/oracle_record.py``) uses it
-to write the files.
+the legacy package. The files were written once by a recorder (``tests/oracle_record.py``)
+that called the legacy package; both were removed in casemoor-rename task 3.3. The last
+commit that still has the recorder and the package is ``5e3f197``.
 
 Encoding (every tag starts with ``$``; a plain dict never has such a key):
 

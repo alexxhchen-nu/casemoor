@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-12-13 (task 10.2 of the `psychtool-redesign` spec)
 - **Repository / Branch:** `alexxhchen-nu/psychtool`, branch `redesign-impl`. The entry-point cutover is commit `46fcdb7`. This branch is not merged to `main` and nothing in this update was committed or pushed by the task that wrote it.
-- **Scope:** The default entry points now run the rebuilt `psychtool_next` package and serve the `web2` workbench. The previous implementation (`psychtool/`, `web/`) is kept runnable. Sections 1 to 3 below describe the previous `web/` front end as of `67fde15` and are kept as history; they were not re-run for this update.
+- **Scope:** The default entry points now run the rebuilt `psychtool_next` package and serve the `web2` workbench. The previous implementation (`psychtool/`, `web/`) was removed in casemoor-rename task 3.3; the last commit that has it is `5e3f197`. Sections 1 to 3 below describe the removed `web/` front end as of `67fde15` and are kept as history. Their commands and paths no longer exist, and they were not re-run for this update.
 
 ---
 
@@ -14,8 +14,6 @@ Entry points (`pyproject.toml`, ADR 0029):
 | --- | --- | --- |
 | `uv run psychtool` | rebuilt CLI (`psychtool_next`) | none |
 | `uv run psychtool-server` | rebuilt server (`psychtool_next`) | `web2/dist` |
-| `uv run psychtool-legacy` | previous CLI (`psychtool`) | none |
-| `uv run psychtool-legacy-server` | previous server (`psychtool`) | `web/dist` |
 
 Run the new workbench. The server serves `web2/dist` only after it is built:
 
@@ -24,13 +22,11 @@ cd web2 && bun install --frozen-lockfile && bun run build
 cd .. && uv run psychtool-server        # http://127.0.0.1:8000
 ```
 
-- Both servers default to port 8000. Do not start both at once, or set `PSYCHTOOL_PORT`.
 - The default profile is `fake` (offline FakeTransport). `http` and `vertex` need explicit settings and obey `ProfilePolicy` (ADR 0022).
-- Database path: the new CLI and the new server use one resolver (`psychtool_next/adapters/store/location.py`). Both default to `local-data/psychtool_next.db` under the repository root, whatever the working directory, and `PSYCHTOOL_DB_PATH` overrides it for both. The old server uses `local-data/psychtool.db`. `CaseStore` checks a file read-only before opening it and refuses any file that is not a new-implementation store (such as the old database) with a fixed, type-only error, without writing to it.
-- New CLI commands: `case`, `material`, `claims`, `fields`, `section`, `egress`, `review`, `export`, `dash`. `init`, `import`, `import-json`, `draft`, `eval`, `judge` exist only in `psychtool-legacy`.
-- `scripts/spotcheck.py`, `scripts/demo.py` and `scripts/seed_demo.py` import the old `psychtool` package.
+- Database path: the new CLI and the new server use one resolver (`psychtool_next/adapters/store/location.py`). Both default to `local-data/psychtool_next.db` under the repository root, whatever the working directory, and `PSYCHTOOL_DB_PATH` overrides it for both. The removed old server used `local-data/psychtool.db`. `CaseStore` checks a file read-only before opening it and refuses any file that is not a new-implementation store (such as the old database) with a fixed, type-only error, without writing to it.
+- New CLI commands: `case`, `material`, `claims`, `fields`, `section`, `egress`, `review`, `export`, `dash`. `init`, `import`, `import-json`, `draft`, `eval`, `judge` existed only in the removed implementation.
+- `scripts/demo.py` runs over `psychtool_next` (no default third-party endpoint). `scripts/spotcheck.py` and `scripts/seed_demo.py` drove the removed package and were deleted with it.
 - The old data can be read into the new database with `LegacyImporter` (`psychtool_next/adapters/legacy_import/importer.py`). It has no CLI command.
-- Fallback: set a capability to `legacy` in `psychtool_next/capabilities.json`, or use the `psychtool-legacy*` entry points.
 - Desktop launchers in `launchers/` start the new `psychtool-server`, so `web2/dist` must be built first.
 
 Checks that exist (run them; this file records no results):
@@ -47,9 +43,8 @@ cd web2 && bunx playwright install chromium && bun run e2e     # PW_CHROMIUM_CHA
 Open items for the next session:
 
 1. Linux visual baselines for `web2` are not committed (only `web2/e2e/baselines/win32/`). The CI visual step has `continue-on-error` and warns "not verified". To create them, run the `ci` workflow manually with `update_baselines`, review the images, commit them, then remove `continue-on-error`.
-2. Differential tests for citecheck and the legacy importer still import the old `psychtool` package.
-3. Not done: HIPAA vendor/BAA review, authentication (auth) and role-based access control (RBAC). The only access control is the loopback bind and the per-start session token.
-4. Twelve Windows-only failures in the full backend run were recorded in `WORKLOG.md` (task 10.1, part 2); they have not been confirmed on Linux CI.
+2. Not done: HIPAA vendor/BAA review, authentication (auth) and role-based access control (RBAC). The only access control is the loopback bind and the per-start session token.
+3. Twelve Windows-only failures in the full backend run were recorded in `WORKLOG.md` (task 10.1, part 2), before the legacy tests were removed (casemoor-rename task 3.3). After the removal the full run has one failure on Windows: `tests/test_launcher.py::test_command_script_is_executable_and_unix_line_endings`. `core.autocrlf=true` checks `launchers/Start Psychtool.command` out with CRLF although the blob is LF. Neither has been confirmed on Linux CI.
 
 ---
 
@@ -92,7 +87,7 @@ Open items for the next session:
 - **Installing frontend dependencies in `web2/`:** `bun install --frozen-lockfile` (CI does the same; `web2/bun.lock` is committed).
 - **Installing frontend dependencies in `web/`:** CI runs `bun install --frozen-lockfile` there. `web/bun.lock` includes `geist` (`^1.9.2`) and `glisse` (`^1.0.1`), and that frozen install completes without lockfile changes. Do not use `npm install --no-package-lock` for this tree. (`bun test` works normally.)
 - **Running Python tests:** Always use `uv run --all-extras pytest` (bare `uv run pytest` lacks `fastapi`).
-- **Running Playwright E2E (old `web/`):** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running server on port `8000` first, because Playwright's `webServer` starts `uv run psychtool-legacy-server` on `127.0.0.1:8000` with `reuseExistingServer: false`. The `web2` e2e starts the new server on port 4181 (`PSYCHTOOL_E2E_PORT` overrides it); free that port first.
+- **Running Playwright E2E (old `web/`, removed; history only):** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running server on port `8000` first, because Playwright's `webServer` starts `uv run psychtool-legacy-server` on `127.0.0.1:8000` with `reuseExistingServer: false`. The `web2` e2e starts the new server on port 4181 (`PSYCHTOOL_E2E_PORT` overrides it); free that port first.
 - **Glisse + `contrast.js` notes:**
   - `--lg-fill` must be set on `.app-shell` (not only `:root`) so it overrides Glisse's `:where([data-theme=light])` default `#007aff`.
   - Filled Glisse buttons must specify explicit hex `background-color` (`var(--accent-ink)` / `var(--accent-ink-h)`) rather than Glisse's `color-mix()` hover, because `web/scripts/contrast.js` only parses `rgb()`/`rgba()`.

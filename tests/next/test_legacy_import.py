@@ -1,7 +1,7 @@
 """Example tests for ``LegacyImporter`` (R5.6). Property tests belong to task 6.8.
 
 The legacy stores are committed synthetic fixtures (``tests/fixtures/legacy_store``,
-written once by its ``generate.py``). Each test copies what it needs into ``tmp_path``;
+written once by a generator removed in casemoor-rename task 3.3; see its README). Each test copies what it needs into ``tmp_path``;
 nothing here imports the legacy ``psychtool`` package.
 """
 

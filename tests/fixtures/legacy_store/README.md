@@ -2,7 +2,7 @@
 
 供 `LegacyImporter` 与存储位置测试使用的旧版（`psychtool` 包）数据。**全部为合成内容**：占位姓名（如 "Test Child"、"Dr Example"）与虚构日期，不含真实个案、DSM 或商业测验内容。
 
-由 `generate.py` 一次性生成（需旧版包仍在；用法见该脚本开头）。旧版包在任务 3.3 删除后脚本无法运行；建议随旧版一并删除，fixtures 是普通文件，说明以本文件为准。
+由 `tests/fixtures/legacy_store/generate.py` 一次性生成，用旧版 `psychtool` 包写出旧版 SQLite 与 JSON 工作区。旧版包与生成脚本已在 casemoor-rename 任务 3.3 随旧版一并删除；仍含脚本与旧版包的最后一个提交是 `5e3f197`（`git show 5e3f197:tests/fixtures/legacy_store/generate.py`）。fixtures 是普通文件，已提交，说明以本文件为准。
 
 ## 文件
 
@@ -18,4 +18,4 @@
 - 测试一律先复制到 `tmp_path` 再使用（`tests/next/legacy_fixtures.py` 的 `copy_db`、`copy_workspace`），不得原地打开：SQLite 可能写 `-wal`/`-shm` 或改文件头。
 - `tests/next/conftest.py` 的会话级 fixture 在测试开始与结束各算一次本目录文件的 SHA-256，不一致即报错。
 - 需要变体的测试（把 `data_tier` 改成 `real`、改 `user_version`、写入无处可放的栏位、损坏 JSON）在复制品上用标准库 `sqlite3`／`json` 修改。
-- 重新生成会改变时间戳与文件字节：`python tests/fixtures/legacy_store/generate.py --force`，仅在旧版包存在时可用。
+- 不能再重新生成。需要新的变体时，在复制品上用标准库 `sqlite3`／`json` 修改；确需重录，须从提交 `5e3f197` 检出旧版包与脚本，且重录会改变时间戳与文件字节。

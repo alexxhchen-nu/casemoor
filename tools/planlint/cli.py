@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -26,8 +25,6 @@ from tools.planlint.worklog import check_worklog
 
 README_FILES = ("README.md", "README.zh-CN.md", "README.en.md")
 BASELINE_PATH = "tools/planlint/baseline.txt"
-# Optional JSON object ``{capability: "legacy" | "new"}``; absent means none are `new`.
-CAPABILITIES_PATH = "psychtool_next/capabilities.json"
 CLAIM_FILES = (
     "README.md",
     "README.en.md",
@@ -83,8 +80,8 @@ def collect_docs(root: Path, css_path: str | None = None) -> list[Finding]:
     return findings
 
 
-def collect_solutions(root: Path) -> list[Finding]:
-    """Learning_Note guards, and review entries for capabilities set to ``new``."""
+def collect_solutions(root: Path, cutovers: Sequence[str] = ()) -> list[Finding]:
+    """Learning_Note guards, and a WORKLOG review entry for every named cut-over."""
     findings: list[Finding] = []
 
     def read_guard(rel: str) -> str | None:
@@ -98,15 +95,15 @@ def collect_solutions(root: Path) -> list[Finding]:
                 continue
             rel = note.relative_to(root).as_posix()
             findings += check_solution_note(note.read_text(encoding="utf-8"), rel, read_guard)
-    config = root / CAPABILITIES_PATH
     worklog = root / "WORKLOG.md"
-    if config.is_file() and worklog.is_file():
-        settings = json.loads(config.read_text(encoding="utf-8"))
-        findings += check_review_entries(settings, worklog.read_text(encoding="utf-8"))
+    if cutovers and worklog.is_file():
+        findings += check_review_entries(
+            dict.fromkeys(cutovers, "new"), worklog.read_text(encoding="utf-8")
+        )
     return findings
 
 
-def collect(root: Path, css_path: str | None = None) -> list[Finding]:
+def collect(root: Path, css_path: str | None = None, cutovers: Sequence[str] = ()) -> list[Finding]:
     """Run every check against the repository at ``root``."""
     findings: list[Finding] = collect_docs(root, css_path)
     adr_dir = root / "docs" / "adr"
@@ -115,7 +112,7 @@ def collect(root: Path, css_path: str | None = None) -> list[Finding]:
     worklog = root / "WORKLOG.md"
     if worklog.is_file():
         findings += check_worklog(worklog.read_text(encoding="utf-8"))
-    findings += collect_solutions(root)
+    findings += collect_solutions(root, cutovers)
     findings += collect_legacy_imports(root)
     claim_paths = [root / name for name in CLAIM_FILES]
     if adr_dir.is_dir():
@@ -147,9 +144,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--css", default=None, help="CSS file whose :root tokens must match DESIGN.md"
     )
+    parser.add_argument(
+        "--cutover",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="name of a change being cut over; WORKLOG.md must hold a Review entry for it",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
-    findings = collect(root, args.css)
+    findings = collect(root, args.css, args.cutover)
 
     if args.emit_baseline:
         for f in findings:

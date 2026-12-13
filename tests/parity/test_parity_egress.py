@@ -17,7 +17,6 @@ from tests.parity.harness import (
     confirmed_case_with_material,
     create_case,
     prepare_body,
-    select_impl,
 )
 
 PHONE = "312-555-0142"
@@ -217,16 +216,9 @@ def test_error_bodies_do_not_echo_text_or_secrets(harness, client):
             assert secret not in encoded
 
 
-# Intentional difference from the legacy system (psychtool-redesign R4.7 / R10.5, tasks 7.1,
+# Intentional difference from the removed legacy system (psychtool-redesign R4.7 / R10.5,
 # recorded in WORKLOG.md): after a blocked model output the legacy request stayed "sent";
-# the New_System records the terminal state "blocked" and refuses resend. This used to be
-# a strict xfail on the new implementation; it is now a normal assertion of the new
-# behaviour (casemoor-rename task 3.1, R3.2). The legacy adapter cannot pass it, so it is
-# skipped there until task 3.3 removes that adapter.
-@pytest.mark.skipif(
-    select_impl() == "legacy",
-    reason="legacy keeps the request in 'sent'; intentional difference, see comment above",
-)
+# the rebuilt system records the terminal state "blocked" and refuses resend.
 def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     harness.configure_egress("real")
     harness.transport_reply = "Provider returned person@example.com and 312-555-9999."

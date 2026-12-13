@@ -4,12 +4,12 @@
 
 ## 拦截与守卫
 
-- 拦截词表的词干只匹配目标措辞，不得宽到误伤普通用语。例如 "for reference" 与 "referred by her school" 不应被 "refer" 词干拦截。同一规则在 `psychtool/core/citecheck.py` 与 `web/src/citecheck.ts` 各有一份，必须在同一次改动里一起改，并在两边的测试里各加反例。依据：提交 7800347（PR 15），ADR 0021。
+- 拦截词表的词干只匹配目标措辞，不得宽到误伤普通用语。例如 "for reference" 与 "referred by her school" 不应被 "refer" 词干拦截。词表在 `psychtool_next/domain/citecheck.py`，改动时在其测试里加反例。旧版的 TypeScript 副本与一致性测试已随 `web/` 删除，`web2` 没有这类词表。依据：提交 7800347（PR 15），ADR 0021。
 - 匹配受保护测验内容的筛查，匹配前要处理 Unicode 格式字符（类别 Cf，如零宽空格、软连字符）：另取一份去掉这些字符的副本，任一副本命中即拦截，不得只靠 NFKC。新增筛查规则时在 `psychtool_next/domain/protected.py` 的测试里加一个词中插入格式字符的反例。依据：任务 10.3 评审，`docs/solutions/bug/format-characters-bypass-protected-screen.md`。
 
 ## 性能与花费
 
-- 证据抽取与区间处理保持线性，不得为每个位置复制前缀字符串。修改 `psychtool/core/extract.py` 或 `psychtool/core/spans.py` 时，保留并运行 `tests/test_extract_perf.py` 的性能守卫。依据：提交 348f983。
+- 证据抽取与区间处理保持线性，不得为每个位置复制前缀字符串。修改 `psychtool_next/domain/extract.py` 或 `psychtool_next/domain/spans.py` 时，保留并运行 `tests/next/test_domain_extract_differential.py` 中的性能守卫（`test_extract_evidence_is_linear_*`、`test_extract_evidence_large_inputs_finish_quickly`）。依据：提交 348f983。
 - 调用外部模型的实时路径必须始终传入输出上限与超时，重试只一次，避免无上限花费。依据：PR 19。
 
 ## 错误与隐私

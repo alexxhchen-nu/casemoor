@@ -6,8 +6,7 @@ Prepare, approve and send are three separate calls; approval never sends.
 a request can never return to ``sending``.
 
 Pure code: no I/O, no clock, no imports from outer layers. The transport and
-the output check are passed in. Legacy behaviour preserved from
-``psychtool/gateway/client.py`` and ``psychtool/core/egress.py``: a wrong
+the output check are passed in. Behaviour kept from the removed legacy gateway: a wrong
 approval hash invalidates the request, a transport failure keeps the request
 unsendable (no replay), and output that fails the identifier gate is withheld.
 """

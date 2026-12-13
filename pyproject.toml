@@ -26,32 +26,25 @@ dev = [
 [project.scripts]
 psychtool = "psychtool_next.interfaces.cli.app:app"
 psychtool-server = "psychtool_next.interfaces.server.main:main"
-psychtool-legacy = "psychtool.cli.app:app"
-psychtool-legacy-server = "psychtool.server.main:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["psychtool", "psychtool.*", "psychtool_next", "psychtool_next.*"]
-
-[tool.setuptools.package-data]
-psychtool_next = ["*.json"]
+include = ["psychtool_next", "psychtool_next.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 
-# New_System quality gates (tasks 2.1). Legacy `psychtool/` is deliberately
-# excluded from ruff and mypy until its cutover; do not widen these paths
-# without reformatting it in a dedicated change.
+# Quality gates cover psychtool_next and tools/planlint. tests, scripts and web2 are outside them.
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 src = ["psychtool_next", "tools"]
 include = ["psychtool_next/**/*.py", "tools/planlint/**/*.py"]
-extend-exclude = ["psychtool/", "tests", "scripts", "web", "web2"]
+extend-exclude = ["tests", "scripts", "web2"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "S"]
@@ -63,7 +56,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "S"]
 python_version = "3.12"
 strict = true
 files = ["psychtool_next", "tools/planlint"]
-exclude = ["^psychtool/", "^tests/", "^scripts/"]
+exclude = ["^tests/", "^scripts/"]
 warn_unused_configs = true
 # Resolve modules from the repo root so tools/planlint is only ever `tools.planlint`.
 explicit_package_bases = true

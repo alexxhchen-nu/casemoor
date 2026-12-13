@@ -37,9 +37,9 @@ def copy_workspace(folder: Path, *, as_name: str = "ws") -> Path:
 
 
 def fingerprint() -> dict[str, str]:
-    """Relative path and SHA-256 of every committed fixture file, ``generate.py`` excluded."""
+    """Relative path and SHA-256 of every committed fixture file, ``README.md`` excluded."""
     return {
         p.relative_to(LEGACY_STORE_DIR).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(LEGACY_STORE_DIR.rglob("*"))
-        if p.is_file() and p.name not in {"generate.py", "README.md"} and "__pycache__" not in p.parts
+        if p.is_file() and p.name not in {"README.md"} and "__pycache__" not in p.parts
     }

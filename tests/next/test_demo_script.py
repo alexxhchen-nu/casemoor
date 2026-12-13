@@ -1,6 +1,7 @@
 """scripts/demo.py has no default third-party endpoint (R7.4; ADR 0003, ADR 0022).
 
-The script is legacy and is only verified here, never edited. It runs in a
+The script runs over ``psychtool_next`` (retargeted in casemoor-rename task 3.3; it
+used the removed legacy package before). It runs in a
 subprocess with a scrubbed environment. A ``sitecustomize`` module injected on
 ``PYTHONPATH`` makes any socket connection or DNS lookup raise and leave a
 marker file, so the tests prove that nothing tried to reach a network.
@@ -113,3 +114,12 @@ def test_without_key_or_approval_it_skips_the_model_step_and_exits_cleanly(
     assert not attempted
     assert "跳过" in out
     assert "完成" in out
+
+
+def test_with_a_key_but_no_approval_it_does_not_report_a_missing_key(tmp_path: Path) -> None:
+    code, out, attempted = _run(tmp_path, {"PSYCHTOOL_API_KEY": "synthetic-test-key"})
+    assert code == 0
+    assert not attempted
+    assert "--synthetic-auto" in out
+    assert "未设置 PSYCHTOOL_API_KEY" not in out
+    assert "synthetic-test-key" not in out

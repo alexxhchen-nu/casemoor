@@ -18,19 +18,19 @@ Audit, clean up, retire the legacy implementation, then rename to Casemoor. All 
   - [x] 2.3 List branches merged into `main`, ask the user to confirm, then delete the confirmed ones locally and on the remote
     - _Requirements: 2.3_
 
-- [ ] 3. Retire the legacy implementation
+- [x] 3. Retire the legacy implementation
   - [x] 3.1 Record Oracle_Fixtures from the legacy code for every differential and parity test that calls it, and switch those tests to the fixtures
     - _Requirements: 3.1, 3.2_
   - [x] 3.2 Commit synthetic legacy store fixtures and switch LegacyImporter tests to them
     - _Requirements: 3.4_
-  - [~] 3.3 Remove `psychtool/`, `web/`, legacy tests, legacy entry points, the parity implementation switch, the capability router and legacy CI steps, and keep all checks green
+  - [x] 3.3 Remove `psychtool/`, `web/`, legacy tests, legacy entry points, the parity implementation switch, the capability router and legacy CI steps, and keep all checks green
     - _Requirements: 3.3, 3.5_
 
 - [~] 4. Checkpoint: single implementation
   - Ensure the full suite, parity, import contracts, planlint and web2 e2e pass; ask the user if questions arise.
 
 - [ ] 5. Rename to Casemoor
-  - [~] 5.1 Rename `psychtool_next` to `casemoor`, the project and entry points, the `CASEMOOR_` variables with a fixed warning for `PSYCHTOOL_` variables, and brand text in banner, dashboard and web2
+  - [-] 5.1 Rename `psychtool_next` to `casemoor`, the project and entry points, the `CASEMOOR_` variables with a fixed warning for `PSYCHTOOL_` variables, and brand text in banner, dashboard and web2
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
   - [~] 5.2 Change the default database to `local-data/casemoor.db` with a migration prompt and a `casemoor db migrate` command that copies and verifies
     - _Requirements: 5.1, 5.2, 5.3, 5.4_

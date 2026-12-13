@@ -2036,7 +2036,7 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `.venv\Scripts\pytest tests/next -q` → 1197 passed, 1 warning（含 3.1 並行任務當時的檔案狀態）。
 - `.venv\Scripts\ruff check psychtool_next` → All checks passed；`ruff format --check psychtool_next` → 68 files already formatted；`.venv\Scripts\mypy` → no issues in 81 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken；`.venv\Scripts\python -m tools.planlint` → 0 finding(s)，69 baselined。
 - 變異 1：在 `tmp_path` 複製品上把檔頭 100 位元組清零 → 匯入器以固定原因 `source_invalid` 拒絕（訊息 `legacy import aborted: source_invalid`），目標庫未建立；已固化為上述新增測試。
-- 變異 2：臨時測試原地改寫 `minimal_wal.db` 1 個位元組 → 會話守衛在收尾報 error（`1 passed, 1 error`）；已還原並確認 SHA-256 前 12 碼回到 `543caf06a97a`，臨時測試已刪。最終三個 `.db` 雜湊前 12 碼：`cd42beea6b4e`（rollback）、`543caf06a97a`（minimal_wal）、`6dccf450b5d9`（rich_wal）。
+- 變異 2：臨時測試原地改寫 `minimal_wal.db` 1 個位元組 → `.venv\Scripts\pytest tests/next -q` → 會話守衛在收尾報 error（`1 passed, 1 error`；指令為事後補記，臨時測試檔已刪，當時實際引數未留存）；已還原並確認 SHA-256 前 12 碼回到 `543caf06a97a`，臨時測試已刪。最終三個 `.db` 雜湊前 12 碼：`cd42beea6b4e`（rollback）、`543caf06a97a`（minimal_wal）、`6dccf450b5d9`（rich_wal）。
 ### 未解決事項
 - 其他測試檔（`legacy_oracle.py`、`test_domain_*_differential.py`）仍匯入 `psychtool`，屬任務 3.1。`test_legacy_import.py` 的 `test_fixture_workspace_imports` 仍讀倉庫根 `fixtures/case_a001`（唯讀、原有，不在本任務範圍）。
 - fixtures 內時間戳為生成當下的時間；重新生成會改變位元組。
@@ -2086,11 +2086,56 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 1 finding(s)，69 baselined；唯一 finding 是 `WORKLOG.md:2039`（`claim-test-count`，並行任務 3.2 舊條目的 `1 passed`），已在 HEAD 808f00f 存在，與 DESIGN.md／tokens.css 對照無關，沒有 css 漂移 finding。
 - `$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed。對比度：1440x900 為 945 項測量 0 failures（最低文字 5.3:1，最低非文字 3.74:1）；1024x768 為 971 項 0 failures。視覺：三個尺寸皆 0.00% differing pixels（門檻 2%）。
 - 兩個 e2e 檔的改動：`keyboard.e2e.ts` 的 `ACCENT_INK` `rgb(196, 42, 0)` → `rgb(30, 77, 84)`，與新 `--accent-ink: #1E4D54` 相符，屬目標值更新，斷言沒有放寬；`walking-skeleton.e2e.ts` 的標題斷言 `'psychtool'` → `'Casemoor'`，屬品牌目標更新，沒有放寬。
-- 最後一次完整 e2e 前曾有一次 exit 1（無測試輸出），原因是前一次單獨跑 playwright 留下的 4181 連接埠佔用；清理後重跑 40 passed。
+- 最後一次完整 e2e 前曾有一次 exit 1（無測試輸出），原因是前一次單獨跑 playwright 留下的 4181 連接埠佔用；清理後重跑 `bun run e2e` → 40 passed。
 
 ### 未解決事項
 - linux 視覺基準圖仍不存在（只有 `web2/e2e/baselines/win32/`）；CI 在 linux 上會因缺基準失敗，需要另行產生。
 - `web2/src/fonts/InstrumentSerif-Regular.ttf` 與 `InstrumentSerif-OFL.txt` 不再被 `fonts.css` 引用，是遺留檔案，未刪除，由使用者決定。
 - `allo-font` 的 `AlloVariable.woff2` 約 954 kB，是 dist 中最大的資產。
 - planlint 的 `WORKLOG.md:2039` finding 屬別的條目，未處理。
+- 未提交、未推送。
+
+## 2026-12-13 07:55 -06:00 — 任務 3.3：移除舊實作、舊測試、能力路由與舊 CI 步驟
+**執行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+
+### 變更
+- 移除的路徑（`git rm`，沒有提交；`5e3f197` 仍含全部內容）：`psychtool/`（56 個檔案）、`web/`（87 個檔案；另刪除未追蹤的 `web/node_modules`、`web/dist`、`psychtool/__pycache__` 等可重建的產物）、`tests/` 頂層 69 個檔案（`conftest.py`、`oracle_record.py` 與 67 個 `test_*.py`，只留下 `test_launcher.py` 與 `test_no_telemetry.py`）、`tests/fixtures/legacy_store/generate.py`、`tests/next/test_capability_router.py`、`tests/next/test_parity_results.py`、`tests/next/test_domain_citecheck_ts_consistency.py`、`psychtool_next/capabilities.json`、`psychtool_next/parity_checks.json`、`psychtool_next/application/capability_router.py`、`psychtool_next/application/parity_results.py`、`scripts/seed_demo.py`、`scripts/spotcheck.py`、`docs/solutions/best-practice/restore-process-env-in-finally.md`。
+- 入口與設定：`pyproject.toml` 移除 `psychtool-legacy`、`psychtool-legacy-server`、`packages.find` 的 `psychtool`／`psychtool.*`、已無 JSON 檔的 `package-data`，以及 ruff／mypy 排除清單中的 `psychtool/`、`web`。`.github/workflows/ci.yml` 的 `test` 工作只剩後端測試（移除 `web/` 的 bun 安裝、單元測試、建置、Chromium 與 e2e 步驟）；`secret-scan`、`quality`、`web2` 不變。
+- 平行測試開關：`tests/parity/harness.py` 刪除 `Harness`（舊實作配接器）、`_CRASH_CHILD`、`select_impl`、`PSYCHTOOL_IMPL`；`NewHarness` 改名為 `Harness`。`test_parity_egress.py` 移除 `select_impl` 匯入與 `skipif`。`tests/parity/README.md` 改寫，刪除能力路由一節。
+- planlint：`tools/planlint/cli.py` 不再讀 `psychtool_next/capabilities.json`；review-entry 規則改由 `--cutover NAME`（可重複）指定，WORKLOG 仍要有該名稱的 `Review:` 條目，沒有就報 `capability-review-entry`。`tools/planlint/solutions.py` 只改說明文字，`check_review_entries` 與其原有三個測試不變；新增 `test_cli_cutover_needs_a_worklog_review_entry`。
+- 保留的守衛：import-linter 的 `no-legacy` 契約與 planlint 的 `legacy-import` 規則在 `psychtool` 套件不存在時仍可解析並通過（見核驗），所以暫時保留。任務 5.4 加入 Old_Name 守衛時要一併處理（改名後 `psychtool` 會成為舊名）。
+- 頂層測試的決定：
+  - 保留 `tests/test_launcher.py`：只檢查 `launchers/` 腳本，已啟動新伺服器，與舊套件無關。
+  - 改向 `tests/test_no_telemetry.py`：掃描範圍改為 `psychtool_next`、`web2/src`、`web2/index.html`。
+  - 移植 `tests/test_demo.py`：`scripts/demo.py` 改寫成使用 `psychtool_next`（`CaseStore`、`interfaces.cli.ingest`、`egress_flow`、`EgressFlow`），仍沒有預設第三方端點；`tests/next/test_demo_script.py` 新增「有金鑰但沒核准參數」一例，docstring 改為已改寫。
+  - 不移植 `tests/test_extract_perf.py`：`tests/next/test_domain_extract_differential.py` 已有同名的線性與耗時守衛。
+  - 刪除 `tests/test_m1_ac_matrix.py`：它讀的 `docs/archive/m1-acceptance-report.md` 的證明欄指向已刪的測試與 `web/e2e`；封存文件未動。
+  - 刪除 `tests/test_privacy_copy.py`、`tests/test_ui_copy.py`：兩者讀 `web/src` 的舊文案；`web2` 的隱私與無匯出守衛是 `web2/e2e/privacy-and-export.e2e.ts` 與 `web2/src/ShellLayout.test.tsx`。ADR 0023 的離線、保存失敗、服務未啟動三句固定文案在 `web2` 沒有對應（見未解決事項）。
+  - 刪除 `tests/test_spotcheck.py` 與 `scripts/spotcheck.py`：10 項檢查驅動的是舊伺服器；其餘舊 CLI、舊 TUI、舊伺服器、舊儲存、舊閘道與舊核心測試對應的新行為由 `tests/next`、`tests/parity` 負責（沒有逐項對照）。
+  - 刪除 Learning_Note `restore-process-env-in-finally.md`：它的守衛是已刪的 `test_spotcheck`；規則仍在 `CODING_STANDARDS.md`「測試」一節。
+- 一次性錄製器：`tests/oracle_record.py` 與 `tests/fixtures/legacy_store/generate.py` 已刪，fixtures 保留。`tests/fixtures/legacy_store/README.md` 與新增的 `tests/fixtures/oracle/README.md` 寫明產生方式、生成器已隨舊版刪除，並指向仍含它們的提交 `5e3f197`；`tests/next/oracle_fixtures.py`、`legacy_fixtures.py`、`test_legacy_import.py` 的說明文字同步。
+- 文件：`CODING_STANDARDS.md` 兩條規則改指 `psychtool_next`（引用檢查詞表的 TypeScript 副本已不存在；性能守衛改指 `tests/next/test_domain_extract_differential.py`）。三份 README（`README.md`、`README.zh-CN.md`、`README.en.md`）同步移除 `psychtool-legacy*`、`web/`、`import-json`、`spotcheck.py` 與已過期的第 6 條下一步，其餘章節與數字未動，完整改名文字留給任務 5.3。`HANDOFF.md`、`DESIGN.md`、`psychtool_next/domain/citecheck.py`、`domain/egress.py`、`interfaces/cli/banner.py`、`interfaces/server/main.py` 的過期說明各改一處。
+- WORKLOG：只改兩行。第 2039 行（任務 3.2 條目）補上指令 `.venv\Scripts\pytest tests/next -q` 並註明是事後補記、當時實際引數未留存；第 2089 行（任務 5.1 條目）補上 `bun run e2e`。後者是 planlint 在移除前已存在的第二個 `claim-test-count` finding，不補就無法達到 0 finding。
+- `uv lock` 沒有改動 `uv.lock`；`uv sync --frozen --extra dev` 重裝專案，`.venv\Scripts` 只剩 `psychtool.exe` 與 `psychtool-server.exe`。
+
+### 實際核驗結果
+- `.venv\Scripts\python -c "import importlib.util as u; print(u.find_spec('psychtool'))"` → None；`git grep -n -E '^\s*(from|import)\s+psychtool(\.|\s|$)' -- '*.py' ':!docs' ':!WORKLOG.md' ':!.kiro'` → 沒有匹配。字串形式的 `psychtool.core` 只剩在守衛測試的輸入裡。
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed；`.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 79 files already formatted（`tools/planlint/cli.py` 先經 `ruff format` 重排一處）；`.venv\Scripts\mypy` → no issues found in 79 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken（`psychtool` 不存在時）。
+- `.venv\Scripts\python -m pytest tests -q -p no:cacheprovider` → 1347 passed, 1 failed, 1 warning in 124.36s。唯一失敗是 `tests/test_launcher.py::test_command_script_is_executable_and_unix_line_endings`：`git ls-files --eol` 顯示 `launchers/Start Psychtool.command` 在索引是 LF、工作樹是 CRLF（`core.autocrlf=true`），不是本任務造成。先前 12 個 Windows 失敗屬已刪的舊測試，現在不再出現。
+- `.venv\Scripts\pytest tests/next/test_import_contracts.py tests/planlint -q -p no:cacheprovider` → 112 passed（`uv sync` 之前）；`.venv\Scripts\pytest tests/next/test_import_contracts.py -q -p no:cacheprovider` → 21 passed（`uv sync` 之後）。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s)，69 baselined；`.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s)，69 baselined。
+- `.venv\Scripts\psychtool --help` → exit 0。`.venv\Scripts\psychtool-server.exe`（`PSYCHTOOL_PORT` 為空閒回送埠、暫存資料庫）：`GET /api/health` → 200 `{"status":"ok","version":"0.1.0"}`；`GET /` → 200，631 位元組，含 `<title>`。
+- `.venv\Scripts\python -m pytest tests/next/test_demo_script.py -q -p no:cacheprovider` → 7 passed。另對一個回送位址的假聊天伺服器手動跑 `scripts/demo.py --synthetic-auto --approval-reason "synthetic fixture"` → exit 0，第 1 到 4 步與來源索引都有輸出，輸出不含金鑰（手動腳本已刪）。
+- web2：`bun run typecheck` → exit 0；`bun run lint` → exit 0；`bun test src` → 54 pass, 0 fail；`bun run build` → exit 0；`$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed（2.3m；4181 埠先確認無監聽程序）。`git status --short -- web2` 沒有輸出，web2 內容未動。
+- CI：`.venv\Scripts\python -c "import yaml; ..."` 載入 `.github/workflows/ci.yml` 成功，工作為 `secret-scan`、`quality`、`test`、`web2`。
+- 變異 1：暫時新增 `psychtool_next/zz_probe.py`（含一個遠端 URL），`.venv\Scripts\python -m pytest tests/test_no_telemetry.py -q -p no:cacheprovider` → 1 failed, 1 passed；刪除該檔後 → 2 passed。
+- 變異 2：`test_cli_cutover_needs_a_worklog_review_entry` 的第一段先斷言沒有 `Review:` 條目時退出碼為 1 且輸出含 `capability-review-entry`，補上條目後退出碼為 0；`tests/planlint` 整個目錄隨上面的完整測試一起通過。沒有另外改壞 `check_review_entries` 重跑。
+
+### 未解決事項
+- `tests/test_launcher.py::test_command_script_is_executable_and_unix_line_endings` 在 Windows 的 `core.autocrlf=true` 工作樹會失敗。可在 `.gitattributes` 加 `launchers/*.command text eol=lf` 解決，這會改動檢出內容，沒有擅自做。
+- ADR 0023 的三句固定文案（離線、保存失敗、服務未啟動）失去了位元組比對測試，`web2` 目前沒有這些文案。要補就是新的功能與測試。
+- 工作樹中另有並行的未提交改動（`README*.md` 的 hero 替代文字與架構圖區塊、`assets/readme/*.svg`、`DESIGN.md`、`assets/readme/architecture.svg`），不是本任務的內容；本任務對三份 README 的改動與之共存，提交時要分開。
+- 任務 5.3 的完整改名文字、`AGENTS.md`、ADR 0024／0026／0027／0029 對路由與舊入口的敘述（歷史記錄，未改）和改名 ADR 還沒做；改名 ADR 要記錄路由移除與 review-entry 規則改為 `--cutover`。
+- 任務 5.1 條目（約第 2086 與 2095 行）仍寫「`WORKLOG.md:2039` finding 屬別的條目，未處理」，現已過期，按規則沒有改寫。
+- `tools/planlint/baseline.txt` 的 69 筆沒有變動。
 - 未提交、未推送。
