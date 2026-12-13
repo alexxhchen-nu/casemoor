@@ -1779,3 +1779,34 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 截圖比對在 CI 仍是 `continue-on-error`，等 linux 基線入庫後須移除。
 - 13 項 Windows 既有失敗（檢查點 8 記錄）本次未重跑。
 - 未提交、未推送。
+
+## 2026-12-13 04:15 -06:00 (America/Chicago) — 任務 10.1 第 1 部分：CLI 與伺服器共用同一個外發請求建構器（切換前置修正；未做切換）
+執行模型：Kiro（子代理）。
+
+### 變更
+- 接手上次中斷的未提交工作，讀過 `git diff` 與新檔後判定實作與測試已完整，只補 lint／型別。沒有 checkout／reset／stash。
+- `psychtool_next/application/egress_request.py`（新）：`build_prepare_input` 是唯一建請求處。步驟固定：受保護內容篩查（出錯即視為受保護）→ `mask_for_egress` 遮蔽 → 仍有殘留識別碼則拒絕 → 包成 chat 信封；`source_versions` 與 `source_evidence_ids` 以 claim id 為鍵。拒絕只帶固定理由碼（`protected_content`／`invalid`）。`ClaimView.passage_id` 型別改為 `str | None` 以符合 `ClaimRecord`。
+- `psychtool_next/interfaces/server/routes_egress.py`：prepare 改呼叫共用建構器，刪除本地 `_prompt` 與篩查／遮蔽程式，移除未用匯入；GET `_egress_view` 對非 JSON 或缺欄位的已存內容回 409 與固定本文 `{"detail":"egress request state conflict"}`（與 send 相同），不再 500。
+- `psychtool_next/interfaces/cli/egress_flow.py`：`prepare_request` 改呼叫共用建構器，因此現在會做送出前遮蔽、`identifier_categories` 不再為空、`source_versions` 以 claim id 為鍵；受保護或殘留識別碼以固定訊息拒絕。`settings.py` 新增 `PSYCHTOOL_MODEL`（`Settings.model`，預設空字串）。
+- `psychtool_next/application/parity_results.py`：未動邏輯，只修 lint（移除無效 `noqa`、折行、檔尾換行）。留給第 2 部分。
+- 測試：新增 `tests/next/test_egress_request_shared.py`（4 項）：同一案件經 CLI 與伺服器準備，內容、目的地、`source_versions`、哈希逐位元組相同；CLI 預覽與已存內容不含種入的合成電話與姓名；CLI 與伺服器對受保護文字都拒絕；GET 非 JSON 已存內容回固定 409 且不含種入姓名。
+- `tests/next/test_next_cli.py` 的改動（共 2 處，均為測試目標隨共用建構器改變，沒有放寬）：(1) `_ENV` 清單加入 `PSYCHTOOL_MODEL`，避免環境污染；(2) `test_prepare_shows_exact_content_destination_sources_and_hash`：`"sources: m1 v1"` 改為 `"sources: c1 v1"`（鍵由 material id 改為 claim id，與伺服器一致），`"[c1] Sleep is hard."` 拆成 `"[c1] source m1 v1"` 與 `"Sleep is hard."`（內容現在用伺服器的提示格式，帶來源標頭行）。斷言數量不減，仍檢查完整內容、目的地、來源、哈希。
+- 沒有建立 `capabilities.json`，沒有改 pyproject 的 console-script；沒有改 `psychtool/`、`web/`、`web2/`。
+
+### 變異驗證（`python -B`）
+- 移除共用建構器中的遮蔽呼叫（`mask_for_egress(...)` 換成不遮蔽）：`.venv\Scripts\python -B -m pytest tests/next/test_egress_request_shared.py -q -p no:cacheprovider` → 1 failed, 3 passed（`test_cli_preview_never_contains_a_seeded_identifier`，預覽含 `312-555-0142`）。
+- `source_versions` 的鍵由 `c.id` 改為 `c.material_id`：`.venv\Scripts\python -B -m pytest tests/next/test_egress_request_shared.py tests/next/test_next_cli.py -q -p no:cacheprovider` → 2 failed, 35 passed。
+- 還原後 `.venv\Scripts\pytest tests/next/test_egress_request_shared.py tests/next/test_next_cli.py -q` → 37 passed；兩處原文與 grep 核對一致。第一次嘗試的單一腳本中途異常中止，留下 M2 變異，已手動還原並重核，沒有殘留。
+
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed（修前 6 項：未用匯入 2、E501 2、RUF100、W292）。`.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 80 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 80 source files（修前 2 項 `passage_id` 型別）。`.venv\Scripts\lint-imports` → Contracts: 3 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next tests/planlint -q` → 1264 passed, 1 warning。
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed, 1 warning。`$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q` → 64 passed, 1 xfailed, 1 warning。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined。
+
+### 未解決事項
+- 第 2 部分（切換：`capabilities.json`、console-script）尚未做；`parity_results.py` 尚未被使用也沒有專屬測試。
+- CLI 的 `model` 預設為空字串（未設 `PSYCHTOOL_MODEL`）；伺服器用 `config.model`。同一輸入下兩者只在設定相同時位元組相同，測試已將兩邊設為同值。
+- 10.3 評審中 CLI 的兩項未解項與 GET 500 項，經本次修正後均已處理；`docs/solutions/` 與 `CODING_STANDARDS.md` 未更新（沒有新規則，既有「固定型別錯誤」條款已涵蓋）。
+- 未提交、未推送。

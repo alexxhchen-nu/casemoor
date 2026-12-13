@@ -24,6 +24,7 @@ ENV_PROFILE: Final = "PSYCHTOOL_PROFILE"
 ENV_TRANSPORT: Final = "PSYCHTOOL_TRANSPORT"
 ENV_BASE_URL: Final = "PSYCHTOOL_BASE_URL"
 ENV_DB_PATH: Final = "PSYCHTOOL_DB_PATH"
+ENV_MODEL: Final = "PSYCHTOOL_MODEL"
 ENV_VERTEX_PROJECT: Final = "PSYCHTOOL_VERTEX_PROJECT"
 ENV_VERTEX_LOCATION: Final = "PSYCHTOOL_VERTEX_LOCATION"
 DEFAULT_DB_PATH: Final = Path("local-data") / "psychtool.db"
@@ -39,6 +40,7 @@ class Settings:
     transport: str
     base_url: str
     db_path: Path
+    model: str = ""
 
     @property
     def destination(self) -> str:
@@ -72,4 +74,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         transport=transport,
         base_url=base_url,
         db_path=Path(raw_db) if raw_db else DEFAULT_DB_PATH,
+        model=source.get(ENV_MODEL, "").strip(),
     )

@@ -24,6 +24,7 @@ _ENV = (
     "PSYCHTOOL_TRANSPORT",
     "PSYCHTOOL_BASE_URL",
     "PSYCHTOOL_DB_PATH",
+    "PSYCHTOOL_MODEL",
     "NO_COLOR",
 )
 
@@ -210,8 +211,9 @@ def test_prepare_shows_exact_content_destination_sources_and_hash(db: Path) -> N
     out = _prepare(db)
     assert "state: prepared" in out
     assert "destination: http://localhost/fake-transport" in out
-    assert "sources: m1 v1" in out
-    assert "[c1] Sleep is hard." in out
+    assert "sources: c1 v1" in out  # keyed by claim id, as on the server
+    assert "[c1] source m1 v1" in out
+    assert "Sleep is hard." in out
     with CaseStore(db) as store:
         record = store.get_staged(CASE, "r1")
         assert record is not None

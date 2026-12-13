@@ -27,8 +27,12 @@ from psychtool_next.adapters.transports import (
 from psychtool_next.application.egress_flow import (
     EgressFlow,
     EgressNotFound,
-    PrepareInput,
     SendNotClaimed,
+)
+from psychtool_next.application.egress_request import (
+    REASON_PROTECTED,
+    RequestRefused,
+    build_prepare_input,
 )
 from psychtool_next.application.sections import SectionService
 from psychtool_next.domain.egress import (
@@ -113,21 +117,24 @@ def prepare_request(
         if claim is None:
             raise EgressRefused("a cited claim does not exist in this case")
         claims.append(claim)
-    lines = [f"Instructions: {instructions.strip()}", "", "Claims:"]
-    lines += [f"[{c.id}] {c.text}" for c in claims]
-    prepared = _flow(store).prepare(
-        case_id,
-        PrepareInput(
-            content="\n".join(lines),
+    try:
+        data = build_prepare_input(
+            claims=claims,
+            quotes={e.id: e.quote for e in store.list_evidence(case_id)},
+            instructions=instructions.strip(),
+            known_names=store.list_known_names(case_id),
+            model=settings.model,
             destination=destination,
-            source_versions={c.material_id: c.material_version for c in claims},
-            source_evidence_ids={c.material_id: () for c in claims},
             purpose=PURPOSE,
             data_tier="real" if settings.profile == "real" else "synthetic",
-            identifier_categories=(),
-        ),
-        request_id=request_id,
-    )
+        )
+    except RequestRefused as refused:
+        if refused.reason == REASON_PROTECTED:
+            raise EgressRefused(
+                "the source material could not be used (protected content)"
+            ) from None
+        raise EgressRefused("the request could not be built (identifiers remain)") from None
+    prepared = _flow(store).prepare(case_id, data, request_id=request_id)
     return prepared.staged
 
 
