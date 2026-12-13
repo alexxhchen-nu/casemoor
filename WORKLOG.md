@@ -2067,3 +2067,30 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `Harness`（legacy adapter）與 `PSYCHTOOL_IMPL=legacy` 留到任務 3.3；`psychtool_next/application/parity_results.py` 與能力路由對 xfail 的處理、`tests/next/test_capability_router.py` 也由 3.3 一併移除。
 - `tests/` 不在 ruff 與 mypy 範圍內，新檔案未經過這兩個工具。
 - 未提交、未推送。
+
+## 2026-12-13 07:25 -06:00 — 任務 5.1（品牌部分）：核驗使用者的 Casemoor 品牌改動
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+
+### 變更
+- 品牌改動的作者是使用者本人（約 07:00 的未提交工作樹改動）：`web2/index.html`（標題 Casemoor、favicon 連結）、新增 `web2/public/favicon.svg`、`web2/src/components/TopBar.tsx`（品牌標誌 SVG、「Casemoor」、副標題）、`web2/src/styles/{tokens,components,fonts,shell}.css`、`web2/package.json` 與 `web2/bun.lock`（移除 `geist`，新增 `@fontsource/ibm-plex-mono`、`allo-font`）、`web2/e2e/keyboard.e2e.ts`、`web2/e2e/walking-skeleton.e2e.ts`、3 張 win32 視覺基準圖、`DESIGN.md`。本次未改動其設計取向。
+- 本次代理只做兩處最小修正：
+  1. `web2/public/favicon.svg`：補一個 `<title>Casemoor</title>`（靜態 SVG 規則要求有 title；原檔無 script、foreignObject、外部引用，有 viewBox）。
+  2. `web2/demo.html`：`<title>psychtool component demo</title>` → `Casemoor component demo`（品牌字串一致；沒有測試斷言此標題）。
+- 未動：`psychtool/`、`psychtool_next/`、`web/`、Python 套件與環境變數改名（`X-Psychtool-Token`、`psychtool-session` meta、`psychtool.case` 儲存鍵、`PSYCHTOOL_UPDATE_BASELINES` 等留待後續任務）。
+
+### 實際核驗
+- 授權：`allo-font@1.2.5` 的 `package.json` license 為 `OFL-1.1`，`LICENSE.txt` 為 SIL OFL 1.1（Copyright 2026 Josh Puckett）；`@fontsource/ibm-plex-mono@5.3.2` 為 `OFL-1.1`，帶 `LICENSE`。兩者都可打包。
+- 字型本地打包：`bun run build` 後，`dist/assets/*.css` 的 `url(...)` 全是 `/assets/*.woff2`（5 個 Allo、4 個 IBM Plex Mono），沒有遠端字型位址；`dist/assets/components-*.js` 內的 `http(s)://` 只有 SVG／MathML／xlink 命名空間與 `https://react.dev/errors/` 錯誤訊息字串，不是載入來源。CSP 為 `font-src 'self'`、`img-src 'self' data:`，favicon 由伺服器 SPA 檔案分支提供。
+- DESIGN.md 字型段落（Allo 變體軸與 oblique、IBM Plex Mono）與 `fonts.css`、`tokens.css` 一致。
+- `bun run typecheck` → exit 0；`bun run lint` → exit 0；`bun test src` → 54 pass, 0 fail（含 no-raw-colors）；`bun run build` → built，exit 0。
+- `.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 1 finding(s)，69 baselined；唯一 finding 是 `WORKLOG.md:2039`（`claim-test-count`，並行任務 3.2 舊條目的 `1 passed`），已在 HEAD 808f00f 存在，與 DESIGN.md／tokens.css 對照無關，沒有 css 漂移 finding。
+- `$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed。對比度：1440x900 為 945 項測量 0 failures（最低文字 5.3:1，最低非文字 3.74:1）；1024x768 為 971 項 0 failures。視覺：三個尺寸皆 0.00% differing pixels（門檻 2%）。
+- 兩個 e2e 檔的改動：`keyboard.e2e.ts` 的 `ACCENT_INK` `rgb(196, 42, 0)` → `rgb(30, 77, 84)`，與新 `--accent-ink: #1E4D54` 相符，屬目標值更新，斷言沒有放寬；`walking-skeleton.e2e.ts` 的標題斷言 `'psychtool'` → `'Casemoor'`，屬品牌目標更新，沒有放寬。
+- 最後一次完整 e2e 前曾有一次 exit 1（無測試輸出），原因是前一次單獨跑 playwright 留下的 4181 連接埠佔用；清理後重跑 40 passed。
+
+### 未解決事項
+- linux 視覺基準圖仍不存在（只有 `web2/e2e/baselines/win32/`）；CI 在 linux 上會因缺基準失敗，需要另行產生。
+- `web2/src/fonts/InstrumentSerif-Regular.ttf` 與 `InstrumentSerif-OFL.txt` 不再被 `fonts.css` 引用，是遺留檔案，未刪除，由使用者決定。
+- `allo-font` 的 `AlloVariable.woff2` 約 954 kB，是 dist 中最大的資產。
+- planlint 的 `WORKLOG.md:2039` finding 屬別的條目，未處理。
+- 未提交、未推送。

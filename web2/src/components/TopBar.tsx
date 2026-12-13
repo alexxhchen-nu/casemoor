@@ -14,8 +14,25 @@ export function TopBar({ caseIds = [], caseId = null, onSelectCase, approved = 0
   return (
     <header className="topbar">
       <div className="brand">
-        psychtool
-        <span className="brand-description">Source-first report drafting</span>
+        <svg
+          className="brand-mark"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <rect x="1" y="1" width="22" height="22" rx="6" className="brand-mark-bg" />
+          <path
+            d="M7.25 10.75a4.75 4.75 0 0 1 9.5 0v5.15a1.6 1.6 0 0 1-1.6 1.6h-6.3a1.6 1.6 0 0 1-1.6-1.6v-5.15Z"
+            className="brand-mark-stroke"
+          />
+          <path
+            d="M7.25 14.35c1.65-.95 3.1-.95 4.75 0s3.1.95 4.75 0"
+            className="brand-mark-stroke"
+          />
+        </svg>
+        Casemoor
+        <span className="brand-description">Calm, source-traceable clinical synthesis</span>
       </div>
       <span className="topbar-sep" aria-hidden="true" />
       <div className="topbar-case">
