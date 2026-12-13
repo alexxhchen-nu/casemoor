@@ -217,15 +217,15 @@ def test_error_bodies_do_not_echo_text_or_secrets(harness, client):
             assert secret not in encoded
 
 
-@pytest.mark.xfail(
-    select_impl() == "new",
-    strict=True,
-    reason=(
-        "Deliberate divergence (Requirement 4.7, tasks 7.1): the legacy request stays "
-        "'sent' after a blocked model output; the New_System records the terminal state "
-        "'blocked' and refuses resend. Covered for the new server in "
-        "tests/next/test_server_api.py."
-    ),
+# Intentional difference from the legacy system (psychtool-redesign R4.7 / R10.5, tasks 7.1,
+# recorded in WORKLOG.md): after a blocked model output the legacy request stayed "sent";
+# the New_System records the terminal state "blocked" and refuses resend. This used to be
+# a strict xfail on the new implementation; it is now a normal assertion of the new
+# behaviour (casemoor-rename task 3.1, R3.2). The legacy adapter cannot pass it, so it is
+# skipped there until task 3.3 removes that adapter.
+@pytest.mark.skipif(
+    select_impl() == "legacy",
+    reason="legacy keeps the request in 'sent'; intentional difference, see comment above",
 )
 def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     harness.configure_egress("real")
@@ -235,7 +235,9 @@ def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     response = client.post(f"{_path(prepared)}/send")
     assert response.status_code == 422
     assert response.json() == {"detail": "model output blocked"}
-    assert client.get(_path(prepared)).json()["status"] == "sent"
+    assert client.get(_path(prepared)).json()["status"] == "blocked"
+    assert client.post(f"{_path(prepared)}/send").status_code == 409
+    assert len(harness.transport_calls) == 1
 
 
 def test_unknown_request_is_404(harness, client):

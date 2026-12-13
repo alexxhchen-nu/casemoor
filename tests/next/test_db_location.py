@@ -13,7 +13,6 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from psychtool.store.sqlite_store import SqliteStore
 from psychtool_next.adapters.store import (
     DEFAULT_DB_PATH,
     CaseStore,
@@ -24,6 +23,7 @@ from psychtool_next.adapters.store import (
 from psychtool_next.interfaces.cli.app import app
 from psychtool_next.interfaces.cli.settings import load_settings
 from psychtool_next.interfaces.server import ServerConfig, load_config
+from tests.next.legacy_fixtures import MINIMAL_ROLLBACK, MINIMAL_WAL, copy_db
 from typer.testing import CliRunner
 
 _FIXED_MESSAGE = "file is not a psychtool_next case store"
@@ -40,17 +40,15 @@ def _snapshot(folder: Path) -> dict[str, str]:
 
 
 def _legacy_db(folder: Path, *, rollback_journal: bool) -> Path:
-    path = folder / "psychtool.db"
-    legacy = SqliteStore(path)
-    legacy.create_case("case-a")
-    legacy._connect().close()  # the legacy store has no close(); release its file lock
+    """A copy of a committed synthetic legacy store (schema v9) named like the legacy file."""
+    name = MINIMAL_ROLLBACK if rollback_journal else MINIMAL_WAL
+    path = copy_db(name, folder, as_name="psychtool.db")
     raw = sqlite3.connect(path)
     try:
         assert raw.execute("PRAGMA user_version").fetchone()[0] == 9
-        if rollback_journal:
-            # A legacy file in rollback mode: ``PRAGMA journal_mode = WAL`` would rewrite
-            # its header, so this is the case an unchecked open changes bytes for.
-            assert raw.execute("PRAGMA journal_mode = DELETE").fetchone()[0] == "delete"
+        expected = "delete" if rollback_journal else "wal"
+        # Opening to read the mode must not change it: the header already holds this mode.
+        assert raw.execute("PRAGMA journal_mode").fetchone()[0] == expected
     finally:
         raw.close()
     return path
@@ -112,18 +110,22 @@ def test_legacy_database_is_refused_and_left_byte_identical(
 def test_legacy_database_in_use_with_unflushed_wal_is_refused_without_writing(
     tmp_path: Path,
 ) -> None:
-    path = tmp_path / "psychtool.db"
-    legacy = SqliteStore(path)
-    legacy.create_case("case-a")  # its connection stays open: the -wal file holds the pages
-    wal = Path(f"{path}-wal")
-    assert wal.stat().st_size > 0
-    before = (path.read_bytes(), wal.read_bytes())
+    path = copy_db(MINIMAL_WAL, tmp_path, as_name="psychtool.db")
+    # A second legacy-style writer keeps its connection open, so the -wal file holds the new
+    # pages (autocheckpoint off) and the main file does not contain them yet.
+    legacy = sqlite3.connect(path)
     try:
+        legacy.execute("PRAGMA wal_autocheckpoint = 0")
+        legacy.execute("UPDATE cases SET synthetic_confirmed_at = '2026-01-05T08:00:00+00:00'")
+        legacy.commit()
+        wal = Path(f"{path}-wal")
+        assert wal.stat().st_size > 0
+        before = (path.read_bytes(), wal.read_bytes())
         with pytest.raises(NotACaseStoreError):
             CaseStore(path)
         assert (path.read_bytes(), wal.read_bytes()) == before
     finally:
-        legacy._connect().close()
+        legacy.close()
 
 
 def test_foreign_sqlite_file_is_refused_and_not_migrated(tmp_path: Path) -> None:

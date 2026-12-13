@@ -1,0 +1,11 @@
+{"cases":[
+{"input":"RECOMMENDATION_STEMS","output":{"$tuple":["recommend","advis","suggest"]}},
+{"input":"RECOMMENDATION_SHOULD_PATTERNS","output":{"$tuple":["should be","should receive","should undergo","should consider"]}},
+{"input":"RECOMMENDATION_PHRASES","output":{"$tuple":["treatment plan"]}},
+{"input":"DRAFT_DIAGNOSIS_PHRASES","output":{"$tuple":["meets criteria","consistent with a diagnosis of","diagnosis is","suggests a diagnosis","diagnosed with","criteria for"]}},
+{"input":"DISCLAIMER_PHRASE","output":"this is not a diagnosis"},
+{"input":"SUMMARY_DRAFT_REASON","output":"a Summary draft must not contain diagnostic or recommendation wording"},
+{"input":"DRAFT_FILTER_REASON","output":"draft text must not contain diagnostic wording or un-uploaded manual text"},
+{"input":"REFERRAL_PATTERN","output":"\\b(?:refer(?:\\s+\\w+){0,3}\\s+(?:to|for)|referral\\s+(?:to|for)|should\\s+be\\s+referred|referred\\s+(?:to|for))\\b"},
+{"input":"CRITERION_PATTERNS","output":[{"$tuple":["\\bcriteri(?:a|on)\\s+[A-Za-z]{0,2}\\.?\\s*\\d+\\b",34]},{"$tuple":["\\b[A-TV-Z]\\d{2}\\.\\d{1,4}\\b",32]},{"$tuple":["\\b\\d{3}\\.\\d{2,4}\\b",32]},{"$tuple":["\\b[A-Z]\\.\\d{1,2}\\b",32]},{"$tuple":["\\bdsm\\b",34]},{"$tuple":["\\bicd\\b",34]}]}
+],"function":"citecheck.constants"}

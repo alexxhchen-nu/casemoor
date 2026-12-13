@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-REPORT = REPO / "docs" / "m1-acceptance-report.md"
+REPORT = REPO / "docs" / "archive" / "m1-acceptance-report.md"
 
 ROW_RE = re.compile(
     r"^\|\s*(?P<id>R\d+-AC\d+)\s*\|\s*(?P<req>.*?)\s*\|\s*(?P<scope>M[12])\s*\|\s*(?P<proof>.*?)\s*\|\s*(?P<result>.*?)\s*\|$",

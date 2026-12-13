@@ -1,0 +1,3 @@
+{"cases":[
+{"input":"n\u200borm table","output":false}
+],"function":"protected.is_protected"}

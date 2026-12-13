@@ -1,12 +1,15 @@
 """Implementation adapter for the Parity_Suite.
 
-The parity tests talk to an implementation only through ``Harness``. The
-Legacy_System adapter wraps ``psychtool.server.app.create_app`` (served in
-process through ``TestClient``) and a few legacy-only helpers for seeding and
-crash simulation. ``NewHarness`` is the New_System adapter: it wraps
-``psychtool_next.interfaces.server.create_app`` with the same helper surface.
+The parity tests talk to an implementation only through the adapter. The default
+is now ``NewHarness``, the New_System adapter: it wraps
+``psychtool_next.interfaces.server.create_app`` (served in process through
+``TestClient``) and a few helpers for seeding and crash simulation.
 
-Select with ``PSYCHTOOL_IMPL=legacy|new`` (default ``legacy``).
+``Harness`` (the Legacy_System adapter around ``psychtool.server.app.create_app``) is
+kept importable only until casemoor-rename task 3.3 removes it with ``psychtool/``.
+It is reachable only by setting ``PSYCHTOOL_IMPL=legacy`` and is no longer part of
+any default run. Its legacy imports are all inside methods, so importing this
+module needs no legacy package.
 
 Only synthetic data is used. Fixture text comes from
 ``fixtures/case_a001/materials`` (synthetic participant A and related notes).
@@ -61,8 +64,11 @@ os._exit(0)
 
 
 def select_impl() -> str:
-    """Return the selected implementation name, rejecting unknown values."""
-    value = os.environ.get(IMPL_ENV, "legacy").strip().lower() or "legacy"
+    """Return the selected implementation name, rejecting unknown values.
+
+    The default is ``new``. ``legacy`` is a temporary opt-in until task 3.3.
+    """
+    value = os.environ.get(IMPL_ENV, "new").strip().lower() or "new"
     if value not in VALID_IMPLS:
         raise pytest.UsageError(
             f"{IMPL_ENV}={value!r} is not one of {', '.join(VALID_IMPLS)}"
@@ -83,7 +89,7 @@ def fixture_passage_texts(material_id: str) -> list[str]:
 
 @dataclass
 class Harness:
-    """Legacy_System adapter. One instance per test, bound to a temp database."""
+    """Legacy_System adapter (removed in task 3.3). One instance per test and temp database."""
 
     tmp_path: Path
     monkeypatch: pytest.MonkeyPatch
@@ -286,7 +292,7 @@ class NewHarness:
 
 
 def make_harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Harness:
-    """Build the adapter for the selected implementation, or skip."""
+    """Build the adapter for the selected implementation (default: the New_System)."""
     if select_impl() == "new":
         return NewHarness(tmp_path, monkeypatch)  # type: ignore[return-value]
     return Harness(tmp_path, monkeypatch)

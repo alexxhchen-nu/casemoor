@@ -50,7 +50,7 @@ psychtool 是来源可追溯、人工审阅优先的写作工作台，而不是�
 ## Evidence on Hand
 
 - `fixtures/adolescent-background.json`：合成个案。
-- `docs/superpowers/specs/2026-11-08-web-egress-workbench-design.md`：已实现工作流与未决边界。
+- `docs/archive/superpowers/specs/2026-11-08-web-egress-workbench-design.md`：已实现工作流与未决边界。
 
 2026-11-09 的 Web 流程验收使用隔离合成工作区及本地注入测试传输，不能作为真实模型表现、临床有效性或部署合规的证据。不存在可用于宣传的真实客户效果数据或临床验证结论。
 

@@ -1,0 +1,8 @@
+{"cases":[
+{"input":{"$tuple":["constant","PROTECTED_CONTENT_REASON"]},"output":"protected_content"},
+{"input":{"$tuple":["constant","PROTECTED_CHECK_FAILED_REASON"]},"output":"protected_check_failed"},
+{"input":{"$tuple":["constant","PROTECTED_CONTENT_MESSAGE"]},"output":"Paragraphs were held back: they appear to contain test items, norms or scoring rules. They were not added to this case and will never be sent to the AI assistant. A way to request release will come in a later version."},
+{"input":{"$tuple":["constant","PROTECTED_CHECK_FAILED_MESSAGE"]},"output":"The upload could not be checked for protected test content, so it was rejected. Nothing was stored. Try again; if it keeps failing, contact support."},
+{"input":{"$tuple":["error_str","PROTECTED_CONTENT_REASON"]},"output":"Paragraphs were held back: they appear to contain test items, norms or scoring rules. They were not added to this case and will never be sent to the AI assistant. A way to request release will come in a later version."},
+{"input":{"$tuple":["error_str","PROTECTED_CHECK_FAILED_REASON"]},"output":"The upload could not be checked for protected test content, so it was rejected. Nothing was stored. Try again; if it keeps failing, contact support."}
+],"function":"protected.vocabulary"}

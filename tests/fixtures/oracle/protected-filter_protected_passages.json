@@ -1,0 +1,8 @@
+{"cases":[
+{"input":[],"output":{"$tuple":[[],0,null]}},
+{"input":["fine one","fine two"],"output":{"$tuple":[[{"$tuple":["q1","fine one"]},{"$tuple":["q2","fine two"]}],0,null]}},
+{"input":["the norm table","fine two"],"output":{"$tuple":[[{"$tuple":["p001","fine two"]}],1,"56ca0e48103663f3e9a6420ac3f1483551504784bc169e3604dc636ec88d9562"]}},
+{"input":["fine one","\u539f\u9898","fine three","scoring rules","fine five"],"output":{"$tuple":[[{"$tuple":["p001","fine one"]},{"$tuple":["p002","fine three"]},{"$tuple":["p003","fine five"]}],2,"0aa6ab704a1a507cd881f5fef7bbbd043af05bfc15e64370575b3d550b28aee2"]}},
+{"input":["\u5e38\u6a21","\u8bc4\u5206\u6807\u51c6"],"output":{"$tuple":[[],2,"951566dba44093e73a4ccdfc096a59b97e6f495ea123b88cb2a8aa046178643e"]}},
+{"input":["\uff2e\uff4f\uff52\uff4d\u3000\uff54\uff41\uff42\uff4c\uff45","ok"],"output":{"$tuple":[[{"$tuple":["p001","ok"]}],1,"81b6dc37b789e1b2679d02fc6325f87c54767a98772177035ac0163953457375"]}}
+],"function":"protected.filter_protected_passages"}

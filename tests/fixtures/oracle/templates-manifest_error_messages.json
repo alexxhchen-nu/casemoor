@@ -1,0 +1,7 @@
+{"cases":[
+{"input":"duplicate_section_ids","output":{"$error":"ValueError","message":"1 validation error for ReportTemplate\n  Value error, template section ids must be unique [type=value_error, input_value={'template_id': 'intake-r... 'licensed_clinician'}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"}},
+{"input":"duplicate_field_ids","output":{"$error":"ValueError","message":"1 validation error for ReportTemplate\n  Value error, template field ids must be unique [type=value_error, input_value={'template_id': 'intake-r... 'licensed_clinician'}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"}},
+{"input":"undeclared_placeholder","output":{"$error":"ValueError","message":"undeclared placeholders: ['methods_used']"}},
+{"input":"unused_field","output":{"$error":"ValueError","message":"declared fields not used by markdown: ['extra_field']"}},
+{"input":"missing_section_marker","output":{"$error":"ValueError","message":"missing section marker: no_marker"}}
+],"function":"report_templates.load_template"}

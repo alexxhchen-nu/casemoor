@@ -1,0 +1,5 @@
+{"cases":[
+{"input":"{not json","output":{"$error":"ValueError"}},
+{"input":"[]","output":{"$error":"ValueError"}},
+{"input":"","output":{"$error":"ValueError"}}
+],"function":"report_templates.load_template"}

@@ -1,40 +1,81 @@
-"""Differential tests: domain identifier detection and redaction vs legacy (task 6.11).
+"""Differential tests: domain identifier detection and redaction vs recorded legacy output.
 
-Requirements 10.2, 10.5, 4.1. No intended differences, so no allowlist. Redaction
-and detection here are not compliance claims.
+Task 6.11 (Requirements 10.2, 10.5), switched to Oracle_Fixtures in casemoor-rename
+task 3.1 (Requirements 3.1, 3.2). The legacy outputs are recorded in
+``tests/fixtures/oracle/redact-*.json``; nothing here imports the legacy package.
+No intended differences, so no allowlist. Redaction and detection here are not
+compliance claims.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 import pytest
 from psychtool_next.domain import redact as new
-from tests.next.domain_corpus import IDENTIFIER_TEXTS, NAME_SETS, fixture_texts
+from tests.next import oracle_fixtures as oracle
+from tests.next.domain_corpus import IDENTIFIER_TEXTS, NAME_SETS
 
-_ALL_TEXTS = IDENTIFIER_TEXTS + fixture_texts()
+# Number of comparisons the differential tests made against legacy before the legacy
+# package was retired (task 3.1). The recorded fixtures must never hold fewer.
+RECORDED_CASE_FLOOR = {
+    "redact-redact_text": 1281,
+    "redact-find_identifiers": 1281,
+    "redact-gate_pii": 1281,
+    "redact-restore_text": 1281,
+    "redact-redact_parts": 14,
+    "redact-tables": 3,
+    "redact-mask_for_egress": 1281,
+    "redact-output_categories": 1281,
+}
+
+
+def _by_names(name: str) -> dict[tuple[str, ...], list[oracle.Case]]:
+    grouped: dict[tuple[str, ...], list[oracle.Case]] = defaultdict(list)
+    for case in oracle.load(name):
+        grouped[case.input["names"]].append(case)
+    return grouped
+
+
+_REDACT = _by_names("redact-redact_text")
+_FIND = _by_names("redact-find_identifiers")
+_GATE = _by_names("redact-gate_pii")
+_RESTORE = _by_names("redact-restore_text")
+_PARTS = _by_names("redact-redact_parts")
+_MASK = _by_names("redact-mask_for_egress")
+_CATEGORIES = _by_names("redact-output_categories")
+
+
+def test_recorded_case_counts_do_not_shrink() -> None:
+    for name, floor in RECORDED_CASE_FLOOR.items():
+        assert len(oracle.load(name)) >= floor, name
 
 
 @pytest.mark.parametrize("names", NAME_SETS, ids=repr)
 def test_redact_text_find_and_gate_match_legacy(names: tuple[str, ...]) -> None:
-    from psychtool.core.redact import find_identifiers, gate_pii, redact_text, restore_text
-
-    for text in _ALL_TEXTS:
-        old_text, old_map = redact_text(text, known_names=names)
-        new_text, new_map = new.redact_text(text, known_names=names)
-        assert (new_text, new_map) == (old_text, old_map)
-        assert new.find_identifiers(text, known_names=names) == find_identifiers(
-            text, known_names=names
-        )
-        assert new.gate_pii(text, known_names=names) == gate_pii(text, known_names=names)
-        assert new.restore_text(new_text, new_map) == restore_text(old_text, old_map)
+    assert len(_REDACT[names]) >= len(IDENTIFIER_TEXTS)
+    for case in _REDACT[names]:
+        text = case.input["text"]
+        assert oracle.encode(new.redact_text(text, known_names=names)) == case.output
+    for case in _FIND[names]:
+        text = case.input["text"]
+        assert oracle.encode(new.find_identifiers(text, known_names=names)) == case.output, text
+    for case in _GATE[names]:
+        text = case.input["text"]
+        assert oracle.encode(new.gate_pii(text, known_names=names)) == case.output, text
+    for case in _RESTORE[names]:
+        got = new.restore_text(case.input["text"], case.input["token_map"])
+        assert oracle.encode(got) == case.output, case.input["text"]
 
 
 @pytest.mark.parametrize("names", NAME_SETS, ids=repr)
 def test_redact_parts_shares_one_counter_like_legacy(names: tuple[str, ...]) -> None:
-    from psychtool.core.redact import redact_parts
-
-    parts = list(_ALL_TEXTS[:12])
-    assert new.redact_parts(parts, known_names=names) == redact_parts(parts, known_names=names)
-    assert new.redact_parts([], known_names=names) == redact_parts([], known_names=names)
+    cases = _PARTS[names]
+    assert [len(c.input["parts"]) for c in cases] == [12, 0]
+    for case in cases:
+        assert oracle.encode(new.redact_parts(case.input["parts"], known_names=names)) == (
+            case.output
+        )
 
 
 def test_every_identifier_kind_is_detected_somewhere_in_the_corpus() -> None:
@@ -72,22 +113,25 @@ def test_redaction_removes_identifiers_and_round_trips() -> None:
 
 
 def test_tables_match_legacy() -> None:
-    from psychtool.core import redact as old
-
-    assert new.SAFE_HARBOR_18 == old.SAFE_HARBOR_18
-    assert new.IDENTIFIER_KINDS == old.IDENTIFIER_KINDS
-    assert [(k, p.pattern, p.flags) for k, p in new._COMPILED] == [
-        (k, p.pattern, p.flags) for k, p in old._COMPILED
-    ]
+    tables = {
+        "SAFE_HARBOR_18": new.SAFE_HARBOR_18,
+        "IDENTIFIER_KINDS": new.IDENTIFIER_KINDS,
+        "COMPILED": [(k, p.pattern, p.flags) for k, p in new._COMPILED],
+    }
+    cases = oracle.load("redact-tables")
+    assert {c.input for c in cases} == set(tables)
+    for case in cases:
+        assert oracle.encode(tables[case.input]) == case.output, case.input
 
 
 @pytest.mark.parametrize("names", NAME_SETS, ids=repr)
 def test_egress_helpers_match_legacy_bridge(names: tuple[str, ...]) -> None:
-    from tests.next import legacy_oracle
-
-    for text in _ALL_TEXTS:
-        assert new.mask_for_egress(text, names) == legacy_oracle.mask_for_egress(text, names)
-        assert new.output_categories(text, names) == legacy_oracle.output_categories(text, names)
+    for case in _MASK[names]:
+        text = case.input["text"]
+        assert oracle.encode(new.mask_for_egress(text, names)) == case.output, text
+    for case in _CATEGORIES[names]:
+        text = case.input["text"]
+        assert oracle.encode(new.output_categories(text, names)) == case.output, text
 
 
 def test_mask_for_egress_reports_residual_for_pre_tokenised_text() -> None:

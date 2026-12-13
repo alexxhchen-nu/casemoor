@@ -1,0 +1,24 @@
+{
+  "section_id": "history",
+  "template_id": "intake-report",
+  "template_version": 1,
+  "case_id": "case-j",
+  "version": 1,
+  "text": "History text.",
+  "claim_ids": [
+    "c1"
+  ],
+  "status": "approved",
+  "review_gate": "standard",
+  "reviewer": null,
+  "updated_at": "2026-12-13T12:55:12.658692+00:00",
+  "sentences": [
+    {
+      "sentence_id": "sent_01e755141e747512892a6e4f",
+      "ordinal": 1,
+      "text": "History text.",
+      "evidence_ids": [],
+      "state": "unverified"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ research-lookup 默认的 Parallel Search/Extract 在本环境没有发现 CLI �
 
 ## 接入首个验证场景
 
-- [首个工作流规格草案](../docs/first-workflow-spec.md)
+- [首个工作流规格草案](../docs/archive/first-workflow-spec.md)
 - [原创虚构个案与参考事实](../fixtures/adolescent-background.json)
 - [成对来源保真变体](../fixtures/source-fidelity-variants.json)
 

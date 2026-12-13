@@ -1,10 +1,10 @@
 # Parity_Suite
 
-Characterization tests recorded against the Legacy_System (`psychtool/`,
-FastAPI app in `psychtool/server/app.py`). They record what the current
-system does through its HTTP API and a few core functions, so the same tests
-can later run against the New_System. Spec: `.kiro/specs/psychtool-redesign`,
-Requirement 1.1.
+Characterization tests first recorded against the Legacy_System (`psychtool/`,
+FastAPI app in `psychtool/server/app.py`). They assert the recorded contract as
+literals through the HTTP API and a few core functions. Since casemoor-rename
+task 3.1 they run against the New_System (`psychtool_next`) by default.
+Spec: `.kiro/specs/psychtool-redesign`, Requirement 1.1.
 
 Capabilities covered, one file each:
 
@@ -24,14 +24,14 @@ uv sync --frozen --extra dev
 .\.venv\Scripts\python.exe -m pytest tests/parity -q
 ```
 
-Select the implementation with `PSYCHTOOL_IMPL`:
+The default is the New_System through its adapter in `harness.py`.
+`PSYCHTOOL_IMPL=legacy` still selects the Legacy_System adapter, but only until
+casemoor-rename task 3.3 removes it with `psychtool/`; it is not part of any
+default run. The one intentional difference (R4.7, model output with
+identifiers) is a normal assertion of the new behaviour (state `blocked`, resend
+refused) and is skipped on the legacy adapter. It is recorded in `WORKLOG.md`.
 
-- `legacy` (default): runs against the Legacy_System in process.
-- `new`: runs the same tests against the New_System (`psychtool_next`) through
-  its adapter in `harness.py`. The one strict xfail (R4.7, model output with
-  identifiers) is an intentional difference, recorded in `WORKLOG.md`.
-
-Any other value is rejected as a usage error.
+Any value other than `new` or `legacy` is rejected as a usage error.
 
 ## Rules
 
@@ -56,7 +56,6 @@ holds the setting (`legacy` or `new`). Generated XML goes to `.context/parity/`,
 which is git-ignored. Do not commit it.
 
 ```powershell
-$env:PSYCHTOOL_IMPL='new'
 .\.venv\Scripts\pytest tests/parity -q --junitxml=.context/parity/parity-new.xml
 .\.venv\Scripts\pytest tests/next tests/planlint -q --junitxml=.context/parity/next.xml
 cd web2; $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME='..\.context\parity\workbench-e2e.xml'
@@ -77,12 +76,12 @@ results, or any failed, errored or skipped test, makes the capability red.
 | `egress_flow` | `test_parity_egress`, `test_parity_recovery`; `test_egress_machine`, `test_egress_request_shared` | parity + unit |
 | `server` | all six parity modules; `test_server_api` | parity + API |
 | `transports` | `test_transports`, `test_profile_policy` | no parity module; unit/contract suites |
-| `citecheck` | `test_domain_citecheck_differential`, `..._ts_consistency` | no parity module; differential vs legacy and TS (needs the legacy package) |
+| `citecheck` | `test_domain_citecheck_differential`, `..._ts_consistency` | no parity module; differential against recorded legacy fixtures (`tests/fixtures/oracle/`) and TS |
 | `legacy_importer` | `test_legacy_import` | no parity module; import tests (needs the legacy package) |
 | `cli` | `test_next_cli`, `test_cli_material_claims`, `test_demo_script` | no parity module; CLI tests |
 | `tui` | `test_tui` | no parity module; textual tests |
 | `workbench` | `web2/e2e/*.e2e.ts` (Playwright JUnit) | no parity module; browser e2e |
 
-The one strict xfail, `test_model_output_with_identifiers_is_blocked_without_echo`
-(R4.7), is an intentional difference under Requirement 10.5. The loader lists it
-and does not count it as a failure.
+`test_model_output_with_identifiers_is_blocked_without_echo` (R4.7) was a strict
+xfail on the New_System, an intentional difference under Requirement 10.5. It is
+now an ordinary passing test, so the loader no longer lists any xfail.

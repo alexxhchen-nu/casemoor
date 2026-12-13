@@ -1930,3 +1930,140 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `LegacyImporter` 仍只有 Python API，沒有 CLI 指令。
 - 全量中的 12 項 Windows 既有失敗仍待在 Linux CI 確認。
 - 未提交、未推送。
+
+## 2026-12-13 06:35 -06:00 — 任務 1.1 公開歷史稽核（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+
+### 變更
+- 唯讀稽核；只追加本條目。未改寫歷史、未推送、未刪分支、未提交。掃描器、gitleaks 二進位與完整發現清單放在 repo 外的 `%TEMP%\audit-casemoor\`，清單不含任何比對值。
+
+### 實際核驗
+- `git fetch --all --tags --prune` → 成功；`git rev-list --all --count` → 110（`--no-merges` 91、`--merges` 19）；遠端分支 28（不含 HEAD 別名），`git tag` 0 個；`git rev-list --remotes --tags --count` → 110，與 `--all` 相同。
+- gitleaks v8.24.3 Windows x64，SHA-256 與 release checksums 檔相符。`gitleaks git . --config .gitleaks.toml --log-opts="--all" --redact` → 91 commits scanned，0 findings，退出碼 0。
+- 不含 allowlist 的預設規則（`[extend] useDefault = true`）→ 0 findings；兩者相同，allowlist 沒有隱藏任何東西。
+- 自訂掃描（`git log --all --cc -p -U0`，含合併提交的衝突解決內容）識別碼規則：email 32（22 佔位、10 測試語料或 URL userinfo 測試）、phone 59（48 佔位、11 測試語料）、ssn 5（皆佔位）、dob 2、mrn 2（皆測試）、ip_address 137（皆佔位／保留段）；street_address、city_state_zip、name_label 0。非佔位的 25 筆逐項以遮罩後上下文人工檢視，全部位於 `tests/` 或 WORKLOG 的測試語料說明，判為合成。
+- 受限資料：內容層規則（DSM 準則文字、測驗題項、常模／計分表、出版商報告文字）0 筆；檔名層 1 筆（`docs/superpowers/specs/` 下的 brief 文件，因檔名含 "brief" 與 BRIEF 量表名稱誤配，判為誤報）；PDF/DOCX/XLSX 等文件類檔案 0 筆。
+- 二進位檔（`git log --all --cc --numstat` 顯示 `-`）20 筆：png 12（e2e 基準截圖）、woff2 6、ttf 2（Instrument Serif 字型）。檢視了 `web/e2e/baselines/proto-1280.png` 與 `web2/e2e/baselines/win32/web2-1280x800.png`，內容為合成示範與空白介面。其餘 png 未逐張開啟。
+
+### 未解決事項
+- 掃描為啟發式，沒有名字清單，無法偵測一般姓名；pattern 掃描沒有涵蓋二進位內容與沒有開啟的 10 張 png。
+- 圖片與字型只做了類型與抽查檢視，字型授權未核對。
+- 未提交、未推送。
+## 2026-12-13 06:45 -06:00 — 任務 2.1 清理 .scratch 暫存輸出（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+### 變更
+- 刪除未追蹤的暫存輸出：`.scratch/preview/`（8 張 png 截圖）、`.scratch/full-raw.txt`、`full.txt`、`r1.txt`、`r2.txt`、`r3.txt`。刪前以 `git ls-files --error-unmatch` 確認皆未追蹤，並檢視開頭：pytest 進度點、pytest ERROR 清單、eslint／tsc／bun／vite／playwright 輸出，皆為工具輸出，不是使用者筆記。
+- `.gitignore` 新增 `.scratch/preview/` 與 `.scratch/*.txt`（只匹配頂層零散 txt）。
+- 未動 `.agents/`、`docs/`、`.scratch/first-workflow/` 與任何已追蹤檔案；`.scratch/template-test/` 已被既有規則忽略，未動。
+### 實際核驗
+- `git check-ignore -v`：臨時 `.scratch/x.txt` 命中 `.gitignore:46`，`.scratch/preview/a.png` 命中 `.gitignore:45`（測完已刪）；`.scratch/first-workflow/issues/01-scaffold-gateway.md` 與 `spec.md` 皆未被忽略（退出碼 1）。`git ls-files .scratch` 仍列出 12 張票與 spec.md。
+- `.context/` 僅含被忽略的 `parity/`（3 個 xml，0 個已追蹤）；`.context/parity/` 與 `.context/compound-engineering/` 兩條規則都已存在（`.gitignore:43`、`:41`）。
+- `git status --short --ignored` 剩餘未追蹤：`.agents/`、`.kiro/specs/casemoor-rename/`；被忽略：`.context/`、`.scratch/template-test/`、`.venv/`、`local-data/`、`psychtool.egg-info/`、`web/dist/`、`web/node_modules/`、`web/tsconfig.app.tsbuildinfo`、`web2/dist/`、`web2/node_modules/`、`web2/test-results/`，以及各類 cache。
+### 未解決事項
+- 上述剩餘未追蹤與被忽略項目只列出，沒有刪除。
+- 未提交、未推送。
+
+## 2026-12-13 06:55 -06:00 — 任務 2.2 歸檔已被取代的計畫與規格（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+### 變更
+- `git mv` 8 個檔到 `docs/archive/<原相對路徑>`：`first-workflow-spec.md`、`m1-acceptance-report.md`、`specs/0001-first-workflow-cli.md`、`superpowers/` 下 2 份計畫與 3 份規格／簡報。每個檔頂部加歸檔說明（日期 2026-12-13、取代它的文件、僅留存歷史；英文檔用英文）。
+- 新增 `docs/archive/README.md`，逐檔列出原本是什麼、被什麼取代。
+- 歸檔檔內相對連結由 `../fixtures`、`../references` 改為 `../../…`；檔內互相引用的舊路徑改為 `docs/archive/…`。
+- 更新連結：三份 README（同步，各 5 處）、`PRODUCT.md`、`references/empirical-research.md`；`tests/test_m1_ac_matrix.py` 的 `REPORT` 路徑改指 `docs/archive/m1-acceptance-report.md`（該測試讀取這份報告）。
+- 保留不動：`docs/clinical-requirements.md`（`PRODUCT.md` 的依據，仍有效）、`docs/skills-and-tools.md`（技能選型記錄，不是被取代的計畫）、ADR、`docs/agents/`、`docs/solutions/`、WORKLOG 既有條目（其中的舊路徑只是文字，非連結）、`HANDOFF.md`。
+### 實際核驗
+- `.venv\Scripts\python.exe -m tools.planlint` → 0 finding(s)，69 baselined，退出碼 0。
+- 臨時檢查腳本（在 repo 外，用 planlint 的 `extract_targets`）掃全部 md（`git ls-files -co --exclude-standard *.md`，95 檔）→ 檢查 115 個相對連結，0 個失效。
+- `.venv\Scripts\python.exe -m pytest tests/test_m1_ac_matrix.py -q` → 3 passed。
+- `git grep` 舊路徑（排除 `docs/archive`）只剩 `.scratch/first-workflow/spec.md` 與 WORKLOG 歷史文字。
+### 未解決事項
+- `.scratch/first-workflow/spec.md` 第 3 行以反引號寫 `docs/specs/0001-first-workflow-cli.md`（本地 tracker 指標）。`.scratch/` 歸任務 2.1，本任務未改；需改為 `docs/archive/specs/0001-first-workflow-cli.md`。
+- `docs/agents/domain.md` 的目錄示意含 `docs/specs/`，是通用約定說明，未改（`docs/specs/` 現已不存在）。
+- `HANDOFF.md` 第 1、2 節描述舊 `web/` 狀態，標為歷史；未搬動，建議在後續改名任務中處理。
+- README 內仍有 M1 驗收等舊實作說明，內容未改，只改連結。
+- 未提交、未推送。
+## 2026-12-13 06:53 -06:00 — 任務 2.3 清理已合併分支（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+### 變更
+- 用戶已確認清單。本地用 `git branch -d` 刪除 2 個：`ce-setup-and-redesign-spec`、`redesign-impl`。
+- 遠端 origin 刪除 25 個（刪前逐一用 `gh pr list --state all --head <branch> --json state` 確認有 MERGED PR；`pt-09-one-step-correction` 同時有 MERGED 與 CLOSED）。刪前 tip SHA，可用 `git push origin <sha>:refs/heads/<branch>` 還原：
+- `ce-setup-and-redesign-spec` -> `4d89815d64240cdf2ca6630fcb90f6c89ddf759b`（PR：MERGED）
+- `redesign-impl` -> `555a1c83e5d963f2138cf60efd64dae579947e4d`（PR：MERGED）
+- `pt-01-walking-skeleton` -> `72ef0ca567a38506268ccbae7deb1490e4156077`（PR：MERGED）
+- `pt-09-one-step-correction` -> `1f450dedf57d63ec62078d6a769acdf15dcc83f2`（PR：MERGED/CLOSED）
+- `pt-10-three-column-workspace` -> `260875e8ec883e984e6f97014965121d41a6315e`（PR：MERGED）
+- `pt-11-section-editing-and-saving` -> `347854d5d01dbb6fed6d3d640acbb0be4675b74d`（PR：MERGED）
+- `pt-12-citecheck-and-filters` -> `4bc2a4e351ae654b8e62929cef0640f1fd18f68d`（PR：MERGED）
+- `pt-13-vertex-gemini-adapter` -> `fbc973055c57ada7c5d9c5330831f2e43b2698f1`（PR：MERGED）
+- `pt-14-launcher-and-error-copy` -> `031da54d7e4633a3601f4ffc758367b93faa7913`（PR：MERGED）
+- `pt-15-m1-acceptance` -> `c57e7a78d059e3c72833c562338c13ce2e47e66f`（PR：MERGED）
+- `pt-20-sentence-evidence-only` -> `752559b8d4b773b19c852d6d63216ae7dbea7c6c`（PR：MERGED）
+- `pt-23-summary-guard-false-positives` -> `78003479fef825b89b9748d14ac5648a55ea2412`（PR：MERGED）
+- `cursor/align-readme-facts-7544` -> `81258acc3dd11a2f89c1c14d8798b447b10ccf72`（PR：MERGED）
+- `cursor/handoff-doc-review-c286` -> `d3416990fbb60a35563cf539d430d6c1d073453f`（PR：MERGED）
+- `cursor/paper-first-workbench-94c6` -> `87eaf6ec9ae3fe9a463275a7ad29c21c4c9ce2b2`（PR：MERGED）
+- `cursor/regenerate-web-bun-lock-1331` -> `bf361dd8d68ab93b72b76f035616cbc25c74f47e`（PR：MERGED）
+- `cursor/synthetic-http-and-token-map-dc70` -> `5c81ad932697ce55e254649ea7771bb5d91d73fd`（PR：MERGED）
+- `cursor/worklog-draft-merge-94c6` -> `489c91403bd47cc715bc023c8729cec35ac5e410`（PR：MERGED）
+- `pt-02-sqlite-case-store` -> `6d900477048e1ba0f76b445906db2be8f4e95b29`（PR：MERGED）
+- `pt-03-security-audit-log` -> `2dc8cb1cafd952b0ce8d7dd3b0021fa3335876f2`（PR：MERGED）
+- `pt-04-upload-text-materials` -> `6e1c5f18f9784c44287d53392bb77365a9a603a6`（PR：MERGED）
+- `pt-05-protected-content-block` -> `989c4c3363a17aa8cf60424f88a99dcd9cc2ed37`（PR：MERGED）
+- `pt-06-extractor-spans` -> `34e5ba275cbd3848088344e0d686c9703edfb87c`（PR：MERGED）
+- `pt-07-categories-roles` -> `1c4c22ba1f12199176a5b901291ffa29cc1a76aa`（PR：MERGED）
+- `pt-08-dimension-mapping` -> `fa7e7ad1ccd81fc0c5c62ca893e10358a6870ba6`（PR：MERGED）
+- 保留：`main`、`rename/casemoor`（僅本地）、`pt-24-live-vertex-chapter`（PR #19 開啟中）。
+### 實際核驗
+- `git branch -d` 兩個都成功，沒有被拒。
+- `git fetch --prune` 後 `git branch -a`：本地 `main`、`rename/casemoor`；遠端 `origin/main`、`origin/pt-24-live-vertex-chapter`。與預期一致。
+- 一次 `git push origin --delete` 批次刪除，輸出被終端吞掉，未逐條看到訊息；以 prune 後的分支列表確認 25 個都已不存在。
+### 未解決事項
+- 本任務的暫存檔 `.scratch/prune-check.ps1`、`.scratch/shas.txt` 已刪除。
+- 未提交、未推送其他內容。
+
+## 2026-12-13 07:10 -06:00 — 任務 3.2 合成旧版存储 fixtures，LegacyImporter 測試改用（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+### 變更
+- 新增 `tests/fixtures/legacy_store/`：`rich_wal.db`（schema v9，WAL，2 案例，含全部對應實體與 1 條無案例審計行；147 KB）、`minimal_wal.db`、`minimal_rollback.db`（各 139 KB，後者檔頭為回滾日誌模式）、`json_workspace/`（案例 `case-j`，3 個小 JSON）、`README.md`（逐檔說明、標明全部合成）、`generate.py`（一次性生成器，需旧版包存在；`--force` 才覆寫）。生成後各 `.db` 只剩單檔（無 `-wal`/`-shm`），檔頭位元組 18/19 分別為 2/2、2/2、1/1。
+- 生成器建議：隨旧版於任務 3.3 一併刪除（旧版刪後無法執行；說明已在 README）。
+- 新增 `tests/next/legacy_fixtures.py`（`copy_db`、`copy_workspace`、`fingerprint`）與 `tests/next/conftest.py`（會話級 autouse：測試前後比對 fixtures 的 SHA-256，被改動即報錯）。
+- `tests/next/test_legacy_import.py`：移除全部 `psychtool` 匯入與測試時建庫程式；`legacy_db` 與 `_json_workspace` 改為複製 fixtures 到 `tmp_path`；`test_reader_schema_version_matches_legacy_code` 改讀 fixture 的 `PRAGMA user_version` 對照 reader 版本；新增 `test_corrupt_sqlite_fixture_copy_is_refused_with_a_fixed_reason`。其餘測試（含複製品上的 `data_tier`、`user_version`、欄位改動）不變。
+- `tests/next/test_db_location.py`：`_legacy_db` 改複製 `minimal_wal.db`／`minimal_rollback.db`；「未沖刷 WAL」案例改以標準庫 `sqlite3` 在複製品上開連線並關閉自動 checkpoint 產生 `-wal`，不再需要旧版 `SqliteStore`。
+- `.gitignore` 未改：`git check-ignore -v` 對 fixtures 路徑無輸出（退出碼 1，未被忽略）。未改 `psychtool/`、`web/`、`web2/`，未碰 3.1 的檔案。
+### 實際核驗
+- `Select-String` 對 `test_legacy_import.py`、`test_db_location.py`、`legacy_fixtures.py`、`conftest.py` 搜 `^\s*(from|import) psychtool(\.| |$)` → 0 筆。
+- `pytest tests/next/test_legacy_import.py tests/next/test_db_location.py --collect-only -q`：改前 43 個 id，改後 44 個；`Compare-Object` 比對改前 43 個 id 全部仍在（多出新增的 1 個）。
+- `.venv\Scripts\pytest tests/next -q` → 1197 passed, 1 warning（含 3.1 並行任務當時的檔案狀態）。
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed；`ruff format --check psychtool_next` → 68 files already formatted；`.venv\Scripts\mypy` → no issues in 81 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken；`.venv\Scripts\python -m tools.planlint` → 0 finding(s)，69 baselined。
+- 變異 1：在 `tmp_path` 複製品上把檔頭 100 位元組清零 → 匯入器以固定原因 `source_invalid` 拒絕（訊息 `legacy import aborted: source_invalid`），目標庫未建立；已固化為上述新增測試。
+- 變異 2：臨時測試原地改寫 `minimal_wal.db` 1 個位元組 → 會話守衛在收尾報 error（`1 passed, 1 error`）；已還原並確認 SHA-256 前 12 碼回到 `543caf06a97a`，臨時測試已刪。最終三個 `.db` 雜湊前 12 碼：`cd42beea6b4e`（rollback）、`543caf06a97a`（minimal_wal）、`6dccf450b5d9`（rich_wal）。
+### 未解決事項
+- 其他測試檔（`legacy_oracle.py`、`test_domain_*_differential.py`）仍匯入 `psychtool`，屬任務 3.1。`test_legacy_import.py` 的 `test_fixture_workspace_imports` 仍讀倉庫根 `fixtures/case_a001`（唯讀、原有，不在本任務範圍）。
+- fixtures 內時間戳為生成當下的時間；重新生成會改變位元組。
+- 未提交、未推送。
+## 2026-12-13 07:35 -06:00 — 任務 3.1 錄製 Oracle_Fixtures，差異測試與 parity 套件改用（casemoor-rename）
+**执行模型**：Claude（Kiro 子代理）
+### 變更
+- 新增 `tests/fixtures/oracle/`：44 個 JSON（4,477,119 位元組），每檔一個函式，格式 `{"function": str, "cases": [{"input", "output"}]}`；檔名 `<區域>-<函式>.json`，區域為 citecheck、extract、categorize、protected、redact、templates。序列化：鍵排序、純 ASCII、每案例一行、LF；元組 `{"$tuple"}`、集合 `{"$set"}`、非字串鍵字典 `{"$dict"}`、列舉 `{"$enum"}`、資料類別 `{"$dataclass"}`、正規式 `{"$pattern"}`、例外 `{"$error"}`；浮點數一律拒絕；超過 1000 字元的長重複字串用 `{"$rle"}`（如 `"x" * 100_000`）。
+- 新增 `tests/next/oracle_fixtures.py`（編解碼、`outcome`、`dump_fixture`、`load`，不匯入 legacy）與 `tests/next/test_oracle_fixtures.py`（8 個編碼單元測試與檔案形狀檢查）。
+- 新增 `tests/oracle_record.py`：一次性錄製器，在 legacy 存在時以 `python -B -m tests.oracle_record` 執行，沿用差異測試現有語料（`domain_corpus.py`、`fixtures/`、ADR 0021 片語、手選棘手輸入）。原 `tests/next/legacy_oracle.py` 的包裝函式搬入此檔，`legacy_oracle.py` 已刪除。錄製器與其 legacy 匯入隨任務 3.3 一併刪除。
+- 五個差異測試檔改讀 fixtures 並以 `oracle.encode(新實作輸出) == 錄製輸出` 比對，不再匯入 legacy：`test_domain_{citecheck,extract,protected,redact,report_templates}_differential.py`。既有測試函式名與參數化 id 全部保留。明列的允許清單仍在：報告範本嚴格 manifest 型別 `ALLOWLIST`（R10.5，斷言 legacy 錄製為接受、新實作拒絕）；受保護內容零寬空格拆字 `ALLOWLIST`（legacy 錄製為放行，新實作擋下）。每檔新增 `test_recorded_case_counts_do_not_shrink`，把改前比較數寫成下限。
+- Parity：`tests/parity/harness.py` 預設實作改為 `new`（`PSYCHTOOL_IMPL=legacy` 暫留為 opt-in，`Harness` 只到任務 3.3 移除，其 legacy 匯入全在方法內）。`test_model_output_with_identifiers_is_blocked_without_echo`（R4.7）由 strict xfail 改為一般斷言：狀態 `blocked`、再次發送 409、傳輸只呼叫一次（原 legacy 字面值 `sent` 改為新行為 `blocked`，其餘斷言一個未刪）；在 legacy adapter 上以 `skipif` 跳過，註解註明這是相對 legacy 的有意差異（R10.5，見 psychtool-redesign 任務 7.1 的 WORKLOG 記錄）。`tests/parity/README.md` 同步。
+- 未改 `psychtool/`、`web/`、`web2/`、`psychtool_next/`，未碰 3.2 的檔案，未提交、未推送。
+### 實際核驗
+- 每區域比較數（改前 = 錄製器逐案例迭代數，與改前測試的迴圈次數逐項相同，例如 check_draft_text = 27 組 × 229 文本 = 6183；改後 = 測試實際比對的 fixtures 案例數）：`.venv\Scripts\python -B -m tests.oracle_record`
+  - citecheck 9653 → 9653；extract 98 → 98；categorize 189 → 189；protected 210 → 210；redact 7703 → 7703；templates 31 → 31。
+  - 各檔明細（案例數）：check_draft_text 6183、cite_check_from_text 2259、diagnostic_fragment 687、recommendation_fragment 229、split_draft_sentences 229、redact_text／find_identifiers／gate_pii／restore_text／mask_for_egress／output_categories 各 1281、suggest_category_and_role 183、is_protected 195，其餘為個位數到兩位數。
+- 收集 id：`.venv\Scripts\pytest --collect-only -q`（5 個差異檔與 `tests/parity`）改前 712 個、改後 717 個；`Compare-Object` 顯示改前 712 個 id 全部仍在，多出的 5 個是各檔的 `test_recorded_case_counts_do_not_shrink`。
+- 錄製確定性：連跑兩次 `python -B -m tests.oracle_record`，44 個檔案的 SHA-256 完全相同（`fc.exe` 無差異）。
+- legacy 匯入：`Get-ChildItem tests/next,tests/parity -Recurse -Filter *.py | Select-String '^\s*(from|import) psychtool(\.| |$)'` → 只剩 `tests/parity/harness.py` 第 56、57、114、130、148、176、177 行（`Harness` 的方法與崩潰子程序腳本，任務 3.3 移除）；`tests/next` 為 0 筆，其中 `test_legacy_import.py`、`test_db_location.py` 是並行任務 3.2 已處理。
+- `.venv\Scripts\pytest tests/next tests/parity -q` → 1275 passed, 1 warning。單跑 `.venv\Scripts\pytest tests/parity -q`（無環境變數）→ 65 passed，沒有 xfail。
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed；`ruff format --check psychtool_next` → 68 files already formatted；`.venv\Scripts\mypy` → no issues in 81 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken；`.venv\Scripts\python -m tools.planlint` → 1 finding(s)，69 baselined；唯一的 finding 是 `WORKLOG.md:2039` 並行任務 3.2 條目的 `1 passed`（`claim-test-count`），不在本條目內，本條目 0 finding。
+- 變異 1（`python -B .scratch/oracle/mutate.py`，只改暫存副本的 fixtures，倉庫內 fixtures 未動；暫存腳本與收集清單已刪）：各區域改壞 1 個錄製輸出（`is_protected` 取反、`check_draft_text` 改字串、`extract_evidence` 的 `dropped` 改 99、`redact_text` 改輸出、範本變異結果改成 ok）→ 對應測試全部變紅（`test_is_protected_matches_legacy[NORMS]`、`test_check_draft_text_matches_legacy[...]`、`test_extract_evidence_matches_legacy[case-a001/m4]`、`test_redact_text_find_and_gate_match_legacy`、`test_manifest_mutations_match_legacy`）。
+- 變異 2（pytest 外掛 monkeypatch，不改檔）：讓 `citecheck.recommendation_fragment` 對含 "recommend" 的文本回傳 `None`，並把 `redact.SAFE_HARBOR_18` 去掉最後一項 → `test_check_draft_text_matches_legacy[summary-None-False-*]`、`test_recommendation_and_diagnostic_fragments_match_legacy`、`test_cite_check_from_text_matches_legacy[summary-None-False]` 等變紅；`git status --short psychtool_next` 為空，沒有殘留變異。
+### 未解決事項
+- fixtures 共 4.5 MB（`citecheck-check_draft_text.json` 1.4 MB 最大）；若要縮小，可把每個案例的 section 與 uploaded 組合改成一個案例多組輸出，需要時再做。
+- fixtures 是 legacy 輸出的凍結副本。以後若有意改變行為，只能在測試裡新增明列的允許清單，不能重錄（legacy 將在 3.3 刪除）。
+- `Harness`（legacy adapter）與 `PSYCHTOOL_IMPL=legacy` 留到任務 3.3；`psychtool_next/application/parity_results.py` 與能力路由對 xfail 的處理、`tests/next/test_capability_router.py` 也由 3.3 一併移除。
+- `tests/` 不在 ruff 與 mypy 範圍內，新檔案未經過這兩個工具。
+- 未提交、未推送。

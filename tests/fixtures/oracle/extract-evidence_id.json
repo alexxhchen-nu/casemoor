@@ -1,0 +1,6 @@
+{"cases":[
+{"input":{"$tuple":["case-a001","m1",1,"p001",0,10]},"output":"ev_76e9e2c6da6159c2466be5ec"},
+{"input":{"$tuple":["","",1,"",0,1]},"output":"ev_2bc5b5212832a5d5dcf0a716"},
+{"input":{"$tuple":["c","m",2,"p\u001f",5,99]},"output":"ev_9815ebd6736b59a4e085cb6b"},
+{"input":{"$tuple":["\u6848\u4f8b","\u6750\u6599",3,"\u6bb5",0,4]},"output":"ev_e32384c7c43b022f7569daed"}
+],"function":"evidence.evidence_id"}
