@@ -3,47 +3,47 @@
    This is the only stylesheet allowed to contain raw color literals; the
    scan in src/no-raw-colors.test.ts enforces that. */
 :root {
-  /* Surfaces (90%+ calm warm paper & mineral-tinted layers) */
-  --paper: #FCFBF7;
-  --paper2: #F3F0E7;
-  --paper3: #E8E4D9;
-  --card: #FCFBF7;
-  --sheet: #F7F5EE;
-  --card-quiet: #F4F2EB;
+  /* Surfaces (90%+ calm gallery alabaster & stone-tinted layers) */
+  --paper: #FDFCFA;
+  --paper2: #EBEAE2;
+  --paper3: #E3EAE6;
+  --card: #FDFCFA;
+  --sheet: #F7F6F2;
+  --card-quiet: #F4F6F4;
 
-  /* Text and lines (warm mineral charcoal & unified neutral ramp) */
-  --ink: #1C2422;
-  --ink2: #535E5B;
-  --muted: #535E5B;
+  /* Text and lines (deep gallery charcoal-moss & unified warm neutral ramp) */
+  --ink: #171916;
+  --ink2: #525951;
+  --muted: #525951;
   --line: #DFDDD4;
-  --line2: #CFCBC0;
-  --ctl: #76807C;
+  --line2: #D4D1C6;
+  --ctl: #6D766D;
 
-  /* Accent (<=8% Moor Teal + Sage Mist tint) */
-  --accent: #1E4D54;
-  --accent-ink: #1E4D54;
-  --accent-ink-h: #163B41;
-  --accent-bg: #ECF3F0;
-  --accent-soft: #ECF3F0;
-  --hl: #DCEBE4;
+  /* Accent (<=8% botanical moss green + soft sage mist tint) */
+  --accent: #435A47;
+  --accent-ink: #435A47;
+  --accent-ink-h: #2F4233;
+  --accent-bg: #EEF3EE;
+  --accent-soft: #EEF3EE;
+  --hl: #DCE6DE;
 
   /* Status: approved, needs review, empty/error. Always paired with a glyph and text. */
-  --ok: #1B6443;
-  --ok-bd: #2D7A56;
-  --ok-bg: #EEF6F1;
-  --chk: #7A542E;
-  --chk-bd: #9C6E3B;
-  --chk-bg: #FBF4EB;
-  --un: #8F3430;
-  --un-bd: #B8423D;
-  --un-bg: #FCF1EF;
+  --ok: #2C5E3E;
+  --ok-bd: #3E7853;
+  --ok-bg: #EAF2EC;
+  --chk: #7D5310;
+  --chk-bd: #9E6E0C;
+  --chk-bg: #FBF3DF;
+  --un: #8F3829;
+  --un-bd: #B64A36;
+  --un-bg: #FBF0EC;
 
   /* Glass chrome (opaque fallback under prefers-reduced-transparency) */
-  --glass-surface: rgba(252, 251, 247, 0.80);
-  --glass-surface-strong: rgba(252, 251, 247, 0.90);
-  --glass-surface-subtle: rgba(247, 245, 238, 0.78);
+  --glass-surface: rgba(253, 252, 250, 0.82);
+  --glass-surface-strong: rgba(253, 252, 250, 0.92);
+  --glass-surface-subtle: rgba(247, 246, 242, 0.80);
   --glass-blur: blur(18px) saturate(140%);
-  --glass-rim: rgba(252, 251, 247, 0.94);
+  --glass-rim: rgba(253, 252, 250, 0.95);
 
   /* Type (same-origin Vite bundle, SIL OFL; rem scale for WCAG 1.4.4 200% zoom) */
   --sans: "Allo", "General Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;

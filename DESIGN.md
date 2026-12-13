@@ -2,7 +2,7 @@
 
 This document codifies the design system of the **web2 workbench** (`web2/`), the front end served for the Casemoor workspace (currently served via `psychtool-server`). When implementation and this document diverge, prefer the verified tokens and tests in `web2/src/styles/tokens.css` and `web2/e2e/`, then update this file in the same change. A drift between the token table below and `tokens.css` fails `python -m tools.planlint --css web2/src/styles/tokens.css` (ADR 0026).
 
-The previous front end (`web/`, served by `psychtool-legacy-server`) is kept runnable and is not described here. Its tokens and tests live in `web/src/App.css` and `web/e2e/`.
+The previous front end (`web/`) was removed in casemoor-rename task 3.3 and is not described here.
 
 Product boundaries, clinical truthfulness rules, and non-goals remain governed by [`PRODUCT.md`](PRODUCT.md). Layout decisions are recorded in [ADR 0028](docs/adr/0028-web2-workbench-layout.md).
 
@@ -10,7 +10,7 @@ Product boundaries, clinical truthfulness rules, and non-goals remain governed b
 
 ## 1. Visual Direction & Principles
 
-- **Calm, flat, warm-paper therapeutic workbench (90/8/2 restraint):** Warm mineral paper surfaces (`>= 90%`, `#FCFBF7` / `#F7F5EE`) paired with deep Moor Ink (`#1C2422`), Moor Teal (`<= 8%`, `#1E4D54`) for primary focus and active guidance lines, and Sage Mist (`<= 2%`, `#ECF3F0` / `#DCEBE4`) accents for low-strain reading and source verification.
+- **Calm, flat, gallery alabaster therapeutic workbench (90/8/2 restraint):** Warm gallery alabaster surfaces (`>= 90%`, `#FDFCFA` / `#F7F6F2`) paired with deep gallery charcoal-moss (`#171916`), botanical moss (`<= 8%`, `#435A47`) for primary focus and active guidance lines, and soft sage mist (`<= 2%`, `#EEF3EE` / `#DCE6DE`) accents for low-strain reading and source verification, aligned with the `oil-oil` / `Oil UI` calm gallery aesthetic.
 - **One primary action at a time:** Exactly one button is enabled and styled primary in the `PrimaryActionBar`. The flow is `Prepare request` → `Approve request` → `Send once` → `Save section` → `Approve section`; the other four are disabled secondary buttons (`web2/e2e/primary-action.e2e.ts`, requirement 6.6).
 - **Source-first, never modal:** Selecting a claim or citation opens it in the `Source` tab of the right inspector while the editor stays mounted and editable (requirement 6.2).
 - **Never color alone:** Every status pairs color with a glyph and a text label (`○` Empty, `!` Draft, `?` Needs review, `✓` Approved).
@@ -25,30 +25,30 @@ Product boundaries, clinical truthfulness rules, and non-goals remain governed b
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--paper` | `#FCFBF7` | Primary surface, clinical writing field |
-| `--paper2` | `#F3F0E7` | Subtle secondary surface (card footers, location pills, section rail) |
-| `--paper3` | `#E8E4D9` | Hover tint, quoted passage fill, progress track |
-| `--card` | `#FCFBF7` | Opaque content card (egress meta and preview) |
-| `--sheet` | `#F7F5EE` | Warm writing sheet behind the editor |
-| `--card-quiet` | `#F4F2EB` | Quiet card surface |
-| `--ink` | `#1C2422` | Primary text, privacy banner background |
-| `--ink2` / `--muted` | `#535E5B` | Secondary text, labels, metadata |
+| `--paper` | `#FDFCFA` | Primary surface, clinical writing field |
+| `--paper2` | `#EBEAE2` | Subtle secondary surface (card footers, location pills, section rail) |
+| `--paper3` | `#E3EAE6` | Hover tint, quoted passage fill, progress track |
+| `--card` | `#FDFCFA` | Opaque content card (egress meta and preview) |
+| `--sheet` | `#F7F6F2` | Gallery alabaster writing sheet behind the editor |
+| `--card-quiet` | `#F4F6F4` | Quiet card surface |
+| `--ink` | `#171916` | Primary text, privacy banner background |
+| `--ink2` / `--muted` | `#525951` | Secondary text, labels, metadata |
 | `--line` | `#DFDDD4` | Structural dividers and card borders |
-| `--line2` | `#CFCBC0` | Stronger dividers, preview box borders |
-| `--ctl` | `#76807C` | Interactive control borders (at least 3:1 non-text contrast on paper/sheet) |
-| `--accent` | `#1E4D54` | Active rail indicator, quote border, brand mark fill |
-| `--accent-ink` | `#1E4D54` | AAA-verified Moor Teal primary action fill and accent text on warm paper |
-| `--accent-ink-h` | `#163B41` | Primary action hover |
-| `--accent-bg` / `--accent-soft` | `#ECF3F0` | Selected or hovered row surface |
-| `--ok` / `--ok-bd` / `--ok-bg` | `#1B6443` / `#2D7A56` / `#EEF6F1` | Approved, verified, saved |
-| `--chk` / `--chk-bd` / `--chk-bg` | `#7A542E` / `#9C6E3B` / `#FBF4EB` | Draft, needs review, clinician-authored, synthetic confirmation |
-| `--un` / `--un-bd` / `--un-bg` | `#8F3430` / `#B8423D` / `#FCF1EF` | Empty, unverified, error banners |
-| `--hl` | `#DCEBE4` | Text selection and source passage highlight |
-| `--glass-surface` | `rgba(252, 251, 247, 0.80)` | Frosted chrome surface (top bar) |
-| `--glass-surface-strong` | `rgba(252, 251, 247, 0.90)` | Frosted elevated chrome |
-| `--glass-surface-subtle` | `rgba(247, 245, 238, 0.78)` | Secondary frosted strip |
+| `--line2` | `#D4D1C6` | Stronger dividers, preview box borders |
+| `--ctl` | `#6D766D` | Interactive control borders (at least 3:1 non-text contrast on paper/sheet) |
+| `--accent` | `#435A47` | Active rail indicator, quote border, brand mark fill |
+| `--accent-ink` | `#435A47` | AAA-verified botanical moss primary action fill and accent text on gallery paper |
+| `--accent-ink-h` | `#2F4233` | Primary action hover |
+| `--accent-bg` / `--accent-soft` | `#EEF3EE` | Selected or hovered row surface |
+| `--ok` / `--ok-bd` / `--ok-bg` | `#2C5E3E` / `#3E7853` / `#EAF2EC` | Approved, verified, saved |
+| `--chk` / `--chk-bd` / `--chk-bg` | `#7D5310` / `#9E6E0C` / `#FBF3DF` | Draft, needs review, clinician-authored, synthetic confirmation |
+| `--un` / `--un-bd` / `--un-bg` | `#8F3829` / `#B64A36` / `#FBF0EC` | Empty, unverified, error banners |
+| `--hl` | `#DCE6DE` | Text selection and source passage highlight |
+| `--glass-surface` | `rgba(253, 252, 250, 0.82)` | Frosted chrome surface (top bar) |
+| `--glass-surface-strong` | `rgba(253, 252, 250, 0.92)` | Frosted elevated chrome |
+| `--glass-surface-subtle` | `rgba(247, 246, 242, 0.80)` | Secondary frosted strip |
 | `--glass-blur` | `blur(18px) saturate(140%)` | Backdrop blur (removed under `prefers-reduced-transparency: reduce`) |
-| `--glass-rim` | `rgba(252, 251, 247, 0.94)` | Specular top inset rim highlight |
+| `--glass-rim` | `rgba(253, 252, 250, 0.95)` | Specular top inset rim highlight |
 | `--topbar-h` | `56px` | Top bar height |
 | `--rail-w` | `256px` | Section rail width |
 | `--inspector-w` | `360px` | Source and Case inspector width |
@@ -82,6 +82,10 @@ The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/int
 [ workbench grid ]        section rail (--rail-w) | editor (1fr) | inspector (--inspector-w)
                           Inspector tabs: Source | Case
 ```
+
+![Casemoor four-layer architecture and egress trust boundary](assets/readme/architecture.svg)
+
+End-to-end boundaries across `web2/` and the four-layer `psychtool_next` backend (`interfaces` → `application` → `domain` ← `adapters` and `Shared Egress Gate`; ADR 0022, ADR 0025).
 
 | Breakpoint | Behavior |
 | --- | --- |

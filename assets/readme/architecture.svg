@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="architecture-title architecture-desc" id="architecture-root">
+  <title id="architecture-title">Casemoor 四层架构与外发信任边界</title>
+  <desc id="architecture-desc">展示本地接口层（Web2 工作台与 CLI/TUI）、import-linter 强制的四层核心及共用外发门禁，以及 SQLite 单库存储、离线本地传输与仅限合成数据的 Vertex 信任边界。</desc>
+  <defs>
+      <style>#architecture-root { color: #171916; font-family: 'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif; }
+      #architecture-root .diagram-container { width: 100%; overflow-x: auto; max-width: 1200px; margin: 0 auto; }</style>
+    <marker id="architecture-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#525951"/>
+    </marker>
+    <marker id="architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#435A47"/>
+    </marker>
+    <marker id="architecture-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2C5E3E"/>
+    </marker>
+    <marker id="architecture-arrow-warn" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#8F3829"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="520" rx="24" fill="#F7F6F2"/>
+  <rect x="1" y="1" width="1198" height="518" rx="24" fill="none" stroke="#DFDDD4" stroke-width="2"/>
+
+  <text x="40" y="36" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="0.12em" fill="#435A47">ARCHITECTURE &amp; TRUST BOUNDARY · IMPORT-LINTER · PROFILE POLICY</text>
+  <rect x="40" y="48" width="48" height="4" rx="2" fill="#435A47"/>
+  <text x="40" y="80" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#171916">四层架构隔离与共享外发信任边界</text>
+
+  <!-- Z-ORDER 1: Three Flat Zones (shifted +36px vs v1) -->
+  <!-- Zone 1: Local Interfaces -->
+  <rect x="40" y="96" width="244" height="360" rx="12" fill="#EBEAE2" fill-opacity="0.55" stroke="#D4D1C6" stroke-width="1"/>
+  <rect x="52" y="104" width="192" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="148" y="115" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.10em" fill="#525951" text-anchor="middle">LOCAL INTERFACES · 127.0.0.1</text>
+
+  <!-- Zone 2: Core Layers -->
+  <rect x="348" y="96" width="468" height="360" rx="12" fill="#EBEAE2" fill-opacity="0.55" stroke="#D4D1C6" stroke-width="1"/>
+  <rect x="360" y="104" width="196" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="458" y="115" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.10em" fill="#525951" text-anchor="middle">CORE LAYERS · IMPORT-LINTER</text>
+
+  <!-- Zone 3: Adapters & Trust Boundary -->
+  <rect x="880" y="96" width="280" height="360" rx="12" fill="#EBEAE2" fill-opacity="0.55" stroke="#D4D1C6" stroke-width="1"/>
+  <rect x="892" y="104" width="192" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="988" y="115" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.10em" fill="#525951" text-anchor="middle">ADAPTERS &amp; TRUST BOUNDARY</text>
+
+  <!-- Z-ORDER 2: Orthogonal Connectors (drawn BEFORE nodes) -->
+  <!-- 1. Web2 (right x=260, y=204) -> Application (left x=364, port1 y=260) -->
+  <path d="M 260,204 H 308 Q 316,204 316,212 V 252 Q 316,260 324,260 H 360" fill="none" stroke="#525951" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+  <rect x="288" y="180" width="52" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="314" y="191" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="600" letter-spacing="0.06em" fill="#525951" text-anchor="middle">X-TOKEN</text>
+
+  <!-- 2. CLI/TUI (right x=260, y=348) -> Application (left x=364, port2 y=292) -->
+  <path d="M 260,348 H 308 Q 316,348 316,340 V 300 Q 316,292 324,292 H 360" fill="none" stroke="#525951" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+  <rect x="288" y="356" width="52" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="314" y="367" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="600" letter-spacing="0.06em" fill="#525951" text-anchor="middle">DIRECT</text>
+
+  <!-- 3. Application (right x=552, port1 y=252) -> Domain (left x=608, y=184) -->
+  <path d="M 552,252 H 576 Q 584,252 584,244 V 192 Q 584,184 592,184 H 604" fill="none" stroke="#435A47" stroke-width="1.5" marker-end="url(#architecture-arrow-accent)"/>
+  <rect x="536" y="160" width="64" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="568" y="171" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.06em" fill="#435A47" text-anchor="middle">PURE RULES</text>
+
+  <!-- 4. Application (right x=552, port3 y=300) -> Shared Egress Gate (left x=608, y=368) -->
+  <path d="M 552,300 H 576 Q 584,300 584,308 V 360 Q 584,368 592,368 H 604" fill="none" stroke="#435A47" stroke-width="1.5" marker-end="url(#architecture-arrow-accent)"/>
+  <rect x="544" y="376" width="52" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="570" y="387" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.06em" fill="#435A47" text-anchor="middle">PREPARE</text>
+
+  <!-- 5. Application (right x=552, port2 y=276) -> SQLite CaseStore (left x=904, y=184) -->
+  <path d="M 552,276 H 844 Q 852,276 852,268 V 192 Q 852,184 860,184 H 900" fill="none" stroke="#525951" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+  <rect x="720" y="252" width="64" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="752" y="263" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="600" letter-spacing="0.06em" fill="#525951" text-anchor="middle">SINGLE TX</text>
+
+  <!-- 6. Shared Egress Gate (right x=804, port1 y=352) -> Offline/Local (left x=904, y=288) -->
+  <path d="M 804,352 H 828 Q 836,352 836,344 V 296 Q 836,288 844,288 H 900" fill="none" stroke="#2C5E3E" stroke-width="1.2" marker-end="url(#architecture-arrow-link)"/>
+  <rect x="844" y="298" width="48" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="868" y="309" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.06em" fill="#2C5E3E" text-anchor="middle">DEFAULT</text>
+
+  <!-- 7. Shared Egress Gate (right x=804, port2 y=392) -> Vertex Synthetic Only (left x=904, y=392) -->
+  <line x1="804" y1="392" x2="900" y2="392" stroke="#8F3829" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#architecture-arrow-warn)"/>
+  <rect x="828" y="400" width="52" height="16" rx="2" fill="#F7F6F2"/>
+  <text x="854" y="411" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8" font-weight="700" letter-spacing="0.06em" fill="#8F3829" text-anchor="middle">OPT-IN</text>
+
+  <!-- Z-ORDER 3: Nodes (8 nodes total <= 9 budget; 2 focal <= 2 budget) -->
+  <!-- Node 1: Web2 工作台 -->
+  <rect x="64" y="160" width="196" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="64" y="160" width="196" height="88" rx="8" fill="#FDFCFA" stroke="#171916" stroke-width="1"/>
+  <rect x="76" y="168" width="36" height="14" rx="2" fill="none" stroke="#6D766D" stroke-width="0.8"/>
+  <text x="94" y="178" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="600" letter-spacing="0.08em" fill="#525951" text-anchor="middle">WEB2</text>
+  <text x="162" y="208" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#171916" text-anchor="middle">Web2 工作台</text>
+  <text x="162" y="230" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#525951" text-anchor="middle">React 19 · 3-col · CSP self</text>
+
+  <!-- Node 2: CLI / TUI -->
+  <rect x="64" y="304" width="196" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="64" y="304" width="196" height="88" rx="8" fill="#FDFCFA" stroke="#171916" stroke-width="1"/>
+  <rect x="76" y="312" width="32" height="14" rx="2" fill="none" stroke="#6D766D" stroke-width="0.8"/>
+  <text x="92" y="322" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="600" letter-spacing="0.08em" fill="#525951" text-anchor="middle">CLI</text>
+  <text x="162" y="352" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#171916" text-anchor="middle">CLI / TUI</text>
+  <text x="162" y="374" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#525951" text-anchor="middle">case · review · egress</text>
+
+  <!-- Node 3: Application 服务 -->
+  <rect x="364" y="232" width="188" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="364" y="232" width="188" height="88" rx="8" fill="#FDFCFA" stroke="#171916" stroke-width="1"/>
+  <rect x="376" y="240" width="32" height="14" rx="2" fill="none" stroke="#6D766D" stroke-width="0.8"/>
+  <text x="392" y="250" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="600" letter-spacing="0.08em" fill="#525951" text-anchor="middle">APP</text>
+  <text x="458" y="280" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#171916" text-anchor="middle">Application 服务</text>
+  <text x="458" y="302" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#525951" text-anchor="middle">workflow · cascade</text>
+
+  <!-- Node 4 (Focal #1): Domain 纯领域核 (with Oil UI selection frame + 4 corner handles) -->
+  <rect x="608" y="136" width="196" height="96" rx="10" fill="none" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="612" y="140" width="188" height="88" rx="6" fill="#EEF3EE" stroke="#B6C8BA" stroke-width="1"/>
+  <rect x="604" y="132" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="800" y="132" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="604" y="228" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="800" y="228" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="624" y="148" width="48" height="14" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="0.8"/>
+  <text x="648" y="158" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="700" letter-spacing="0.08em" fill="#435A47" text-anchor="middle">DOMAIN</text>
+  <text x="706" y="188" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#435A47" text-anchor="middle">Domain 纯领域核</text>
+  <text x="706" y="210" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="600" fill="#435A47" text-anchor="middle">claims · zero I/O</text>
+
+  <!-- Node 5 (Focal #2): Shared Egress Gate (with Oil UI selection frame + 4 corner handles) -->
+  <rect x="608" y="320" width="196" height="96" rx="10" fill="none" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="612" y="324" width="188" height="88" rx="6" fill="#EEF3EE" stroke="#B6C8BA" stroke-width="1"/>
+  <rect x="604" y="316" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="800" y="316" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="604" y="412" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="800" y="412" width="8" height="8" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="1.8"/>
+  <rect x="624" y="332" width="36" height="14" rx="2" fill="#FDFCFA" stroke="#435A47" stroke-width="0.8"/>
+  <text x="642" y="342" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="700" letter-spacing="0.08em" fill="#435A47" text-anchor="middle">GATE</text>
+  <text x="706" y="372" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#435A47" text-anchor="middle">Shared Egress Gate</text>
+  <text x="706" y="394" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="600" fill="#435A47" text-anchor="middle">screen · hash · approve</text>
+
+  <!-- Node 6: SQLite CaseStore -->
+  <rect x="904" y="140" width="236" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="904" y="140" width="236" height="88" rx="8" fill="#EBEAE2" stroke="#525951" stroke-width="1"/>
+  <rect x="916" y="148" width="40" height="14" rx="2" fill="none" stroke="#525951" stroke-width="0.8"/>
+  <text x="936" y="158" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="600" letter-spacing="0.08em" fill="#525951" text-anchor="middle">STORE</text>
+  <text x="1022" y="188" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#171916" text-anchor="middle">SQLite CaseStore</text>
+  <text x="1022" y="210" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#525951" text-anchor="middle">case FK · hash-chain audit</text>
+
+  <!-- Node 7: Offline / Local -->
+  <rect x="904" y="244" width="236" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="904" y="244" width="236" height="88" rx="8" fill="#EAF2EC" stroke="#2C5E3E" stroke-width="1"/>
+  <rect x="916" y="252" width="40" height="14" rx="2" fill="none" stroke="#2C5E3E" stroke-width="0.8"/>
+  <text x="936" y="262" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="700" letter-spacing="0.08em" fill="#2C5E3E" text-anchor="middle">LOCAL</text>
+  <text x="1022" y="292" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#2C5E3E" text-anchor="middle">Offline / Local</text>
+  <text x="1022" y="314" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#2C5E3E" text-anchor="middle">fake default · local http</text>
+
+  <!-- Node 8: Vertex (Synthetic Only) -->
+  <rect x="904" y="348" width="236" height="88" rx="8" fill="#F7F6F2"/>
+  <rect x="904" y="348" width="236" height="88" rx="8" fill="#FBF0EC" stroke="#B64A36" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="916" y="356" width="48" height="14" rx="2" fill="none" stroke="#B64A36" stroke-width="0.8"/>
+  <text x="940" y="366" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="7" font-weight="700" letter-spacing="0.08em" fill="#8F3829" text-anchor="middle">OPT-IN</text>
+  <text x="1022" y="396" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#8F3829" text-anchor="middle">Vertex (Synthetic Only)</text>
+  <text x="1022" y="418" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" font-weight="400" fill="#8F3829" text-anchor="middle">real refused · no AI Studio</text>
+
+  <!-- Quiet bottom status strip (Oil UI signature) -->
+  <rect x="40" y="468" width="1120" height="36" rx="10" fill="#F4F6F4" stroke="#D8E1DB" stroke-width="1"/>
+  <circle cx="56" cy="486" r="4" fill="#435A47"/>
+  <text x="68" y="490" font-family="'Allo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#171916">ADR 0010 / 0011 / 0013 / 0022 / 0025 · 依赖方向由 import-linter 强制 · 测验保护内容入库前阻断 · real 档拒绝非本机出网</text>
+  <text x="1144" y="490" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#435A47" text-anchor="end">4-layer isolation</text>
+</svg>

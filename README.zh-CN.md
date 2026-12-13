@@ -1,7 +1,7 @@
 <!-- architect-team:readme-theme=mono -->
 
 <div align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="psychtool — 来源可溯的临床写作工作区，右侧为带来源定位的证据索引卡">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Casemoor — 来源可溯的临床写作工作区，右侧为带来源定位的证据索引卡">
 </div>
 
 **简体中文** | [English](README.en.md) | [繁體中文](README.md)
@@ -20,17 +20,21 @@ psychtool 是一个帮助个人写报告的临床写作工作区，目标用户�
   <img src="./assets/readme/sec-02-current-state.svg" width="100%" alt="02 · 当前状态 / CURRENT STATE">
 </p>
 
-**核心应用已实现并可运行。** 默认入口 `psychtool` 与 `psychtool-server` 现在运行重建后的 `psychtool_next` 包，服务器提供 `web2` 工作台；`psychtool-legacy` 与 `psychtool-legacy-server` 仍可运行先前的实现（`psychtool` 包与 `web/`，ADR 0029）。新命令行的命令是 `case`、`material`、`claims`、`fields`、`section`、`egress`、`review`、`export`、`dash`，另有 textual 仪表盘与彩色启动横幅；`init`、`import`、`import-json`、`draft`、`eval`、`judge` 只在 `psychtool-legacy` 提供。本机 Web 工作台含建案、`.txt`／`.md` 上传与粘贴、egress。默认是离线 FakeTransport（`PSYCHTOOL_PROFILE=fake`）。`http` 与 `vertex` 必须明确选择才会联网。仓库内没有可复核的真实模型评测记录，因此不写“无编造”或“无跨案泄漏”这类结论。测试是否通过以 CI 的 pytest、`bun test` 与 e2e 为准，这里不记载未在本次核对的通过数。服务器端 PDF／扫描件导入仍未实现（ADR 0012、ticket 12）。
+**核心应用已实现并可运行。** 默认入口 `psychtool` 与 `psychtool-server` 现在运行重建后的 `psychtool_next` 包，服务器提供 `web2` 工作台。先前的实现（旧 `psychtool` 包与 `web/`）已移除（ADR 0029）。新命令行的命令是 `case`、`material`、`claims`、`fields`、`section`、`egress`、`review`、`export`、`dash`，另有 textual 仪表盘与彩色启动横幅；`init`、`import`、`import-json`、`draft`、`eval`、`judge` 只存在于已移除的实现，现在没有。本机 Web 工作台含建案、`.txt`／`.md` 上传与粘贴、egress。默认是离线 FakeTransport（`PSYCHTOOL_PROFILE=fake`）。`http` 与 `vertex` 必须明确选择才会联网。仓库内没有可复核的真实模型评测记录，因此不写“无编造”或“无跨案泄漏”这类结论。测试是否通过以 CI 的 pytest、`bun test` 与 e2e 为准，这里不记载未在本次核对的通过数。服务器端 PDF／扫描件导入仍未实现（ADR 0012、ticket 12）。
 
 本仓库包含：需求与边界、官方隐私来源研究、实证证据矩阵、开发规格与实现票、两组原创合成训练材料，以及上述可运行的 CLI 与本机 Web 工作台。详细研究文档以简体中文为主。
 
 **这次重建改变了什么。** 以下是用户与开发者看得到的变化，细节见对应 ADR：
 
 - 包分层：`psychtool_next` 分为 `interfaces`、`adapters`、`application`、`domain` 四层，依赖方向由 import-linter 契约强制，且不得导入旧 `psychtool` 包（ADR 0025）。
-- 分阶段切换：十二个 capability 逐一对照 Parity_Suite 后设为 `new`，旧入口保留，可退回（ADR 0024、0029）。
+- 分阶段切换：十二个 capability 逐一对照 Parity_Suite 后设为 `new`（ADR 0024、0029）；旧实现、旧入口与 capability router 之后已移除，Parity_Suite 只对重建后的实现运行。
 - 工作台 `web2`：桌面版为段落栏｜编辑器｜检视器三区，检视器有 Source／Case 两个标签页；主要操作栏固定在画面内，任何时刻只有一个可点的主要按钮；段落栏的状态标签固定靠右；编辑区默认 12 行并随文字增高；常驻开发版隐私提示（ADR 0028，[DESIGN.md](DESIGN.md)）。
 - 共用外发请求构建器：命令行与服务器用同一段代码做受保护内容筛查、遮蔽与请求组装。
 - 传输：`http` 只接受本机端点，`vertex` 只用于合成档；两者在建立请求前都先过同一个 `ProfilePolicy`，`real` 档对任何传输都拒绝非本机端点（ADR 0022）。
+
+<div align="center">
+  <img src="./assets/readme/architecture.svg" width="100%" alt="Casemoor 四层架构与外发信任边界：本地接口、Application 与 Domain 核心、共用外发网关、SQLite 单库及传输边界">
+</div>
 
 **质量检查。** 下列检查存在于仓库与 CI；这里不附通过数，结果以当次运行为准：`ruff`（lint 与 format）、`mypy` strict、import-linter 契约（分层、domain 纯度、禁止导入旧包）、`planlint`（ADR 编号、WORKLOG 字段、未验证声明、README 数字与链接、SVG 规则，加 `--css web2/src/styles/tokens.css` 时比对设计 token；ADR 0026）、`gitleaks` 密钥扫描、Parity_Suite（`tests/parity`）、对旧实现的差分测试，以及 `web2` 的 TypeScript、ESLint、单元测试与 Playwright e2e。
 
@@ -46,11 +50,7 @@ psychtool 是一个帮助个人写报告的临床写作工作区，目标用户�
 章节编辑（ADR 0020）：生成的草稿以未保存状态进入编辑区并带着所用来源；保存后再打开或刷新都一致。诊断、印象与建议类章节只由她撰写，绝不送去模型、也不自动填入。草稿视图同一时间只有一个主按钮。截图差异的约定阈值为 2%。
 逐句核引用（ADR 0021）：草稿里每一句事实性陈述都指向所用证据，无出处的句子以波浪线标为 Unverified；可标为「我的判断」。Summary 草稿若含诊断或建议用语会被拒绝，不会被默默改写。
 
-服务器／浏览器路径的个案存储为**单一 SQLite 数据库**（可用 `PSYCHTOOL_DB_PATH` 覆盖；ADR 0010），以复合主键与外键在数据库层强制个案隔离；ADR 0005 的 JSON 工作区仍是 CLI 导出与旧评测链路的格式。新服务器的默认数据库是仓库根目录下的 `local-data/psychtool_next.db`；旧实现用 `local-data/psychtool.db`，两者互不写入。新命令行与新服务器共用同一个路径解析（`psychtool_next/adapters/store/location.py`）：默认都是仓库根目录下的 `local-data/psychtool_next.db`，与工作目录无关，设置 `PSYCHTOOL_DB_PATH` 则两者都改用该路径。`CaseStore` 开文件前先以只读方式检查：不是新实现数据库的文件（例如旧实现的 `local-data/psychtool.db`、其他 SQLite 文件或非 SQLite 文件）会被拒绝，错误信息固定、只含类型，且不写入、不迁移该文件。把旧实现的数据读进新数据库要用 `LegacyImporter`（`psychtool_next/adapters/legacy_import/importer.py`），目前只有 Python API，没有命令行指令。把既有 JSON 工作区导入旧实现的数据库：
-
-```bash
-uv run psychtool-legacy import-json fixtures/case_a001   # 导入合成示例个案（--db 可指定数据库路径）
-```
+服务器／浏览器路径的个案存储为**单一 SQLite 数据库**（可用 `PSYCHTOOL_DB_PATH` 覆盖；ADR 0010），以复合主键与外键在数据库层强制个案隔离；ADR 0005 的 JSON 工作区仍是 CLI 导出的格式。新服务器的默认数据库是仓库根目录下的 `local-data/psychtool_next.db`；已移除的旧实现用过 `local-data/psychtool.db`，新程序不会写入它。新命令行与新服务器共用同一个路径解析（`psychtool_next/adapters/store/location.py`）：默认都是仓库根目录下的 `local-data/psychtool_next.db`，与工作目录无关，设置 `PSYCHTOOL_DB_PATH` 则两者都改用该路径。`CaseStore` 开文件前先以只读方式检查：不是新实现数据库的文件（例如旧实现的 `local-data/psychtool.db`、其他 SQLite 文件或非 SQLite 文件）会被拒绝，错误信息固定、只含类型，且不写入、不迁移该文件。把旧实现的数据读进新数据库要用 `LegacyImporter`（`psychtool_next/adapters/legacy_import/importer.py`），目前只有 Python API，没有命令行指令。
 
 启动新工作台（默认入口，服务器提供 `web2/dist`，须先构建）：
 
@@ -59,34 +59,21 @@ cd web2 && bun install --frozen-lockfile && bun run build   # 构建 web2 工作
 cd .. && uv run psychtool-server                             # 打开 http://127.0.0.1:8000
 ```
 
-启动旧实现（提供 `web/dist`）。两者默认端口都是 8000，不要同时启动，或用 `PSYCHTOOL_PORT` 另指一个端口：
-
-```bash
-cd web && bun install && bun run build   # 构建旧前端
-cd .. && uv run psychtool-legacy-server  # 打开 http://127.0.0.1:8000
-```
-
 **不必使用命令行即可启动（ADR 0023）。** 部署者已安装含 `uv` 或 `.venv` 的副本之后，非技术用户可在 macOS 双击 `launchers/Start Psychtool.command`，或在 Windows 双击 `launchers/Start Psychtool.cmd`。快捷方式会启动本机服务器（现在是新的 `psychtool-server`，提供 `web2/dist`，所以部署者须先构建 web2）并打开浏览器。若写作工作区尚未运行，页面会说明请再双击 Start Psychtool 后刷新，或联系安装者。若电脑离线或某一章无法保存，页面使用 Q5 已定原文（见 ADR 0023）。启动器已在 Linux 上做脚本测试；真实的 Finder／资源管理器双击、macOS Gatekeeper 与 Windows SmartScreen 尚未验证。
 
-**本地安全基线（ADR 0011）。** 服务器仅绑定 loopback（非 loopback 的 `PSYCHTOOL_HOST` 拒绝启动）；每次启动产生一组会话令牌，所有 `/api/*`（除 `GET /api/health`）需带 `X-Psychtool-Token`；每个响应带严格 CSP 与安全标头；启动自检拒绝把数据库放进云同步文件夹（磁盘加密仅警告）。审计日志为 SQLite 内仅追加、哈希链保护的 `audit_log` 表，与状态变更同一事务写入。**开发提示**：直接打开服务器提供的页面即自动带令牌；旧前端 `web/` 用 Vite dev server 时，须把同一组 `PSYCHTOOL_SESSION_TOKEN`（≥32 字符）设给后端与前端 proxy，否则 API 返回 401。`web2` 的令牌由服务器注入页面，Vite dev server 提供的页面没有这个令牌，所以验证 `web2` 请用服务器提供的 `web2/dist`。
+**本地安全基线（ADR 0011）。** 服务器仅绑定 loopback（非 loopback 的 `PSYCHTOOL_HOST` 拒绝启动）；每次启动产生一组会话令牌，所有 `/api/*`（除 `GET /api/health`）需带 `X-Psychtool-Token`；每个响应带严格 CSP 与安全标头；启动自检拒绝把数据库放进云同步文件夹（磁盘加密仅警告）。审计日志为 SQLite 内仅追加、哈希链保护的 `audit_log` 表，与状态变更同一事务写入。**开发提示**：直接打开服务器提供的页面即自动带令牌。`web2` 的令牌由服务器注入页面，Vite dev server 提供的页面没有这个令牌，所以验证 `web2` 请用服务器提供的 `web2/dist`。
 
-测试（新旧实现的测试都在同一个 `tests/`，`tests/next` 与 `tests/parity` 属新实现）：
+测试（`tests/next`、`tests/parity`、`tests/planlint` 与少数顶层检查）：
 
 ```bash
-uv run --extra dev pytest -q                          # 后端（新旧实现；含 tests/parity 与 tests/next）
+uv run --extra dev pytest -q                          # 后端（含 tests/parity、tests/next 与 tests/planlint）
 uv run --extra dev ruff check && uv run --extra dev mypy && uv run --extra dev lint-imports   # lint、类型、导入契约
 uv run --extra dev python -m tools.planlint           # 文档与计划检查
 cd web2 && bun install --frozen-lockfile && bun run typecheck && bun run lint && bun run test   # web2 类型、lint、单元测试
 cd web2 && bunx playwright install chromium && bun run e2e   # web2 端到端（先构建，再由新服务器提供；视觉基准图只有 win32）
-cd web && bun test && bun run build                   # 旧前端单元测试 + 构建
-cd web && bunx playwright install chromium && bun run e2e   # 旧前端端到端（启动 psychtool-legacy-server）
 ```
 
-**M1 验收（PT-15）。** 报告见 [docs/archive/m1-acceptance-report.md](docs/archive/m1-acceptance-report.md)（PRD 48 条 AC 中 42 条属 M1，R12 与 R14 共 6 条属 M2）。对合成数据跑开发者抽查清单（这个脚本属旧实现，使用 `psychtool` 包；不是 PRD 第 5 节仍待同意的产品成功门槛，亦不导出报告）：
-
-```bash
-uv run --extra dev python scripts/spotcheck.py
-```
+**M1 验收（PT-15）。** 报告见 [docs/archive/m1-acceptance-report.md](docs/archive/m1-acceptance-report.md)（PRD 48 条 AC 中 42 条属 M1，R12 与 R14 共 6 条属 M2）。开发者抽查脚本（`scripts/spotcheck.py`）属旧实现，已随之移除，目前没有替代品。
 
 <div id="first-workflow"></div>
 <p align="center">
@@ -145,9 +132,8 @@ uv run --extra dev python scripts/spotcheck.py
 3. 服务器端 PDF／扫描件导入（本地 Indra OCR，见 [references/ocr-tooling.md](references/ocr-tooling.md)、ticket 12）。Web 路径目前拒绝这些后缀，且不执行 OCR。
 4. 通过评测后再评估是否引入 Harness² 优化工作流，以及是否接入受许可的文献资源。
 5. 把 Linux 的 `web2` 视觉基准图审阅后入库。目前只有 `win32` 基准图，所以 CI 的视觉比对步骤暂为不阻塞，并在作业摘要警告“未验证”；入库后须移除该步骤的 `continue-on-error`。
-6. 差分测试（引用检查、旧数据导入）仍需要旧 `psychtool` 包；移除旧包前须另案处理。
-7. HIPAA 相关的供应商／BAA 审查、用户认证（auth）与角色权限（RBAC）尚未完成；目前只有本机回环绑定与每次启动生成的会话令牌。
-8. `LegacyImporter` 还没有命令行入口。
+6. HIPAA 相关的供应商／BAA 审查、用户认证（auth）与角色权限（RBAC）尚未完成；目前只有本机回环绑定与每次启动生成的会话令牌。
+7. `LegacyImporter` 还没有命令行入口。
 
 <div id="limitations"></div>
 <p align="center">
