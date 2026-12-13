@@ -74,3 +74,4 @@ claim-test-count	WORKLOG.md	- 全新 clone（`0ceba7d`）：pytest 890 passed；
 claim-test-count	WORKLOG.md	- 後續：抽查腳本結束後還原 `PSYCHTOOL_*` 環境變數（避免污染同進程測試）；pytest 891 passed。
 claim-test-count	WORKLOG.md	- 全量 `pytest -q`（Windows）：932 通過、13 失敗。同樣 13 項在未改動的 HEAD 乾淨工作樹中也失敗（SIGKILL、`/proc/mounts`、CRLF 腳本、SQLite 檔鎖、config 預設值、子行程逾時、本機 socket 斷言），與本次改動無關。
 claim-test-count	WORKLOG.md	- 變異驗證：暫時把 `real` 分支改為恆假，35 項變紅；還原後 159 通過。
+claim-test-count	WORKLOG.md	- 變異驗證（`python -B`）：(1) 讓 `_refuse_if_target_exists` 永不拒絕 → `test_migrate_refuses_an_existing_target_and_writes_nothing`、`test_migrate_json_error_for_an_existing_target` 2 failed；(2) 以可寫模式開啟來源（`sqlite3.connect(src)`）→ 起初 21 個舊測試全過，說明只看位元組與 mtime 抓不到（乾淨關閉的 WAL 資料庫不會留下痕跡）；補上 `test_the_source_connection_cannot_write`（在來源連線上嘗試寫入，必須被拒）後 1 failed（`VerifyFailedError`）。兩處都已還原，還原後 22 passed。

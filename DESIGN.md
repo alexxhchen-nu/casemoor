@@ -1,6 +1,6 @@
 # Casemoor Workbench — Design System (`DESIGN.md`)
 
-This document codifies the design system of the **web2 workbench** (`web2/`), the front end served for the Casemoor workspace (currently served via `psychtool-server`). When implementation and this document diverge, prefer the verified tokens and tests in `web2/src/styles/tokens.css` and `web2/e2e/`, then update this file in the same change. A drift between the token table below and `tokens.css` fails `python -m tools.planlint --css web2/src/styles/tokens.css` (ADR 0026).
+This document codifies the design system of the **web2 workbench** (`web2/`), the front end served for the Casemoor workspace (currently served via `casemoor-server`). When implementation and this document diverge, prefer the verified tokens and tests in `web2/src/styles/tokens.css` and `web2/e2e/`, then update this file in the same change. A drift between the token table below and `tokens.css` fails `python -m tools.planlint --css web2/src/styles/tokens.css` (ADR 0026).
 
 The previous front end (`web/`) was removed in casemoor-rename task 3.3 and is not described here.
 
@@ -65,7 +65,7 @@ Other tokens in `tokens.css` (type sizes in `rem` for 200% zoom, spacing `--spac
 
 ## 3. Typography & Origin Rules
 
-The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/interfaces/server/security.py`). Fonts and scripts load only from the page's own origin (requirement 6.8); fonts are bundled by Vite (SIL OFL 1.1).
+The server sends a strict Content-Security-Policy (ADR 0011, `casemoor/interfaces/server/security.py`). Fonts and scripts load only from the page's own origin (requirement 6.8); fonts are bundled by Vite (SIL OFL 1.1).
 
 - **Sans & Section Headings (`--sans`, `--serif`):** `"Allo"` (variable `.woff2` with `wght`, `ROND`, and `opsz` axes + true obliques from npm `allo-font`). Enables `"ss02" 1` (`I`/`l`/`1`/`O`/`0` clinical disambiguation), `"tnum" 1` (tabular numerals), and calm roundness `"ROND" 24`. Body `0.9375rem / 1.6`; editor prose `0.9375rem / 1.75`; headings `1.875rem–2.25rem`; labels `0.75rem–0.8125rem`.
 - **Mono (`--mono`):** `"IBM Plex Mono"` (`.woff2` from `@fontsource/ibm-plex-mono`). Case IDs, source IDs, version tags, hashes, and the egress preview.
@@ -85,7 +85,7 @@ The server sends a strict Content-Security-Policy (ADR 0011, `psychtool_next/int
 
 ![Casemoor four-layer architecture and egress trust boundary](assets/readme/architecture.svg)
 
-End-to-end boundaries across `web2/` and the four-layer `psychtool_next` backend (`interfaces` → `application` → `domain` ← `adapters` and `Shared Egress Gate`; ADR 0022, ADR 0025).
+End-to-end boundaries across `web2/` and the four-layer `casemoor` backend (`interfaces` → `application` → `domain` ← `adapters` and `Shared Egress Gate`; ADR 0022, ADR 0025).
 
 | Breakpoint | Behavior |
 | --- | --- |
@@ -125,4 +125,4 @@ End-to-end boundaries across `web2/` and the four-layer `psychtool_next` backend
   python -m tools.planlint --css web2/src/styles/tokens.css
   ```
   - `web2/e2e/contrast.e2e.ts` must report **0 failures**.
-  - On a platform without committed baselines, run `PSYCHTOOL_UPDATE_BASELINES=1` once and review the images before committing.
+  - On a platform without committed baselines, run `CASEMOOR_UPDATE_BASELINES=1` once and review the images before committing.

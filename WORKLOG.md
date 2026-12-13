@@ -2251,3 +2251,24 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `location.py`、`db_cmd.py`、`tests/next/test_db_migrate.py`、`tests/next/test_db_location.py` 含舊檔名 `psychtool_next.db` 字面值；任務 5.3 加舊名守衛（R4.9）時要列入例外。
 - 本任務未改任何文件；`README*`、`AGENTS.md`、`docs/` 等提到預設資料庫檔名之處由任務 5.3 處理。
 - 未提交、未推送。
+## 2026-12-13 10:15 -06:00 — 任務 5.3：文件與資產改名、AGENTS.md 視覺規則、新增 ADR 0030（casemoor-rename）
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- 三份 README（`README.md`、`README.zh-CN.md`、`README.en.md`）同步：產品名、命令 `casemoor`／`casemoor-server`、`CASEMOOR_` 變數、`X-Casemoor-Token`、`Start Casemoor` 啟動器、路徑 `casemoor/...`；資料庫段落改寫為預設 `local-data/casemoor.db`、舊檔固定提示、`casemoor db migrate`、舊前綴變數只警告不讀取。結構與數字不變（4 次查詢／35 條去重、9 項研究 = 4 + 5、2 例合成個案、3 組保真變體）。三份中不再出現舊名。
+- `AGENTS.md`：產品名 Casemoor；倉庫寫為公開倉庫 `alexxhchen-nu/casemoor`，並註明在使用者批准並完成任務 6.2 之前 `origin` 仍是 `alexxhchen-nu/psychtool`；視覺資產規則改為 hero 1200×360、workflow 1200×400、architecture 1200×520、章節橫幅 1200×112；保留靜態安全規則；字號「≥18」下限改為可讀性、WCAG 對比度與 `tools/planlint/svg.py` 靜態檢查；調色板改為 Oil UI。所有紅線與 HIPAA 規則未動。
+- 色值核對（`web2/src/styles/tokens.css`）：`--sheet #F7F6F2`（紙面／畫布）、`--card #FDFCFA`、`--ink #171916`、`--ink2 #525951`、`--accent #435A47`、`--ok #2C5E3E`、`--chk #7D5310`、`--un #8F3829`。交接文字中被截斷的 `--un #8F382` 實際是 `#8F3829`，沒有不一致。`--paper` 也是 `#FDFCFA`，畫布色是 `--sheet`。
+- 新增 `docs/adr/0030-rename-to-casemoor.md`（Accepted，列出需求編號）：原因、範圍、環境變數決定（警告、無別名）、資料庫檔與遷移、工作階段鍵、品牌文字、Oil UI 與字號下限廢止的原因、名稱搜尋限制（只查 PyPI／npm／GitHub／網頁，未查 USPTO／WIPO）、公開歷史審計摘要（只記數量）、舊實作退役、遠端改名待使用者確認。審計數字（110 個提交、gitleaks 0 發現）取自使用者交接內容，本任務沒有重跑審計。
+- 路徑與名稱：`CODING_STANDARDS.md`（`psychtool_next/domain/...` → `casemoor/domain/...`；全部規則仍適用，沒有刪除或改目標的規則）、`docs/solutions/*`（`module` 與路徑指向現存檔案）、`references/redaction.md`（`psychtool/core/redact.py` → `casemoor/domain/redact.py`，只改路徑）、`PRODUCT.md`、`STRATEGY.md`、`HANDOFF.md`、`DESIGN.md`（只改 4 處文字：命令、路徑、環境變數名）、`docs/skills-and-tools.md`、`references/*` 其餘檔（只改產品名）、`templates/*`、`fixtures/adolescent-background.json`（`authorship` 字串）、`docs/agents/domain.md`（過期的 `docs/specs/` → `docs/archive/specs/`）、`.scratch/first-workflow/`（產品名、命令、`CASEMOOR_JUDGE_MODEL`、spec 指針改為 `docs/archive/specs/0001-first-workflow-cli.md`）、`video/`（可見品牌字與註解、元件與 composition id 改為 `Casemoor*`、`PsychtoolExplain.tsx` 以 `git mv` 改名為 `CasemoorExplain.tsx`、`package.json`／`package-lock.json` 的名稱為 `casemoor-promo`）。
+- `tools/planlint/baseline.txt`：新增 1 行，基線化 `WORKLOG.md` 第 2244 行（任務 5.2 條目，`claim-test-count`）。該行在 HEAD `750ed64` 就已讓 planlint 報 1 個發現（我在乾淨的 HEAD 工作樹確認過），不是本任務引入；WORKLOG 既有條目不改寫，所以用基線處理。
+- 未改動：11 張 README SVG、`web2/src/styles/tokens.css`、`web2/public/favicon.svg`、DESIGN.md 的樣式、ADR 0001–0029、既有 WORKLOG 條目、`docs/archive/`。未提交、未推送。
+### 實際核驗結果
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 70 baselined；`.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s), 70 baselined。
+- `git diff --quiet 64019ec -- assets/readme web2/src/styles/tokens.css web2/public` → 退出碼 0（無差異）。
+- `Select-String -Path assets/readme/*.svg,web2/public/favicon.svg -Pattern psychtool` → 0 個命中。
+- `.venv\Scripts\python -m pytest tests -q -p no:cacheprovider` → 1392 passed, 1 warning。
+- 舊名殘留（`git grep -l -i -E "psychtool|psych-tools|psych_tool"`）共 64 個檔：歷史（ADR 0001–0029、`WORKLOG.md`、`docs/archive/`）26；oracle 與舊版存儲 fixtures 16；守衛檔 4（`.importlinter`、`tools/planlint/legacy_imports.py`、`tests/planlint/test_legacy_imports.py`、`tests/next/test_import_contracts.py`）；資料庫遷移程式與測試 4（`location.py`、`db_cmd.py`、`test_db_location.py`、`test_db_migrate.py`）；舊前綴環境變數警告程式與測試 2（`casemoor/config_env.py`、`tests/next/test_config_env.py`）；其他 11（最後一次修改後重算，`PRODUCT.md` 已無舊名）：`.kiro/specs/casemoor-rename/*`（4）與 `.kiro/specs/psychtool-redesign/*`（4）是規格檔本身（目錄名與內文是歷史規格識別）、`AGENTS.md`（1 行，說明遠端在改名前仍是 `alexxhchen-nu/psychtool`）、`HANDOFF.md`（2 行：規格名 `psychtool-redesign` 與同一個遠端說明）、`tools/planlint/baseline.txt`（1 行，是歷史 WORKLOG 行的基線鍵）。
+### 未解決事項
+- 任務 5.4 的舊名守衛（R4.9）需把上述守衛檔、遷移與環境變數警告程式與測試、fixtures、`.kiro/specs/`、`AGENTS.md` 與 `HANDOFF.md` 的遠端說明、`tools/planlint/baseline.txt` 列為例外。
+- `video/` 沒有安裝依賴（無 `node_modules`），改名後的 TypeScript 沒有編譯或渲染驗證。
+- 遠端改名（任務 6.2）未做；`origin` 與 `HANDOFF.md` 的倉庫行仍是 `alexxhchen-nu/psychtool`。
+- 未提交、未推送。

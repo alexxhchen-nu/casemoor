@@ -1,6 +1,6 @@
 {
   "date": "2026-11-06",
-  "purpose": "Bounded empirical evidence discovery for psychtool product design, not manuscript or systematic review",
+  "purpose": "Bounded empirical evidence discovery for Casemoor product design, not manuscript or systematic review",
   "backend": "OpenAlex /works via citation-management search_openalex.py",
   "authentication": "OPENALEX_API_KEY environment variable detected; script uses Authorization header; no value recorded",
   "date_filter": {

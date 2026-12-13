@@ -1,7 +1,7 @@
-// psychtool 说明片 v2 — 真实工作流叙事（自主自由创作模式）
+// Casemoor 说明片 v2 — 真实工作流叙事（自主自由创作模式）
 // 叙事：定位 → 候选陈述(归属+来源定位) → 矛盾保留 → 脱敏 → 带来源草稿+索引 → 收尾
 // 视觉沿用产品 tokens：纸面 #FAF8F2 / 墨色 #1F2430 / 靛蓝 #4C6EF5 / 脱敏琥珀 #C46F34，等宽字体，索引卡。
-// 内容全部来自 psychtool 真实输出（fixtures TRAIN-A 与 core/redact.py 的 token 形态）。
+// 内容全部来自 Casemoor 真实输出（fixtures TRAIN-A 与 casemoor/domain/redact.py 的 token 形态）。
 import React from 'react';
 import {
   AbsoluteFill,
@@ -10,7 +10,7 @@ import {
   Easing,
 } from 'remotion';
 
-export const PSYCHTOOL_EXPLAIN_DURATION = 720; // 24s @ 30fps
+export const CASEMOOR_EXPLAIN_DURATION = 720; // 24s @ 30fps
 
 const C = {
   paper: '#FAF8F2',
@@ -49,13 +49,13 @@ const slideY = (f: number, t0: number, dur: number, from = 28) => from * (1 - ap
 
 const T = { s1: 0, s2: 90, s3: 270, s4: 390, s5: 510, s6: 640 };
 
-export const PsychtoolExplain: React.FC = () => {
+export const CasemoorExplain: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: C.paper, fontFamily: SANS, color: C.ink }}>
       <div style={{ position: 'absolute', left: 80, top: 56, display: 'flex', alignItems: 'center', gap: 16 }}>
         <span style={{ width: 44, height: 44, borderRadius: 12, background: C.accent, display: 'grid', placeItems: 'center', fontFamily: MONO, fontWeight: 800, color: '#fff', fontSize: 22 }}>p</span>
-        <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 700 }}>psychtool</span>
+        <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 700 }}>Casemoor</span>
         <span style={{ color: C.muted, fontSize: 22 }}>来源可溯的临床写作</span>
       </div>
       <Scene1 f={f} />
@@ -239,7 +239,7 @@ const Scene6: React.FC<{ f: number }> = ({ f }) => {
     <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
       <div style={{ opacity: p, transform: `translateY(${slideY(f, base, 26)}px)` }}>
         <div style={{ fontSize: 72, fontWeight: 800 }}>每条陈述，都回到它的来源</div>
-        <div style={{ fontFamily: MONO, fontSize: 26, color: C.muted, marginTop: 22 }}>psychtool · source-traceable clinical writing</div>
+        <div style={{ fontFamily: MONO, fontSize: 26, color: C.muted, marginTop: 22 }}>Casemoor · source-traceable clinical writing</div>
       </div>
     </div>
   );

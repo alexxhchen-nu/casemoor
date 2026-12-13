@@ -1,4 +1,4 @@
-<!-- Original example template authored for psychtool. Synthetic structure only; replace with your own. -->
+<!-- Original example template authored for Casemoor. Synthetic structure only; replace with your own. -->
 
 <!-- section:header -->
 # Clinical Intake Report (Example)

@@ -1,5 +1,5 @@
 ---
-module: psychtool_next/interfaces/server/routes_egress.py
+module: casemoor/interfaces/server/routes_egress.py
 tags: [egress, hash-binding, fail-closed, errors]
 problem_type: bug
 lesson: 发送路径不得在重算内容哈希之前假设已存内容可解析；内容被改成非 JSON 时必须交给哈希复核使请求失效（409、状态回到 drafted），不能抛出未处理异常变成 500 而保持 approved。

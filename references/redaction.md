@@ -6,7 +6,7 @@ for the source evidence and its limits.
 
 ## What is implemented
 
-`psychtool/core/redact.py` is the de-identification engine. It is deliberately a
+`casemoor/domain/redact.py` is the de-identification engine. It is deliberately a
 self-contained tool (stdlib `re` only, no network, no persistence) so it can be
 reused by the draft prompt builder, the eval hard gates, and any future
 import/export surface. Three entry points:
@@ -70,7 +70,7 @@ allowlist reduce exposure but do not establish HIPAA compliance.
 
 ## The 18 Safe Harbor categories (45 CFR 164.514(b))
 
-`SAFE_HARBOR_18` in `psychtool/core/redact.py` encodes the complete list:
+`SAFE_HARBOR_18` in `casemoor/domain/redact.py` encodes the complete list:
 
 1. Names
 2. Geographic subdivisions smaller than a state (street, city, county, precinct, ZIP)
@@ -123,7 +123,7 @@ Keeping it does not establish HIPAA compliance.
 
 ## Extension point
 
-Append a `(kind, regex)` tuple to `_PATTERNS` in `psychtool/core/redact.py` to
+Append a `(kind, regex)` tuple to `_PATTERNS` in `casemoor/domain/redact.py` to
 teach the engine a new category without touching call sites. Order matters:
 most distinctive patterns (SSN before telephone) run first.
 

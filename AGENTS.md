@@ -1,10 +1,10 @@
-# psychtool — 仓库内代理须知
+# Casemoor — 仓库内代理须知
 
-面向在本仓库工作的 AI 代理与开发者。产品名 **psychtool**；私有仓库 `alexxhchen-nu/psych-tools`；本地目录路径 `dev/projects/eugenia` 沿用旧名，不代表产品名。
+面向在本仓库工作的 AI 代理与开发者。产品名 **Casemoor**；仓库是公开仓库 `alexxhchen-nu/casemoor`。在用户批准并完成远端改名（rename 规格任务 6.2）之前，`origin` 仍指向 `alexxhchen-nu/psychtool`；改名后 GitHub 会把旧地址重定向到新地址。本地目录名（例如 `dev/projects/eugenia`）是历史路径，不代表产品名。改名与历史审计的依据见 `docs/adr/0030-rename-to-casemoor.md`。
 
 ## 仓库性质
 
-核心应用已实现并可运行：`psychtool` CLI、textual 仪表盘、启动横幅，以及本地 Web 工作台（建案、`.txt`／`.md`、egress）。默认 `PSYCHTOOL_PROFILE=fake`（离线 FakeTransport）。`http` 与 `vertex` 须显式选择。`http` 在 synthetic 与 `real` 都拒绝非本机端点；`real` 档对任何传输都拒绝非本机端点，这项没有放宽。合成档的非本机云端路径只剩 ADR 0022 的 `vertex`。`scripts/demo.py` 没有默认第三方端点，未设置本机 `PSYCHTOOL_BASE_URL` 时不会送出。仓库内没有可复核的真实模型评测记录。文档不写未当次核验的测试通过数。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
+核心应用已实现并可运行：`casemoor` CLI、textual 仪表盘、启动横幅，以及本地 Web 工作台（建案、`.txt`／`.md`、egress）。默认 `CASEMOOR_PROFILE=fake`（离线 FakeTransport）。`http` 与 `vertex` 须显式选择。`http` 在 synthetic 与 `real` 都拒绝非本机端点；`real` 档对任何传输都拒绝非本机端点，这项没有放宽。合成档的非本机云端路径只剩 ADR 0022 的 `vertex`。`scripts/demo.py` 没有默认第三方端点，未设置本机 `CASEMOOR_BASE_URL` 时不会送出。仓库内没有可复核的真实模型评测记录。文档不写未当次核验的测试通过数。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
 
 ## README 维护规则
 
@@ -20,10 +20,10 @@
 
 ### 视觉资产（`assets/readme/`）
 
-- `hero.svg`：首屏标题卡 + 来源索引卡；`workflow.svg`：五步工作流与人工审阅门禁；`sec-01…sec-08-*.svg`：章节横幅（1200×56，三语共享）。
+- `hero.svg`：首屏标题卡 + 来源索引卡（1200×360）；`workflow.svg`：五步工作流与人工审阅门禁（1200×400）；`architecture.svg`：四层架构与出网信任边界（1200×520）；`sec-01…sec-08-*.svg`：章节横幅（1200×112，三语共享）。
 - 所有 SVG 纯静态：禁止 `<script>`、`foreignObject`、外部字体与网络资源；必须含 `viewBox`、`rx` 圆角、`<title>`。
-- 改文案时改 SVG 内文字并保持字号约束：标题 ≥40、关键文字 ≥20、辅助 ≥18（1200 宽 viewBox）。
-- 调色板：纸面 `#FAF8F2`、墨色 `#1F2430`、灰 `#6E7681`、强调靛蓝 `#4C6EF5`。
+- 改文案时改 SVG 内文字，字号遵循可读性与 WCAG 对比度要求，并通过 `tools/planlint/svg.py` 的静态检查。新图有意使用 10–14px 的等宽小标签、药丸标签与注释；旧的“辅助文字 ≥18”一刀切下限已废止（原因见 ADR 0030）。
+- 调色板（Oil UI，值取自 `web2/src/styles/tokens.css`）：纸面／画布 `#F7F6F2`、卡片 `#FDFCFA`、墨色 `#171916`、次要墨色 `#525951`、强调苔绿 `#435A47`；状态色 `#2C5E3E`（已核对）、`#7D5310`（待核对）、`#8F3829`（未核实）。
 
 ### 事实红线
 
