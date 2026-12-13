@@ -25,7 +25,7 @@ import typer
 from psychtool_next.adapters.store import CaseStore, StoreError
 from psychtool_next.application.sections import SectionService
 from psychtool_next.domain.section import SectionError
-from psychtool_next.interfaces.cli import egress_flow, json_export
+from psychtool_next.interfaces.cli import egress_flow, ingest, json_export
 from psychtool_next.interfaces.cli.banner import render_banner
 from psychtool_next.interfaces.cli.settings import Settings, load_settings
 from psychtool_next.interfaces.tui.viewmodel import CLAIM_STATUSES, load_dashboard, set_claim_status
@@ -35,8 +35,8 @@ app = typer.Typer(
     no_args_is_help=False,
 )
 case_app = typer.Typer(help="Create and list cases.")
-material_app = typer.Typer(help="List materials of a case.")
-claims_app = typer.Typer(help="List claims and set their verification status.")
+material_app = typer.Typer(help="Add and list materials of a case.")
+claims_app = typer.Typer(help="Add, list and set the status of claims.")
 fields_app = typer.Typer(help="Names to mask for a case.")
 section_app = typer.Typer(help="Show and save sections.")
 egress_app = typer.Typer(help="Prepare, approve and send one model request (three steps).")
@@ -53,6 +53,13 @@ CaseArg = Annotated[str, typer.Argument(help="Case id.")]
 def _fail(message: str) -> NoReturn:
     typer.echo(f"Error: {message}", err=True)
     raise typer.Exit(code=1)
+
+
+def _refuse(exc: ingest.IngestRefused, as_json: bool) -> NoReturn:
+    """Exit 1 with a fixed message. In JSON mode the error is also a JSON object."""
+    if as_json:
+        typer.echo(json.dumps({"error": {"reason": exc.reason, "message": str(exc)}}))
+    _fail(str(exc))
 
 
 @contextmanager
@@ -123,10 +130,55 @@ def case_list() -> None:
 
 @material_app.command("list")
 def material_list(case_id: CaseArg) -> None:
-    """List current material versions. Adding material is not in this CLI yet."""
+    """List current material versions."""
     with _open() as (store, _):
         for m in store.list_materials(case_id):
             typer.echo(f"{m.id}\tv{m.version}\t{m.kind}\t{m.provider}\t{m.date}\t{m.title}")
+
+
+@material_app.command("add")
+def material_add(
+    case_id: CaseArg,
+    file: Annotated[Path, typer.Argument(help="UTF-8 .txt or .md file, at most 10 MiB.")],
+    material_id: Annotated[str, typer.Option("--material-id", help="Short anonymous slug.")],
+    title: Annotated[str, typer.Option("--title")],
+    provider: Annotated[str, typer.Option("--provider")],
+    date: Annotated[str, typer.Option("--date")],
+    kind: Annotated[str, typer.Option("--kind", help="case or dims.")] = "case",
+    as_json: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
+) -> None:
+    """Add a material. The case must be confirmed as synthetic (case create --confirm-synthetic)."""
+    with _open() as (store, _):
+        try:
+            added = ingest.add_material(
+                store,
+                case_id,
+                file,
+                material_id=material_id,
+                title=title,
+                provider=provider,
+                date=date,
+                kind=kind,
+            )
+        except ingest.IngestRefused as exc:
+            _refuse(exc, as_json)
+    if as_json:
+        typer.echo(json.dumps(added.as_json(), ensure_ascii=False, indent=2))
+        return
+    typer.echo(
+        f"added material {added.material_id} v{added.version}: "
+        f"{added.passage_count} passages, {added.evidence_count} evidence items"
+    )
+    if added.blocked_count:
+        typer.echo(
+            f"held back {added.blocked_count} paragraph(s): they appear to contain test "
+            "items, norms or scoring rules; not stored, never sent"
+        )
+    if added.findings:
+        typer.echo(
+            f"identifier types found: {', '.join(sorted({f.label for f in added.findings}))}"
+        )
+    typer.echo("requires human review")
 
 
 # --- claims and names --------------------------------------------------------------
@@ -138,6 +190,61 @@ def claims_list(case_id: CaseArg) -> None:
     with _open() as (store, _):
         for c in store.list_claims(case_id):
             typer.echo(f"{c.id}\t{c.status}\t{c.text}")
+
+
+@claims_app.command("add")
+def claims_add(
+    case_id: CaseArg,
+    material: Annotated[str, typer.Option("--material", help="Source material id.")],
+    passage: Annotated[str, typer.Option("--passage", help="Source passage id, e.g. p001.")],
+    evidence: Annotated[
+        list[str], typer.Option("--evidence", help="Evidence id of this case; repeatable.")
+    ],
+    role: Annotated[
+        str, typer.Option("--role", help="self_report, other_report or clinician_interpretation.")
+    ],
+    setting: Annotated[str, typer.Option("--setting", help="Observation setting.")],
+    text: Annotated[
+        str | None, typer.Option("--text", help="Claim text; defaults to the passage text.")
+    ] = None,
+    category: Annotated[str, typer.Option("--category")] = "source_statement",
+    topic: Annotated[str, typer.Option("--topic")] = "general",
+    event_time: Annotated[str | None, typer.Option("--event-time")] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
+) -> None:
+    """Add a pending claim. Every evidence id must belong to this case and the material."""
+    with _open() as (store, _):
+        try:
+            claim_id = ingest.add_claim(
+                store,
+                case_id,
+                material_id=material,
+                passage_id=passage,
+                provider_role=role,
+                observation_setting=setting,
+                evidence_ids=evidence,
+                text=text,
+                category=category,
+                topic=topic,
+                event_time=event_time,
+            )
+        except ingest.IngestRefused as exc:
+            _refuse(exc, as_json)
+        claim = store.get_claim(case_id, claim_id)
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "id": claim_id,
+                    "status": claim.status if claim else "pending",
+                    "evidence_ids": list(claim.evidence_ids) if claim else list(evidence),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    typer.echo(f"added claim {claim_id} (pending)")
 
 
 @claims_app.command("status")

@@ -10,7 +10,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from psychtool_next.adapters import legacy_core
+from psychtool_next.adapters.screening import LocalIdentifierProcessor, ProtectedContentScreen
 from psychtool_next.adapters.store import CaseStore, StoreError
+from psychtool_next.adapters.store_uploads import StoreUploads
+from psychtool_next.application import claims as claim_use_cases
 from psychtool_next.application.ingest_upload import (
     MAX_UPLOAD_BYTES,
     PROTECTED_CHECK_FAILED,
@@ -114,9 +117,9 @@ def _ingest(
 ) -> dict[str, Any] | JSONResponse:
     """Validate, screen, mask, store, then refresh evidence. One upload, one result."""
     use_case = IngestUpload(
-        store=services.StoreUploads(store),
-        screen=legacy_core.ProtectedContentScreen(),
-        identifiers=legacy_core.LocalIdentifierProcessor(store.list_known_names(case_id)),
+        store=StoreUploads(store, actor=ACTOR),
+        screen=ProtectedContentScreen(),
+        identifiers=LocalIdentifierProcessor(store.list_known_names(case_id)),
     )
     try:
         result = use_case.execute(
@@ -365,9 +368,12 @@ def accept_claim(request: Request, case_id: str, body: ClaimSuggestionPayload) -
     with open_store(config_of(request)) as store:
         bound_case(store, case_id)
         try:
-            claim = services.accept_claim(store, case_id, body.model_dump())
+            claim_id = claim_use_cases.accept_claim(store, case_id, body.model_dump(), actor=ACTOR)
         except (ValueError, KeyError, StoreError):
             raise HTTPException(status_code=400, detail="invalid claim") from None
+        claim = store.get_claim(case_id, claim_id)
+        if claim is None:  # pragma: no cover - read back right after the write
+            raise HTTPException(status_code=400, detail="invalid claim")
         return services.claim_view(claim)
 
 

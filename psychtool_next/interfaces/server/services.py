@@ -8,30 +8,23 @@ Audit rows carry names, ids and digests only.
 
 from __future__ import annotations
 
-import hashlib
 import json
-import logging
-from dataclasses import fields, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from psychtool_next.adapters import legacy_core
+from psychtool_next.adapters import legacy_core, store_uploads
 from psychtool_next.adapters.store import (
     CaseStore,
     ClaimRecord,
     EvidenceRecord,
     MaterialRecord,
-    NewEvidence,
-    NewParagraph,
     NewSentence,
     SectionRecord,
 )
 from psychtool_next.application.egress_flow import EgressFlow
-from psychtool_next.application.ingest_upload import ProcessedMaterial
 from psychtool_next.domain.egress import EgressState
 from psychtool_next.interfaces.server.context import ACTOR
-
-logger = logging.getLogger("psychtool")
 
 NO_CASCADE_TOAST: Final = (
     "Your change was saved. 0 sections were returned to Needs review. Unsaved text was not changed."
@@ -69,53 +62,6 @@ def cascade_toast(claims: int, sections: int, egress: int) -> str:
 # --- materials -------------------------------------------------------------------
 
 
-class StoreUploads:
-    """``UploadStore`` over the case store. Originals are stored; masking is for egress."""
-
-    def __init__(self, store: CaseStore) -> None:
-        self._store = store
-
-    def persist_material(self, case_id: str, material: ProcessedMaterial) -> int:
-        versions = self._store.list_material_versions(case_id, material.material_id)
-        version = max((v.version for v in versions), default=0) + 1
-        text_hash = hashlib.sha256("\n\n".join(material.passages).encode("utf-8")).hexdigest()
-        with self._store.batch():
-            self._store.add_material(
-                case_id,
-                id=material.material_id,
-                version=version,
-                kind=material.kind,
-                text_hash=text_hash,
-                title=material.title,
-                provider=material.provider,
-                date=material.date,
-                paragraphs=[NewParagraph(text=p) for p in material.passages],
-            )
-            self._store.append_audit(
-                case_id,
-                action="material.import",
-                actor=ACTOR,
-                object_type="material",
-                object_id=material.material_id,
-                content_hash=text_hash,
-                item_count=len(material.passages),
-            )
-        return version
-
-    def record_protected_block(
-        self, case_id: str, material_id: str, blocked_hash: str, blocked_count: int
-    ) -> None:
-        self._store.append_audit(
-            case_id,
-            action="material.protected_blocked",
-            actor=ACTOR,
-            object_type="material",
-            object_id=material_id,
-            content_hash=blocked_hash or None,
-            item_count=blocked_count,
-        )
-
-
 def material_view(store: CaseStore, case_id: str, record: MaterialRecord) -> dict[str, Any]:
     paragraphs = store.list_paragraphs(case_id, record.id, record.version)
     return {
@@ -133,91 +79,16 @@ def material_view(store: CaseStore, case_id: str, record: MaterialRecord) -> dic
 # --- evidence --------------------------------------------------------------------
 
 
-def _as_new_evidence(record: EvidenceRecord, **changes: Any) -> NewEvidence:
-    values = {f.name: getattr(record, f.name) for f in fields(NewEvidence)}
-    values.update(changes)
-    return NewEvidence(**values)
-
-
 def refresh_evidence(
     store: CaseStore, case_id: str, material_ids: set[str] | None = None
 ) -> tuple[dict[str, int], int]:
-    """Recompute evidence for current case materials. Idempotent.
-
-    A clinician's category and role choices are never overwritten. Rows the rules
-    no longer produce become ``superseded`` instead of being deleted. Dimension
-    lists are never evidence sources. Returns per-material active counts and the
-    number of candidates the span check dropped.
-    """
-    counts: dict[str, int] = {}
-    dropped = 0
-    materials = [
-        m
-        for m in store.list_materials(case_id)
-        if m.kind == "case" and (material_ids is None or m.id in material_ids)
-    ]
-    with store.batch():
-        stored = store.list_evidence(case_id)
-        for material in materials:
-            paragraphs = store.list_paragraphs(case_id, material.id, material.version)
-            candidates, material_dropped = legacy_core.extract_candidates(
-                case_id,
-                material.id,
-                material.version,
-                material.provider,
-                [(p.passage_id, p.text) for p in paragraphs],
-            )
-            dropped += material_dropped
-            existing = {e.id: e for e in stored if e.material_id == material.id}
-            produced: set[str] = set()
-            changed = False
-            for cand in candidates:
-                produced.add(cand.id)
-                previous = existing.get(cand.id)
-                row = NewEvidence(
-                    id=cand.id,
-                    material_id=material.id,
-                    material_version=material.version,
-                    passage_id=cand.passage_id,
-                    span=cand.span,
-                    quote=cand.quote,
-                    suggested_category=cand.suggested_category,
-                    category_reason=cand.category_reason,
-                    suggested_role=cand.suggested_role,
-                    role_reason=cand.role_reason,
-                    rules_version=legacy_core.RULES_VERSION,
-                    category=previous.category if previous else None,
-                    role=previous.role if previous else None,
-                    dimension_choice=previous.dimension_choice if previous else None,
-                    dimension_id=previous.dimension_id if previous else None,
-                )
-                if previous is None or _as_new_evidence(previous) != row:
-                    store.put_evidence(case_id, row)
-                    changed = True
-            for old in existing.values():
-                if old.status == "active" and old.id not in produced:
-                    store.put_evidence(case_id, _as_new_evidence(old, status="superseded"))
-                    changed = True
-            counts[material.id] = len(candidates)
-            if changed:
-                store.append_audit(
-                    case_id,
-                    action="evidence.extract",
-                    actor=ACTOR,
-                    object_type="material",
-                    object_id=material.id,
-                    item_count=len(candidates),
-                )
-    return counts, dropped
+    """Recompute evidence for current case materials (see ``adapters.store_uploads``)."""
+    return store_uploads.refresh_evidence(store, case_id, actor=ACTOR, material_ids=material_ids)
 
 
 def refresh_after_import(store: CaseStore, case_id: str, material_id: str) -> None:
     """Best-effort extraction after an import. A failure never undoes the material."""
-    try:
-        refresh_evidence(store, case_id, {material_id})
-    except Exception as exc:
-        # Only the exception type is logged: it must never quote material text.
-        logger.error("evidence refresh after import failed: %s", type(exc).__name__)
+    store_uploads.refresh_after_import(store, case_id, material_id, actor=ACTOR)
 
 
 def evidence_needs_extraction(store: CaseStore, case_id: str) -> bool:
@@ -337,7 +208,7 @@ def set_evidence_choice(
         updated = current
         if set_category and current.category != category:
             updated = replace(updated, category=category)
-            store.put_evidence(case_id, _as_new_evidence(updated))
+            store.put_evidence(case_id, store_uploads.as_new_evidence(updated))
             store.append_audit(
                 case_id,
                 action="evidence.categorize",
@@ -348,7 +219,7 @@ def set_evidence_choice(
             )
         if set_role and current.role != role:
             updated = replace(updated, role=role)
-            store.put_evidence(case_id, _as_new_evidence(updated))
+            store.put_evidence(case_id, store_uploads.as_new_evidence(updated))
             store.append_audit(
                 case_id,
                 action="evidence.set_role",
@@ -493,63 +364,6 @@ def suggest_claims(
         for p in store.list_paragraphs(case_id, material.id, material.version)
         if p.passage_id in by_passage
     ]
-
-
-def accept_claim(store: CaseStore, case_id: str, suggestion: dict[str, Any]) -> ClaimRecord:
-    """Store an accepted suggestion as a pending claim. ``ValueError`` for any mismatch."""
-    material = store.get_material(case_id, str(suggestion["source_document_id"]))
-    if material is None or material.version != suggestion["source_version"]:
-        raise ValueError("source changed")
-    paragraph = next(
-        (
-            p
-            for p in store.list_paragraphs(case_id, material.id, material.version)
-            if p.passage_id == suggestion["source_passage_id"]
-        ),
-        None,
-    )
-    if paragraph is None or paragraph.text != suggestion["source_text"]:
-        raise ValueError("source changed")
-    if suggestion["id"] != f"{material.id}-v{material.version}-{paragraph.passage_id}":
-        raise ValueError("id mismatch")
-    if suggestion["record_time"] != material.date:
-        raise ValueError("record time mismatch")
-    evidence_ids = list(suggestion["evidence_ids"])
-    known = {
-        e.id
-        for e in store.list_evidence(case_id)
-        if e.material_id == material.id and e.material_version == material.version
-    }
-    if not evidence_ids or any(i not in known for i in evidence_ids):
-        raise ValueError("invalid evidence ids")
-    if store.get_claim(case_id, suggestion["id"]) is not None:
-        raise ValueError("claim already exists")
-    with store.batch():
-        claim = store.add_claim(
-            case_id,
-            id=suggestion["id"],
-            material_id=material.id,
-            material_version=material.version,
-            passage_id=paragraph.passage_id,
-            span=(0, len(suggestion["text"])),
-            text=suggestion["text"],
-            status="pending",
-            provider_role=suggestion["provider_role"],
-            observation_setting=suggestion["observation_setting"],
-            record_time=suggestion["record_time"],
-            event_time=suggestion.get("event_time"),
-            category=suggestion["category"],
-            topic=suggestion["topic"],
-            evidence_ids=evidence_ids,
-        )
-        store.append_audit(
-            case_id,
-            action="claim.accept",
-            actor=ACTOR,
-            object_type="claim",
-            object_id=claim.id,
-        )
-    return claim
 
 
 # --- sections --------------------------------------------------------------------

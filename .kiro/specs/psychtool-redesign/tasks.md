@@ -92,7 +92,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 5.6, 5.9, 5.10_
   - [x] 6.11 Rebuild in `psychtool_next/domain` the pure logic that `adapters/legacy_core.py` borrows from the legacy package (claim extraction with spans and evidence ids, category and role suggestion, protected-content screening, identifier detection and redaction, report template loading), with differential tests against the legacy functions on the synthetic fixtures
     - _Requirements: 10.2, 10.5, 4.1_
-  - [~] 6.12 Rebuild the citation check and the Summary recommendation guard in `psychtool_next/domain`, keeping the narrowed referral stems and the refuse-without-rewrite rule, with differential tests against legacy `citecheck` including the false-positive phrases recorded in ADR 0021
+  - [x] 6.12 Rebuild the citation check and the Summary recommendation guard in `psychtool_next/domain`, keeping the narrowed referral stems and the refuse-without-rewrite rule, with differential tests against legacy `citecheck` including the false-positive phrases recorded in ADR 0021
     - _Requirements: 10.3, 10.5_
   - [~] 6.13 Replace the `legacy_core` bridge with the rebuilt modules, delete `psychtool_next/adapters/legacy_core.py`, drop the `psychtool.*` mypy override, and add an import-linter contract and a planlint rule that forbid any import of the legacy `psychtool` package from `psychtool_next`
     - _Requirements: 10.1, 3.4_
@@ -107,7 +107,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 7.2, 7.3, 7.4_
   - [x] 7.3 Implement the local `http` transport and the `vertex` transport in `psychtool_next/adapters/transports/`, each calling `ProfilePolicy` before building a request, with mocked-client tests and a socket guard, and no ADC probing or token in config
     - _Requirements: 10.4, 4.8, 4.9_
-  - [~] 7.4 Add `material add` and `claims add` to the new CLI through `IngestUpload` and the claim use cases, and wire the rebuilt screening and redaction
+  - [x] 7.4 Add `material add` and `claims add` to the new CLI through `IngestUpload` and the claim use cases, and wire the rebuilt screening and redaction
     - _Requirements: 10.6, 4.1_
 
 - [x] 8. Checkpoint: backend parity

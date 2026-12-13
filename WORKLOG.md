@@ -1646,10 +1646,59 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `.venv\Scripts\mypy` → Success: no issues found in 72 source files。
 - `.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。
 - `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined。
-- `.venv\Scripts\pytest tests/next -q`（修正後最終一次）→ 1050 passed。同一工作樹較早的執行出現 14 與 5 項失敗，全部在 `tests/next/test_transports.py`（任務 7.3 擁有，當時仍在修改），與本任務無關；7.3 完成後的最終執行為全綠。
+- `.venv\Scripts\pytest tests/next -q` → 1050 passed（修正後最終一次）。同一工作樹較早的執行出現 14 與 5 項失敗，全部在 `tests/next/test_transports.py`（任務 7.3 擁有，當時仍在修改），與本任務無關；7.3 完成後的最終執行為全綠。
 - 變異（`python -B -m pytest -p no:cacheprovider`，對 protected 與 extract 兩個差異測試檔，每次還原）：protected 檢查出錯時改為放行（失敗不封閉）→ 15 failed；略過 NFKC → 13 failed（由遺留變異意外觀察到，不是排程中的一次）；`verify_quote_in` 的 `<= len(text)` 改為 `< len(text)` → 22 failed；`span_text` 的終點上限放寬 +1 → 14 failed；`Span` 的 `start >= end` 改為 `start > end` → 16 failed。還原後同兩檔重跑全綠，`Select-String` 確認沒有殘留變異。
 ### 未解決事項
 - 已知與 legacy 相同的缺口：詞中插入零寬空格（`n\u200borm table`）NFKC 不會處理，兩個實作都放行。測試以對等事實記錄（R10.5），尚未決定是否在後續任務加強。
 - `tests/next/domain_corpus.py` 第 84 行有一行 101 字元（`tests/` 不在 ruff include 內，未處理）；RUF001 對全形字元的警告是測試刻意使用，不處理。
 - 沒有真實模型或真實個案資料參與，結果不代表符合 HIPAA，也不代表臨床有效性。
 - 未提交、未推送；`legacy_core.py` 仍在，6.13 負責替換。
+## 2026-12-13 02:40 -06:00 任務 6.12：在 `psychtool_next/domain` 重建引用檢查與 Summary 建議用語守卫（R10.3、R10.5）
+**執行模型**：Claude（Kiro 子代理）。
+### 變更
+- 新增 `psychtool_next/domain/citecheck.py`：純函式、嚴格型別、不匯入 `psychtool`。內容為分句（重用 `domain/extract.py` 的分句器）、字面重疊的引用比對、狀態重算（`needs_review`／`verified`／`unverified`／`my_judgment`，呼叫端給的狀態不被信任）、`make_sentence_id`、Summary 與非 Summary 的用語守卫、固定拒絕理由，以及與 `legacy_core.cite_check` 同形的 `cite_check`／`CiteSentence`／`CiteVerdict`，供 6.13 換線。
+- 守卫只拒絕、不改寫：`CiteVerdict` 沒有文字欄位，被攔截時回固定理由，句子記錄與呼叫端原文逐字保留。轉介用語維持 PT-23 收窄後的樣式（`refer to`、`refer her/him/them to`、`refer … to/for` 最多三詞、`referral to/for`、`should be referred`、`referred to/for`），不含光禿的 `refer` 詞幹；`treatment plan` 仍攔截；「the results suggest」「should be noted」「advisory」「suggestion」依 ADR 0021 仍被攔截並以測試固定，沒有放寬。
+- 與 legacy 的刻意縮減：legacy 的非 strict 路徑（`strict_evidence=False`）與 dict 型證據輸入在 legacy_core 橋接層從未使用，新實作只保留 strict 路徑；`ordinal < 1` 以 `ValueError` 拒絕（legacy 為 pydantic `ValidationError`，也是 `ValueError`）。
+- 新增 `tests/next/test_domain_citecheck_differential.py`：以精選輸入（ADR 0021 全部詞組、legacy `tests/test_citecheck.py` 的文字、診斷與手冊片段、空字串與 CJK 邊界）加 `fixtures/` 全部字串，對 legacy `check_draft_text`、`_recommendation_fragment`、`_diagnostic_fragment`、`split_draft_sentences`、`make_sentence_id` 與 `legacy_core.cite_check`（含既有狀態、`provided` 句子、錯誤訊息）逐項比對。允許清單：0 項，沒有任何差異。
+- 新增 `tests/next/test_domain_citecheck_ts_consistency.py`：唯讀解析 `web/src/citecheck.ts`，比對詞幹、`should` 句式、短語、診斷詞、轉介正則、`should` 正則、六條手冊樣式與兩個固定理由，與 Python 清單必須相等。
+- 未改 `legacy_core.py`（6.13）、`psychtool/`、`web/`、`web2/`、`interfaces/`；未碰 7.4 的檔案。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\pytest tests/next/test_domain_citecheck_differential.py tests/next/test_domain_citecheck_ts_consistency.py -q` → 76 passed。
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed。`.venv\Scripts\ruff format --check psychtool_next` → 65 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 77 source files。
+- `.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next -q` → 1126 passed。（中途並行的 7.4 尚未完成時，`ruff`、`mypy` 曾報 `interfaces/` 內的錯誤，與本任務檔案無關；最終執行全綠。）
+- `.venv\Scripts\python -B -m tools.planlint` → 0 finding(s), 69 baselined。第一次執行有 1 項，位於任務 6.11 條目的測試數量行（括號插在命令與箭頭之間，不算同行證據）；我只把括號移到數字後面，內容與數字未變。
+- 與 TS 對照（一次性，不入庫）：用 Python 對 229 段文字 × 3 組上傳變體（共 687 列）算出 Summary 與 History 的攔截決定，再以 `bun run` 載入 `web/src/citecheck.ts` 的 `summaryDraftBlocked`／`draftFilterBlocked` 比對 → rows 687、diffs 0。
+- 變異（`python -B -m pytest -p no:cacheprovider`，對上述兩個新測試檔，自動還原）：M1 把詞幹加回光禿 `refer` → 16 failed；M2 `RECOMMENDATION_PHRASES` 清空（移除 `treatment plan`）→ 12 failed；M3 被攔截時刪掉建議句並回 `blocked=False`（改寫而非拒絕）→ 6 failed；還原後 → 76 passed。變異腳本曾以 CRLF 寫回檔案，已轉回 LF（`citecheck.py` 的 CR 數為 0）並重跑 ruff 與測試確認。
+### 未解決事項
+- 開放項：`web2/` 若需要用戶端孿生，須另建 TS 側規則，並讓一致性測試指向它；目前只有 `web/src/citecheck.ts` 被比對。
+- 已知且未處理的 Python 與 TS 差異：正則的 `\b`、`\w`、`\s`、`\d` 在 Python 是 Unicode 語義、在 JS 是 ASCII 語義，緊貼 CJK 字元的英文詞幹可能判斷不同。本任務維持 Python 與 legacy 相同；上述 687 列對照沒有出現差異，但沒有專門針對這種輸入。
+- 本任務沒有重連任何呼叫端，`legacy_core.py` 仍在，6.13 負責替換。
+- 沒有真實模型或個案資料參與，不代表符合 HIPAA 或臨床有效性；建議用語詞表仍待心理師驗證。
+- 未提交、未推送。
+
+## 2026-12-13 02:55 -06:00 任務 7.4：新 CLI 加入 `material add` 與 `claims add`，並接上重建的篩查與去識別（R10.6、R4.1）
+**執行模型**：Claude（Kiro 子代理）。
+### 變更
+- 新增 `psychtool_next/adapters/screening.py`：`ProtectedContentScreen`、`LocalIdentifierProcessor`，實作 `IngestUpload` 的兩個 Protocol，只呼叫 `psychtool_next/domain/{protected,redact}.py`（不經 `legacy_core`）。
+- 新增 `psychtool_next/adapters/store_uploads.py`：`StoreUploads`（原 `server/services.py` 內的類別，加 `actor` 參數）、`refresh_evidence`／`refresh_after_import`（改用 `domain/extract.py` 與 `domain/categorize.RULES_VERSION`）、`as_new_evidence`。伺服器與 CLI 共用同一份程式，只有稽核 `actor` 不同（`clinician`／`cli`）。
+- 新增 `psychtool_next/application/claims.py`：`accept_claim`、`build_suggestion`、`ClaimRejected` 與固定訊息表；store 以 Protocol 傳入，application 層不匯入 adapter。檢查順序與原 `services.accept_claim` 相同，證據 id 必須屬於同一個案與同一材料版本。
+- 伺服器改接：`routes_cases.py` 的上傳改用新的篩查、去識別與 `StoreUploads`；`POST /claims` 改呼叫 `application.claims.accept_claim` 後以 `store.get_claim` 讀回；`services.py` 刪除 `StoreUploads` 與 `accept_claim`，`refresh_*` 改為轉呼叫 `store_uploads` 的薄包裝。API 契約不變（`UploadRejected` 的 HTTP 狀態與本文、`400 invalid claim` 均未改）。`legacy_core.py` 未動（其中的舊篩查類別仍在，其他路徑如 `extract` 之外的橋接留待 6.13／10.1）。
+- 新增 `psychtool_next/interfaces/cli/ingest.py` 與 `app.py` 命令：`material add <case> <file> --material-id --title --provider --date [--kind] [--json]`（僅 UTF-8 `.txt`／`.md`、至多 10 MiB，讀檔最多讀 `MAX_UPLOAD_BYTES + 1` 位元組；個案須已確認為合成資料，即 `case create --confirm-synthetic`；上傳後抽取證據）與 `claims add <case> --material --passage --evidence（可重複）--role --setting [--text --category --topic --event-time] [--json]`。錯誤一律為固定、只含類型的字串，退出碼 1；`--json` 時錯誤另以 `{"error":{"reason","message"}}` 輸出到 stdout。檔名、內容、例外文字不回顯。
+- 新增 `tests/next/test_cli_material_claims.py`（21 個測試）：正常路徑（含 `.md`、JSON、部分受保護段落只擋該段）、拒絕路徑逐項檢查固定訊息且輸出不含標記字串與檔案路徑、呼叫順序 screen → identifiers → persist、識別處理失敗時不寫入、跨個案證據 id 被拒、重複與未知證據與未知角色被拒、同一輸入經 CLI 與伺服器得到相同的材料、證據與 claim 檢視（用伺服器的 `material_view`／`evidence_items`／`claim_view` 比對 API 回應）、CLI 與伺服器對未確認個案回同一個 reason 與訊息。
+- 未改 `psychtool/`、`web/`、`web2/`、`psychtool_next/domain/citecheck.py`、`legacy_core.py`。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed。`.venv\Scripts\ruff format --check psychtool_next` → 65 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 77 source files。
+- `.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next -q` → 1147 passed（含新的 21 個）。
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed。`$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q` → 64 passed, 1 xfailed。
+- `.venv\Scripts\python -B -m tools.planlint` → 0 finding(s), 69 baselined。
+- 變異（`python -B -m pytest tests/next/test_cli_material_claims.py -q -p no:cacheprovider`，自動還原，之後 `git status` 確認 `ingest_upload.py` 無差異）：M1 把 `ingest_upload.py` 的 `if not request.case_synthetic_confirmed:` 改為 `if False:` → 3 failed、18 passed；M2 把 `claims.py` 的證據檢查改成只檢查非空 → 1 failed、20 passed（失敗的是跨個案測試，拒絕訊息變成儲存層的外鍵錯誤字串，不是固定訊息）。
+### 未解決事項
+- `refresh_evidence` 現在走 `domain/extract.py`，不再走 `legacy_core.extract_candidates`；差異測試（`test_domain_extract_differential.py`）與雙 parity 通過，但伺服器端「重新抽取」路由沒有單獨新增對照。
+- `claims add` 以段落為單位，`--text` 預設為段落全文，span 為 `(0, len(text))`，與伺服器現行行為一致；沒有句級選取。
+- CLI 的稽核 `actor` 為 `cli`，伺服器為 `clinician`；跨介面比對沒有比稽核列。
+- 沒有真實模型或個案資料參與，不代表符合 HIPAA 或臨床有效性。
+- 未提交、未推送。
