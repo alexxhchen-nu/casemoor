@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from psychtool_next.adapters.transports import TransportRefused, vertex_openapi_base_url
 from psychtool_next.domain.egress import Transport
 from psychtool_next.domain.profile_policy import (
     DEFAULT_PROFILE,
@@ -58,7 +59,7 @@ class ServerConfig:
     api_key: str | None = field(default=None, repr=False)
     session_token: str | None = field(default=None, repr=False)
     web_dist: Path | None = DEFAULT_WEB_DIST
-    # Injected transports by name (tests, or a future vertex adapter). A name
+    # Injected transports by name (tests). A name
     # that is absent falls back to the built-in transport of that name.
     transports: Mapping[str, Transport] = field(default_factory=dict, repr=False)
 
@@ -97,11 +98,19 @@ def load_config(env: Mapping[str, str] | None = None) -> ServerConfig:
     token = source.get("PSYCHTOOL_SESSION_TOKEN") or None
     if token is not None and len(token) < MIN_TOKEN_LENGTH:
         raise ConfigError("session_token_too_short")
+    base_url = source.get("PSYCHTOOL_BASE_URL", "").strip()
+    project = source.get("PSYCHTOOL_VERTEX_PROJECT", "").strip()
+    location = source.get("PSYCHTOOL_VERTEX_LOCATION", "").strip()
+    if transport == "vertex" and not base_url and project and location:
+        try:
+            base_url = vertex_openapi_base_url(project, location)
+        except TransportRefused as refused:
+            raise ConfigError(refused.reason) from None
     return ServerConfig(
         db_path=Path(db_override) if db_override else DEFAULT_DB_PATH,
         profile=profile,
         transport=transport,
-        base_url=source.get("PSYCHTOOL_BASE_URL", "").strip(),
+        base_url=base_url,
         model=source.get("PSYCHTOOL_MODEL", "").strip(),
         api_key=source.get("PSYCHTOOL_API_KEY") or None,
         session_token=token,

@@ -355,17 +355,24 @@ def test_prepare_refuses_non_local_endpoints_before_staging(
         assert store.list_staged(CASE) == []
 
 
-def test_local_http_is_allowed_by_policy_but_has_no_transport_here(
+def test_local_http_is_allowed_by_policy_and_uses_the_http_transport(
     db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("PSYCHTOOL_TRANSPORT", "http")
     monkeypatch.setenv("PSYCHTOOL_BASE_URL", "http://127.0.0.1:11434/v1")
+    calls: list[str] = []
+
+    def post(self: object, url: str, **kwargs: object) -> bytes:
+        calls.append(url)
+        return b'{"choices": [{"message": {"content": "Synthetic reply."}}]}'
+
+    monkeypatch.setattr("psychtool_next.adapters.transports.client.UrllibClient.post", post)
     digest = _hash(_prepare(db))
     _invoke("egress", "approve", CASE, "r1", "--hash", digest, "--reviewer", "rev1")
-    code, _, err = _invoke("egress", "send", CASE, "r1", "--section", "background")
-    assert code == 1
-    assert "not available in this CLI" in err
-    assert _staged_state(db, "r1") is EgressState.APPROVED
+    code, _, _ = _invoke("egress", "send", CASE, "r1", "--section", "background")
+    assert code == 0
+    assert calls == ["http://127.0.0.1:11434/v1/chat/completions"]
+    assert _staged_state(db, "r1") is EgressState.SENT
 
 
 def test_send_rechecks_policy_when_the_profile_changes(

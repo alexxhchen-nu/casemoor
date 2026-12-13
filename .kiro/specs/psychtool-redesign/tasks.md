@@ -90,6 +90,12 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 5.1, 5.6, 5.7, 5.8_
   - [x] 6.10 Update `LegacyImporter` to map every field through schema v2, import `approved` requests as `prepared`, abort naming any field that still has no place, and add a v2 migration test from a v1 store
     - _Requirements: 5.6, 5.9, 5.10_
+  - [x] 6.11 Rebuild in `psychtool_next/domain` the pure logic that `adapters/legacy_core.py` borrows from the legacy package (claim extraction with spans and evidence ids, category and role suggestion, protected-content screening, identifier detection and redaction, report template loading), with differential tests against the legacy functions on the synthetic fixtures
+    - _Requirements: 10.2, 10.5, 4.1_
+  - [~] 6.12 Rebuild the citation check and the Summary recommendation guard in `psychtool_next/domain`, keeping the narrowed referral stems and the refuse-without-rewrite rule, with differential tests against legacy `citecheck` including the false-positive phrases recorded in ADR 0021
+    - _Requirements: 10.3, 10.5_
+  - [~] 6.13 Replace the `legacy_core` bridge with the rebuilt modules, delete `psychtool_next/adapters/legacy_core.py`, drop the `psychtool.*` mypy override, and add an import-linter contract and a planlint rule that forbid any import of the legacy `psychtool` package from `psychtool_next`
+    - _Requirements: 10.1, 3.4_
   - [ ]* 6.8 Write a property test for the migration round trip
     - **Property 16: Legacy migration round trip**
     - **Validates: Requirements 5.6**
@@ -99,6 +105,10 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 4.2, 5.5, 6.8_
   - [x] 7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint
     - _Requirements: 7.2, 7.3, 7.4_
+  - [x] 7.3 Implement the local `http` transport and the `vertex` transport in `psychtool_next/adapters/transports/`, each calling `ProfilePolicy` before building a request, with mocked-client tests and a socket guard, and no ADC probing or token in config
+    - _Requirements: 10.4, 4.8, 4.9_
+  - [~] 7.4 Add `material add` and `claims add` to the new CLI through `IngestUpload` and the claim use cases, and wire the rebuilt screening and redaction
+    - _Requirements: 10.6, 4.1_
 
 - [x] 8. Checkpoint: backend parity
   - Run the Parity_Suite against the New_System backend; ensure all tests pass and ask the user if questions arise.
@@ -114,15 +124,15 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12_
 
 - [ ] 10. Cutover and documentation
-  - [ ] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
+  - [~] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
     - _Requirements: 1.2, 1.4_
-  - [ ] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
+  - [~] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
     - _Requirements: 2.2, 2.4, 8.1, 8.2, 8.3_
 
-  - [ ] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption
+  - [~] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption
     - _Requirements: 9.2, 9.3_
 
-- [ ] 11. Final checkpoint
+- [~] 11. Final checkpoint
   - Run all Quality_Gate checks and the Parity_Suite; ensure everything passes and ask the user if questions arise.
 
 ## Task Dependency Graph
@@ -137,10 +147,12 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     { "id": 4, "tasks": ["6.4", "6.6", "6.9", "9.1"] },
     { "id": 5, "tasks": ["6.10", "7.1", "7.2", "9.2"] },
     { "id": 6, "tasks": ["6.8", "8", "9.3"] },
-    { "id": 7, "tasks": ["9.4"] },
-    { "id": 8, "tasks": ["10.3"] },
-    { "id": 9, "tasks": ["10.1", "10.2"] },
-    { "id": 10, "tasks": ["11"] }
+    { "id": 7, "tasks": ["9.4", "6.11", "7.3"] },
+    { "id": 8, "tasks": ["6.12", "7.4"] },
+    { "id": 9, "tasks": ["6.13"] },
+    { "id": 10, "tasks": ["10.3"] },
+    { "id": 11, "tasks": ["10.1", "10.2"] },
+    { "id": 12, "tasks": ["11"] }
   ]
 }
 ```

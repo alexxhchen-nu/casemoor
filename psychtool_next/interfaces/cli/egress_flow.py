@@ -3,9 +3,9 @@
 The state machine, hash binding, one-shot send and audit rows live in the
 application ``EgressFlow``; this module only adds what is specific to the CLI:
 argument checks, the offline fake transport, the ``ProfilePolicy`` check before any
-transport is chosen, and storing the reply as an unsaved section draft. Only the
-offline fake transport exists in the rebuilt CLI; ``http`` and ``vertex`` are
-refused with a fixed message.
+transport is chosen, and storing the reply as an unsaved section draft. ``http``
+and ``vertex`` come from ``psychtool_next.adapters.transports`` and are checked
+for readiness (policy, endpoint, token) before the send is claimed.
 
 Messages are fixed strings. They never contain request content or ids.
 """
@@ -18,6 +18,12 @@ from dataclasses import dataclass
 from typing import Final
 
 from psychtool_next.adapters.store import CaseStore, StagedHistoryRecord, StagedRequestRecord
+from psychtool_next.adapters.transports import (
+    TransportRefused,
+    UnknownTransport,
+    build_transport,
+    preflight,
+)
 from psychtool_next.application.egress_flow import (
     EgressFlow,
     EgressNotFound,
@@ -79,12 +85,13 @@ def _policy_gate(settings: Settings, destination: str) -> None:
 
 
 def select_transport(settings: Settings) -> Transport:
-    """Pick the transport after the policy check. Only ``fake`` exists here."""
+    """Pick the transport after the policy check. ``fake`` is the offline default."""
     if settings.transport == "fake":
         return FakeTransport()
-    raise EgressRefused(
-        f"transport '{settings.transport}' is not available in this CLI; use the fake transport"
-    )
+    try:
+        return build_transport(settings.transport, profile=settings.profile)
+    except UnknownTransport:
+        raise EgressRefused(f"transport '{settings.transport}' is not available") from None
 
 
 def prepare_request(
@@ -187,6 +194,10 @@ def send_request(
         raise EgressRefused(f"send requires an approved request (state: {record.state.value})")
     _policy_gate(settings, record.destination)
     chosen = transport if transport is not None else select_transport(settings)
+    try:
+        preflight(chosen, record.destination)
+    except TransportRefused as refused:
+        raise EgressRefused(f"transport refused before sending ({refused.reason})") from None
     flow = _flow(store)
     try:
         # Refuse a tampered row up front and leave it as it is.

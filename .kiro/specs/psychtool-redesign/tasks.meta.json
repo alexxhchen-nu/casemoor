@@ -439,6 +439,11 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089662225
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145820
       }
     ],
     "10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts": [
@@ -446,6 +451,11 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089662299
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145899
       }
     ],
     "10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption": [
@@ -453,6 +463,11 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089662360
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145982
       }
     ],
     "11. Final checkpoint": [
@@ -460,6 +475,11 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089662421
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145146065
       }
     ],
     "1. Record the legacy parity baseline": [
@@ -548,6 +568,66 @@
         "executionId": "e81e318b-3bc8-43fb-b051-495f932eacf3",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797143420516
+      }
+    ],
+    "6.11 Rebuild in `psychtool_next/domain` the pure logic that `adapters/legacy_core.py` borrows from the legacy package (claim extraction with spans and evidence ids, category and role suggestion, protected-content screening, identifier detection and redaction, report template loading), with differential tests against the legacy functions on the synthetic fixtures": [
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145420
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145182054
+      },
+      {
+        "executionId": "579f502a-11b2-49f7-bb7f-3b5c37d11973",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797150509359
+      }
+    ],
+    "6.12 Rebuild the citation check and the Summary recommendation guard in `psychtool_next/domain`, keeping the narrowed referral stems and the refuse-without-rewrite rule, with differential tests against legacy `citecheck` including the false-positive phrases recorded in ADR 0021": [
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145526
+      }
+    ],
+    "6.13 Replace the `legacy_core` bridge with the rebuilt modules, delete `psychtool_next/adapters/legacy_core.py`, drop the `psychtool.*` mypy override, and add an import-linter contract and a planlint rule that forbid any import of the legacy `psychtool` package from `psychtool_next`": [
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145600
+      }
+    ],
+    "7.3 Implement the local `http` transport and the `vertex` transport in `psychtool_next/adapters/transports/`, each calling `ProfilePolicy` before building a request, with mocked-client tests and a socket guard, and no ADC probing or token in config": [
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145670
+      },
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145187536
+      },
+      {
+        "executionId": "579f502a-11b2-49f7-bb7f-3b5c37d11973",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797149714741
+      },
+      {
+        "executionId": "579f502a-11b2-49f7-bb7f-3b5c37d11973",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797150509657
+      }
+    ],
+    "7.4 Add `material add` and `claims add` to the new CLI through `IngestUpload` and the claim use cases, and wire the rebuilt screening and redaction": [
+      {
+        "executionId": "e0fcee97-d191-44c3-8641-837c8043e433",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797145145747
       }
     ]
   }

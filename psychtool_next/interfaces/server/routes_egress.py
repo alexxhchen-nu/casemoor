@@ -17,7 +17,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from psychtool_next.adapters import legacy_core
 from psychtool_next.adapters.store import CaseStore, StoreError
-from psychtool_next.adapters.transports import FakeTransport, HttpTransport
+from psychtool_next.adapters.transports import (
+    TransportRefused,
+    UnknownTransport,
+    build_transport,
+    preflight,
+)
+from psychtool_next.adapters.transports.errors import (
+    REASON_CREDENTIAL_INVALID,
+    REASON_TOKEN_MISSING,
+)
 from psychtool_next.application.egress_flow import (
     EgressNotFound,
     PrepareInput,
@@ -120,11 +129,20 @@ def _resolve_transport(config: ServerConfig) -> Transport:
     injected = config.transports.get(config.transport)
     if injected is not None:
         return injected
-    if config.transport == "fake":
-        return FakeTransport()
-    if config.transport == "http":
-        return HttpTransport(config.api_key)
-    raise HTTPException(status_code=503, detail="model transport unavailable")
+    try:
+        return build_transport(config.transport, profile=config.profile, api_key=config.api_key)
+    except UnknownTransport:
+        raise HTTPException(status_code=503, detail="model transport unavailable") from None
+
+
+def _preflight(transport: Transport, destination: str) -> None:
+    """Refuse before the send is claimed, so a refusal leaves the request approved."""
+    try:
+        preflight(transport, destination)
+    except TransportRefused as refused:
+        if refused.reason in {REASON_TOKEN_MISSING, REASON_CREDENTIAL_INVALID}:
+            raise HTTPException(status_code=503, detail="model transport unavailable") from None
+        raise HTTPException(status_code=403, detail="model network access forbidden") from None
 
 
 def _prompt(instructions: str, claims: list[Any]) -> str:
@@ -276,6 +294,7 @@ def send_egress(request: Request, case_id: str, request_id: str) -> Any:
             raise conflict
         _checked(config)
         transport = _resolve_transport(config)
+        _preflight(transport, record.destination)
         known_names = store.list_known_names(case_id)
         try:
             outcome = egress_flow(store).send(

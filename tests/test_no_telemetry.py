@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 REPO = Path(__file__).resolve().parents[1]
 SCANNED = [
     (REPO / "psychtool", ("*.py",)),
+    (REPO / "psychtool_next", ("*.py",)),
     (REPO / "web" / "src", ("*.ts", "*.tsx", "*.css", "*.html")),
 ]
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}

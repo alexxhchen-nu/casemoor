@@ -160,3 +160,16 @@ Goals:
 3. IF a review or verification corrects a wrong assumption or finds a real defect, THEN THE Rebuild SHALL record the lesson as a test, a lint rule or a Learning_Note.
 4. WHEN a Learning_Note is added, THE Quality_Gate SHALL verify that it names the guard that now enforces the lesson.
 5. IF a capability has no recorded review, THEN THE Quality_Gate SHALL block its cutover.
+
+### Requirement 10: Self-contained New_System with capability parity
+
+**User Story:** As a maintainer, I want the New_System to run without the Legacy_System code, so that cutover is complete and the old package can be retired.
+
+#### Acceptance Criteria
+
+1. THE New_System SHALL NOT import the Legacy_System `psychtool` package, and THE Quality_Gate SHALL fail on any such import.
+2. THE New_System SHALL provide candidate claim extraction with source spans, category suggestion, protected-content screening, identifier redaction and report template loading with the same outputs as the Legacy_System on the synthetic fixtures.
+3. THE New_System SHALL provide the citation check and the Summary recommendation guard with the same accept and refuse decisions as the Legacy_System on the synthetic fixtures, and SHALL refuse without rewriting the text.
+4. THE New_System SHALL provide the local `http` transport and the `vertex` transport, each gated by ProfilePolicy before any request is built.
+5. IF a Legacy_System decision differs from the New_System decision on a fixture, THEN THE Rebuild SHALL record the difference as an intentional change with its requirement, or fix the New_System.
+6. THE New_System CLI SHALL provide commands to add a material and a claim through the same application use cases as the server.

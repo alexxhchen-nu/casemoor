@@ -1607,3 +1607,49 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - **公開缺口**：linux 視覺基準尚未存在，`Visual regression (needs linux baselines)` 在 CI 上會失敗但不阻擋，這不是通過。待辦：手動觸發 ci workflow（`update_baselines=true`），下載 `web2-visual-baselines`，人工檢視後放進 `web2/e2e/baselines/linux/` 提交，再移除該步驟的 `continue-on-error`。
 - 基準截圖仍只是回歸守衛，不是畫面符合 DESIGN.md 的獨立證據。
 - 未提交、未推送。
+## 2026-12-13 02:21 -06:00 任務 7.3：psychtool_next 的本機 `http` 與 `vertex` 傳輸（R10.4、R4.8、R4.9）
+**執行模型**：Claude（Kiro 子代理），續做被中斷的前次嘗試。
+### 變更
+- `psychtool_next/adapters/transports.py` 刪除，改為套件 `psychtool_next/adapters/transports/`：`client.py`（`HttpClient` 介面；stdlib `UrllibClient`，不走系統代理、不跟隨重新導向，逾時 120 秒、回覆上限 1 MiB）、`chat.py`（共用 OpenAI 相容呼叫：核准內容原樣送出；交給 client 後任何失敗都拋 `DeliveryUncertainError`，不重試；憑證字元檢查防標頭注入）、`endpoints.py`（AI Studio／Gemini Developer API 判定、Vertex 主機判定、`vertex_openapi_base_url` 由 scheme／host／path 拼出 URL，原始碼中沒有完整遠端 URL 字面值）、`errors.py`（`TransportRefused`，只帶固定原因碼）、`fake.py`、`http.py`、`vertex.py`、`select.py`（`build_transport`、`preflight`）。
+- `HttpTransport` 與 `VertexTransport` 在建立 client 或請求之前呼叫 `ProfilePolicy.check`；real 檔對所有傳輸拒絕非本機端點（ADR 0003），`http` 只接受 loopback，`vertex` 只在合成檔（ADR 0022）。Vertex 另拒絕 AI Studio 與非 Vertex 主機。存取權杖只在送出當下從 `PSYCHTOOL_VERTEX_ACCESS_TOKEN` 讀取，缺少或空白即拒絕；不探測 ADC，不匯入 Google SDK，權杖不進 Config、檔案或 repr。
+- CLI（`interfaces/cli/egress_flow.py`、`settings.py`）與伺服器（`interfaces/server/config.py`、`routes_egress.py`）改用新套件選擇傳輸，並在搶占送出前執行 `preflight`，拒絕時請求維持 approved、零次呼叫。伺服器的 `vertex` 不再固定回 503：有權杖可送出；缺權杖或憑證不合法回 503，其他拒絕回 403。可由 `PSYCHTOOL_VERTEX_PROJECT`／`PSYCHTOOL_VERTEX_LOCATION` 組出 Vertex URL。
+- `tests/test_no_telemetry.py`：`SCANNED` 新增 `psychtool_next`（只是擴大掃描範圍，規則未放寬）。
+- `tests/next/test_next_cli.py`：本機 http 測試改為以替身 client 送出並到達 sent。
+- 新增 `tests/next/test_transports.py`（59 項）：自動套用的 socket 守衛（任何真實 connect／DNS 都讓測試失敗；只放行 Windows `socketpair`）、policy 先於 client 的事件順序、real 檔零呼叫、缺權杖拒絕、核准後改內容回到 drafted 且零呼叫、經 EgressFlow 的 sent／uncertain／blocked 都不重送、伺服器 vertex 以替身 client 送出成功。
+- 本次續做：前次中斷時 `VertexTransport.send` 留有一行未還原的變異（policy 檢查前先呼叫 `self._client_factory()`），讓 14 項測試失敗；已移除。另補一項測試：注入的權杖提供者回傳空字串或空白時必須拒絕（原本這個變異沒被抓到）。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed。`ruff format --check psychtool_next` → 60 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 72 source files。
+- `.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next -q` → 1048 passed（補測試前）。補測試後第一次 → 22 failed, 1028 passed，此時並行任務 6.11 正在改它的未追蹤檔案，失敗沒有保留明細。接著連續兩次 `.venv\Scripts\pytest tests/next -q -rf -p no:cacheprovider` → 1050 passed、1050 passed。`.venv\Scripts\pytest tests/next/test_transports.py tests/next/test_next_cli.py -q` → 92 passed。
+- `.venv\Scripts\pytest tests/test_no_telemetry.py -q` → 2 passed。
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed。`$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q` → 64 passed, 1 xfailed。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined。
+- 變異（`python -B -m pytest tests/next/test_transports.py`，每次自動還原並比對位元組）：M1 vertex 先建 client 再檢查 policy → 16 failed；M2 vertex 跳過 policy → 5 failed；M3 環境變數缺權杖不拒絕 → 3 failed；M4 提供者回傳空權杖不拒絕 → 2 failed（補測試前 0 failed）；M5 http `send` 移除 policy 檢查 → 15 failed。
+### 未解決事項
+- 沒有對真實 Vertex 或本機模型做過任何連線測試，所有網路行為都只用替身 client 驗證。
+- ruff 設定排除 `tests/`，直接指定 `tests/next/test_transports.py` 時會報 I001（匯入排序，可能是測試路徑下的 first-party 判定不同）；不在本任務要求的檢查範圍內，未處理。
+- 這不代表符合 HIPAA；Vertex 只在合成檔可用。
+- 未提交、未推送。
+
+## 2026-12-13 02:30 -06:00 任務 6.11：在 `psychtool_next/domain` 重建 legacy_core 借用的純邏輯（R10.2、R10.5、R4.1）
+**執行模型**：Claude（Kiro 子代理），續做被中斷的前次嘗試；沒有丟棄任何既有未提交工作。
+### 變更
+- 評估前次遺留：`psychtool_next/domain/{spans,extract,categorize,evidence,material,protected,redact,report_templates}.py`、`psychtool_next/adapters/report_template_files.py`、`tests/next/domain_corpus.py` 與四個 `tests/next/test_domain_{extract,protected,redact,report_templates}_differential.py` 均已完整，沒有缺漏模組；新模組不匯入 legacy `psychtool` 套件（`Select-String '^\s*(from|import) psychtool\b'` 在這些檔案中無結果），legacy 只在差異測試內匯入。
+- 前次中斷時 `domain/protected.py` 的 `_normalize_for_matching` 留有一行未還原的變異（`return text`，略過 NFKC），已還原為 `unicodedata.normalize("NFKC", text)`。
+- 差異測試以 `fixtures/` 與手選棘手輸入（Unicode、空字串、超長、區間邊界、受保護變體、各識別碼種類）比對 legacy 輸出。唯一的預期差異是報告範本清單的嚴格型別（`required` 與 `version` 的字串不再被強制轉型），登記在 `ALLOWLIST`，指向 R10.5，且測試同時斷言 legacy 接受、新實作拒絕。其餘三組沒有允許清單。
+- 線性效能守卫由 `tests/test_extract_perf.py` 移植到 `test_domain_extract_differential.py`（多段落、單一大段落、時限、小樣本輸出一致）。
+- 只對本任務的測試檔執行了 `ruff format` 與 `ruff check --select I --fix`（`tests/` 不在 ruff 的 include 內，僅整理格式）。未改 `legacy_core.py`、未改接線（6.13）、未碰 citecheck（6.12）、未碰 7.3 檔案、未改 `psychtool/`、`web/`、`web2/`。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\pytest tests/next/test_domain_extract_differential.py tests/next/test_domain_protected_differential.py tests/next/test_domain_redact_differential.py tests/next/test_domain_report_templates_differential.py -q` → 569 passed。
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed。`.venv\Scripts\ruff format --check psychtool_next` → 60 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 72 source files。
+- `.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined。
+- `.venv\Scripts\pytest tests/next -q`（修正後最終一次）→ 1050 passed。同一工作樹較早的執行出現 14 與 5 項失敗，全部在 `tests/next/test_transports.py`（任務 7.3 擁有，當時仍在修改），與本任務無關；7.3 完成後的最終執行為全綠。
+- 變異（`python -B -m pytest -p no:cacheprovider`，對 protected 與 extract 兩個差異測試檔，每次還原）：protected 檢查出錯時改為放行（失敗不封閉）→ 15 failed；略過 NFKC → 13 failed（由遺留變異意外觀察到，不是排程中的一次）；`verify_quote_in` 的 `<= len(text)` 改為 `< len(text)` → 22 failed；`span_text` 的終點上限放寬 +1 → 14 failed；`Span` 的 `start >= end` 改為 `start > end` → 16 failed。還原後同兩檔重跑全綠，`Select-String` 確認沒有殘留變異。
+### 未解決事項
+- 已知與 legacy 相同的缺口：詞中插入零寬空格（`n\u200borm table`）NFKC 不會處理，兩個實作都放行。測試以對等事實記錄（R10.5），尚未決定是否在後續任務加強。
+- `tests/next/domain_corpus.py` 第 84 行有一行 101 字元（`tests/` 不在 ruff include 內，未處理）；RUF001 對全形字元的警告是測試刻意使用，不處理。
+- 沒有真實模型或真實個案資料參與，結果不代表符合 HIPAA，也不代表臨床有效性。
+- 未提交、未推送；`legacy_core.py` 仍在，6.13 負責替換。
