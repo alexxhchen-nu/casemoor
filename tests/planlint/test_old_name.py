@@ -109,9 +109,10 @@ def test_near_miss_prefix_is_allowed_only_in_the_env_test() -> None:
     assert check_old_name("casemoor/config_env.py", '{"PSYCHTOOLX": "4"}\n') != []
 
 
-@pytest.mark.parametrize("path", ["AGENTS.md", "HANDOFF.md"])
-def test_remote_slug_is_allowed_but_other_old_names_are_not(path: str) -> None:
-    ok = "`origin` points to `alexxhchen-nu/psychtool`.\n"
+def test_former_remote_slug_is_allowed_in_handoff_only() -> None:
+    path = "HANDOFF.md"
+    ok = "formerly `alexxhchen-nu/psychtool`.\n"
+    assert check_old_name("AGENTS.md", ok) != []
     assert check_old_name(path, ok) == []
     assert [f.line for f in check_old_name(path, ok + "Psychtool is great\n")] == [2]
     assert [f.line for f in check_old_name(path, "alexxhchen-nu/psychtool and psychtool\n")] == [1]

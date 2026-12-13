@@ -97,10 +97,9 @@ ALLOWLIST: tuple[Allowed, ...] = (
     # (6) Spec identifiers, historical baseline keys, and the pre-rename remote.
     Allowed(".kiro/specs/*", "spec directories keep their ids and historical text"),
     Allowed("tools/planlint/baseline.txt", "keys of historical WORKLOG lines"),
-    Allowed("AGENTS.md", "pre-rename remote slug", ("alexxhchen-nu/psychtool",)),
     Allowed(
         "HANDOFF.md",
-        "pre-rename remote slug and the psychtool-redesign spec id",
+        "former remote slug (historical statement) and the psychtool-redesign spec id",
         ("alexxhchen-nu/psychtool", "psychtool-redesign"),
     ),
 )
