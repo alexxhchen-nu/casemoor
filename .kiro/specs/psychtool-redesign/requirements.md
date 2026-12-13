@@ -101,6 +101,10 @@ Goals:
 4. WHEN a user explicitly saves a section, THE Case_Store SHALL persist the text and record an audit entry.
 5. IF an upload is not a UTF-8 `.txt` or `.md` file or exceeds 10 MiB, THEN THE Workbench SHALL reject it with a fixed type-only message.
 6. THE Case_Store SHALL migrate existing Legacy_System data without loss, and THE Rebuild SHALL verify the migration on the synthetic fixtures.
+7. THE Case_Store SHALL persist, per case, material titles, providers, dates and paragraph text, claim attribution and category, evidence links, sentences, the claims cited by each section, and prior versions of materials and claims.
+8. WHEN a section is saved, THE Case_Store SHALL write the section and its audit entry in one transaction.
+9. WHEN a Legacy_System request in state `approved` is imported, THE Case_Store SHALL import it as `prepared` so that a person approves it again.
+10. IF a Legacy_System field has no place in the Case_Store schema, THEN THE LegacyImporter SHALL abort the import and name the field, instead of dropping it.
 
 ### Requirement 6: Redesigned Workbench
 

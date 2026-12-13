@@ -1,12 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import './styles/tokens.css'
+import './styles/fonts.css'
+import './styles/shell.css'
+import './styles/components.css'
 
-// Placeholder scaffold. The workbench UI is built in tasks 9.x.
 const root = document.getElementById('root')
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <p>psychtool web2</p>
+      <App />
     </StrictMode>,
   )
 }

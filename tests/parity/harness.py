@@ -3,8 +3,8 @@
 The parity tests talk to an implementation only through ``Harness``. The
 Legacy_System adapter wraps ``psychtool.server.app.create_app`` (served in
 process through ``TestClient``) and a few legacy-only helpers for seeding and
-crash simulation. The New_System adapter is not wired yet; selecting it skips
-the suite with a stated reason (see ``select_impl``).
+crash simulation. ``NewHarness`` is the New_System adapter: it wraps
+``psychtool_next.interfaces.server.create_app`` with the same helper surface.
 
 Select with ``PSYCHTOOL_IMPL=legacy|new`` (default ``legacy``).
 
@@ -29,12 +29,6 @@ IMPL_ENV = "PSYCHTOOL_IMPL"
 VALID_IMPLS = ("legacy", "new")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_MATERIALS = REPO_ROOT / "fixtures" / "case_a001" / "materials"
-
-NEW_SKIP_REASON = (
-    "PSYCHTOOL_IMPL=new: New_System adapter is not wired yet. The New_System "
-    "server is task 7.1 of .kiro/specs/psychtool-redesign; wire "
-    "NewHarness in tests/parity/harness.py when it exists."
-)
 
 # Environment variables read by the legacy config loader. Cleared before each
 # test so a developer's shell cannot change what is recorded.
@@ -179,10 +173,122 @@ class Harness:
         return recover_stale_send_locks(SqliteStore(self.db_path), BOOT_ID)
 
 
+class _RecordingTransport:
+    """Stands in for the model transport: records the envelope, opens no socket."""
+
+    def __init__(self, owner: NewHarness) -> None:
+        self._owner = owner
+
+    def send(self, destination: str, content: str) -> str:
+        self._owner.transport_calls.append(json.loads(content))
+        return self._owner.transport_reply
+
+
+@dataclass
+class NewHarness:
+    """New_System adapter: ``psychtool_next.interfaces.server.create_app``.
+
+    Same helper surface as ``Harness``. The legacy-only helpers act on the v2
+    store instead of the legacy one. The server reads ``app.state.config`` on
+    every request, so ``configure_egress`` after a client exists still applies.
+    """
+
+    tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch
+    transport_calls: list[dict] = field(default_factory=list)
+    transport_reply: str = "Synthetic model reply."
+    _apps: list = field(default_factory=list)
+    _egress: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for name in _CONFIG_ENV:
+            self.monkeypatch.delenv(name, raising=False)
+        self.monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(self.db_path))
+
+    @property
+    def db_path(self) -> Path:
+        return self.tmp_path / "psychtool_next.db"
+
+    def _config(self):
+        from psychtool_next.interfaces.server import ServerConfig
+
+        return ServerConfig(db_path=self.db_path, web_dist=None, **self._egress)
+
+    def new_client(self):
+        from fastapi.testclient import TestClient
+
+        from psychtool_next.interfaces.server import create_app
+
+        app = create_app(self._config())
+        self._apps.append(app)
+        return TestClient(
+            app,
+            base_url="http://127.0.0.1",
+            headers={"X-Psychtool-Token": app.state.session_token},
+        )
+
+    def configure_egress(self, tier: str = "synthetic") -> None:
+        """Local endpoint plus a recording ``http`` transport. ``real`` tier = real profile."""
+        self._egress = {
+            "profile": "real" if tier == "real" else "fake",
+            "transport": "http",
+            "base_url": LOCAL_BASE_URL,
+            "model": "local-model",
+            "api_key": "synthetic-test-key",
+            "transports": {"http": _RecordingTransport(self)},
+        }
+        config = self._config()
+        for app in self._apps:
+            app.state.config = config
+
+    def _store(self):
+        from psychtool_next.adapters.store import CaseStore
+
+        return CaseStore(self.db_path)
+
+    def mark_claim_verified(self, case_id: str, claim_id: str) -> None:
+        store = self._store()
+        try:
+            store.set_claim_status(case_id, claim_id, "verified")
+        finally:
+            store.close()
+
+    def audit_actions(self, case_id: str) -> list[str]:
+        store = self._store()
+        try:
+            return [row.action for row in store.list_audit(case_id)]
+        finally:
+            store.close()
+
+    def crash_while_sending(self, case_id: str, request_id: str) -> None:
+        """Leave the request in ``sending`` as a crashed server would."""
+        from psychtool_next.domain.egress import EgressState
+
+        store = self._store()
+        try:
+            store.set_staged_state(case_id, request_id, EgressState.SENDING)
+        finally:
+            store.close()
+
+    def restart_and_recover(self) -> list[dict]:
+        from psychtool_next.adapters.store import StagedHistoryRecord
+        from psychtool_next.application.egress_flow import EgressFlow
+
+        store = self._store()
+        try:
+            flow = EgressFlow(store, history=lambda **f: StagedHistoryRecord(**f))
+            return [
+                {"case_id": r.case_id, "request_id": r.request_id, "prior_status": "approved"}
+                for r in flow.recover_interrupted()
+            ]
+        finally:
+            store.close()
+
+
 def make_harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Harness:
     """Build the adapter for the selected implementation, or skip."""
     if select_impl() == "new":
-        pytest.skip(NEW_SKIP_REASON)
+        return NewHarness(tmp_path, monkeypatch)  # type: ignore[return-value]
     return Harness(tmp_path, monkeypatch)
 
 

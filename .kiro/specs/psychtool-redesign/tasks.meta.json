@@ -295,6 +295,21 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661719
+      },
+      {
+        "executionId": "0bf238c5-40c3-4550-9393-e92129a762c1",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797126856030
+      },
+      {
+        "executionId": "f989f330-4bba-490f-9082-427bcb558bee",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797127855555
+      },
+      {
+        "executionId": "f989f330-4bba-490f-9082-427bcb558bee",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797128612966
       }
     ],
     "7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint": [
@@ -302,6 +317,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661821
+      },
+      {
+        "executionId": "0bf238c5-40c3-4550-9393-e92129a762c1",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797126864221
+      },
+      {
+        "executionId": "3790124d-da6f-4752-bfce-0678ede45686",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797127581567
       }
     ],
     "8. Checkpoint: backend parity": [
@@ -316,6 +341,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089661947
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797124779298
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797125187248
       }
     ],
     "9.2 Build `StatusTag`, `SectionRail`, `SectionEditor`, `SourceInspector` and `PrimaryActionBar`": [
@@ -323,6 +358,16 @@
         "executionId": "d1a2d3e9-4409-4bd8-b2c9-354a1127ae31",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797089662011
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797125471060
+      },
+      {
+        "executionId": "90a2f46c-8f0c-41da-b476-2f75204ef2c7",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797126339524
       }
     ],
     "9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server": [
@@ -400,6 +445,52 @@
         "executionId": "85ba324a-6bd7-4813-afed-6e25e7bfc0a4",
         "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
         "timestamp": 1797093246174
+      }
+    ],
+    "6.9 Extend the `CaseStore` schema to v2 so every legacy field in the importer's `unmapped` list has a place (material metadata and paragraph text, claim attribution and category, evidence, evidence links, sentences, dimensions, section cited claims and review fields, prior versions), with a migration from v1, and write each section and its audit entry in one transaction": [
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797124755804
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797124769054
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797125450819
+      }
+    ],
+    "6.10 Update `LegacyImporter` to map every field through schema v2, import `approved` requests as `prepared`, abort naming any field that still has no place, and add a v2 migration test from a v1 store": [
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797124756081
+      },
+      {
+        "executionId": "96c6ce98-a2a5-4fab-b542-2c4eb23a5990",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797125461960
+      },
+      {
+        "executionId": "0bf238c5-40c3-4550-9393-e92129a762c1",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797126846371
+      },
+      {
+        "executionId": "3790124d-da6f-4752-bfce-0678ede45686",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797127580576
+      }
+    ],
+    "7. Implement interfaces": [
+      {
+        "executionId": "f989f330-4bba-490f-9082-427bcb558bee",
+        "chatSessionId": "sess_a6922d4c-60c2-43eb-9723-23e8fa0ec3f1",
+        "timestamp": 1797128613144
       }
     ]
   }

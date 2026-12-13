@@ -5,13 +5,13 @@ Section rules come from ``domain.section``. Persistence goes through the
 never imports an adapter.
 
 Audit actions are names (``section.store_model_output``, ``section.save``), never
-text. The section write and the audit append are two store calls, not one
-transaction: a failure between them leaves the write without its entry.
+text. The section row, its cited claims and its audit entry go through one store
+call, ``save_section_with_audit``, which commits all of them or none.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final, Protocol
@@ -41,6 +41,8 @@ class StoredSection(Protocol):
     def saved(self) -> bool: ...
     @property
     def approval(self) -> bool: ...
+    @property
+    def reviewer(self) -> str | None: ...
 
 
 class SectionStore(Protocol):
@@ -48,7 +50,7 @@ class SectionStore(Protocol):
 
     def get_section(self, case_id: str, key: str) -> StoredSection | None: ...
 
-    def put_section(
+    def save_section_with_audit(
         self,
         case_id: str,
         *,
@@ -58,11 +60,16 @@ class SectionStore(Protocol):
         saved: bool,
         approval: bool,
         updated_at: str,
-    ) -> object: ...
+        action: str,
+        actor: str,
+        review_gate: str = "standard",
+        reviewer: str | None = None,
+        claim_ids: Sequence[str] | None = None,
+    ) -> object:
+        """Write section, cited claims (``None`` keeps them) and audit entry, or nothing."""
+        ...
 
     def get_claim(self, case_id: str, claim_id: str) -> object | None: ...
-
-    def append_audit(self, case_id: str, *, action: str, actor: str) -> object: ...
 
 
 @dataclass(frozen=True)
@@ -108,8 +115,9 @@ class SectionService:
         for claim_id in claim_ids:
             if self._store.get_claim(case_id, claim_id) is None:
                 raise SectionError(REASON_SOURCE_CLAIM_MISSING)
-        self._write(case_id, state)
-        self._store.append_audit(case_id, action=ACTION_STORE_MODEL_OUTPUT, actor=actor)
+        self._write(
+            case_id, state, action=ACTION_STORE_MODEL_OUTPUT, actor=actor, claim_ids=claim_ids
+        )
         return StoredDraft(state=state, source_claim_ids=claim_ids)
 
     def save_section(
@@ -134,16 +142,24 @@ class SectionService:
                 text=existing.text,
                 saved=existing.saved,
                 approved=existing.approval,
+                reviewer=existing.reviewer,
                 review_gate=review_gate,
             )
         state = current.edit(text).save()
-        self._write(case_id, state)
-        self._store.append_audit(case_id, action=ACTION_SAVE, actor=actor)
+        self._write(case_id, state, action=ACTION_SAVE, actor=actor, claim_ids=None)
         return state
 
-    def _write(self, case_id: str, state: SectionState) -> None:
+    def _write(
+        self,
+        case_id: str,
+        state: SectionState,
+        *,
+        action: str,
+        actor: str,
+        claim_ids: Sequence[str] | None,
+    ) -> None:
         existing = self._store.get_section(case_id, state.key)
-        self._store.put_section(
+        self._store.save_section_with_audit(
             case_id,
             id=state.key if existing is None else existing.id,
             key=state.key,
@@ -151,4 +167,9 @@ class SectionService:
             saved=state.saved,
             approval=state.approved,
             updated_at=self._clock().isoformat(),
+            action=action,
+            actor=actor,
+            review_gate=state.review_gate,
+            reviewer=state.reviewer,
+            claim_ids=claim_ids,
         )

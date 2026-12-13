@@ -17,6 +17,7 @@ from tests.parity.harness import (
     confirmed_case_with_material,
     create_case,
     prepare_body,
+    select_impl,
 )
 
 PHONE = "312-555-0142"
@@ -216,6 +217,16 @@ def test_error_bodies_do_not_echo_text_or_secrets(harness, client):
             assert secret not in encoded
 
 
+@pytest.mark.xfail(
+    select_impl() == "new",
+    strict=True,
+    reason=(
+        "Deliberate divergence (Requirement 4.7, tasks 7.1): the legacy request stays "
+        "'sent' after a blocked model output; the New_System records the terminal state "
+        "'blocked' and refuses resend. Covered for the new server in "
+        "tests/next/test_server_api.py."
+    ),
+)
 def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):
     harness.configure_egress("real")
     harness.transport_reply = "Provider returned person@example.com and 312-555-9999."

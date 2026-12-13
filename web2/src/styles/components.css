@@ -1,0 +1,271 @@
+/* Component styles for task 9.2. Colors come from tokens.css only. */
+/* Status tag variants (base look lives in shell.css). */
+.status-tag--empty {
+  border-color: var(--un-bd);
+  background: var(--un-bg);
+  color: var(--un);
+}
+.status-tag--draft {
+  border-color: var(--ctl);
+  background: var(--paper3);
+  color: var(--ink2);
+}
+.status-tag--needs_review {
+  border-color: var(--chk-bd);
+  background: var(--chk-bg);
+  color: var(--chk);
+}
+.status-tag--approved {
+  border-color: var(--ok-bd);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+/* Section rail */
+.rail-count {
+  margin: 0 var(--space-3) var(--space-3);
+  color: var(--ink2);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+.rail-entry {
+  display: block;
+}
+.rail-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-label);
+  text-align: left;
+  cursor: pointer;
+}
+.rail-button:hover {
+  background: var(--paper3);
+}
+.rail-button[aria-current="true"] {
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+/* Section editor */
+.editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  margin-bottom: var(--space-4);
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.save-state {
+  margin-left: auto;
+  color: var(--ink2);
+  font-size: var(--text-label);
+}
+.save-state[data-saved="false"] {
+  color: var(--chk);
+  font-weight: 600;
+}
+.editor-text {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  padding: var(--space-4);
+  border: 1px solid var(--ctl);
+  border-radius: var(--r-card);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-prose);
+  resize: vertical;
+}
+.citation-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.citation-button {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line2);
+  border-radius: var(--pill);
+  background: var(--paper);
+  color: var(--accent-ink);
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+.citation-button[aria-pressed="true"] {
+  background: var(--accent-bg);
+  border-color: var(--accent-ink);
+}
+.claims-heading {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--ink2);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.claim-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.claim-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.claim-check {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--accent-ink);
+}
+.claim-source {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.claim-source:hover {
+  text-decoration: underline;
+}
+.claim-source[aria-pressed="true"] {
+  background: var(--hl);
+}
+.claim-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.claim-id {
+  color: var(--ink2);
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+}
+/* Buttons */
+.primary-button,
+.secondary-button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--ctl);
+  border-radius: var(--r-ctl);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary-button {
+  border-color: var(--accent-ink);
+  background: var(--accent-ink);
+  color: var(--paper);
+}
+.primary-button:hover:enabled {
+  border-color: var(--accent-ink-h);
+  background: var(--accent-ink-h);
+}
+.secondary-button {
+  background: var(--paper);
+  color: var(--ink);
+}
+.secondary-button:hover:enabled {
+  background: var(--paper3);
+}
+.primary-button:disabled,
+.secondary-button:disabled {
+  border-color: var(--line2);
+  background: var(--paper3);
+  color: var(--ink2);
+  cursor: not-allowed;
+}
+.primary-action-bar {
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-card);
+  background: var(--paper);
+}
+.primary-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.primary-action-hint {
+  margin: var(--space-3) 0 0;
+  color: var(--ink2);
+  font-size: var(--text-label);
+}
+/* Source card */
+.source-card {
+  padding: var(--space-4);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.source-location {
+  display: inline-block;
+  margin: 0 0 var(--space-3);
+  padding: 2px var(--space-3);
+  border-radius: var(--pill);
+  background: var(--paper2);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: var(--text-meta);
+}
+.source-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-label);
+}
+.source-meta dt {
+  color: var(--ink2);
+}
+.source-meta dd {
+  margin: 0;
+}
+.source-passage {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line2);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: var(--leading-prose);
+}
+.source-passage mark {
+  background: var(--hl);
+  color: var(--ink);
+}
+/* Demo-only labelling */
+.demo-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-5);
+  background: var(--accent-bg);
+  border-bottom: 1px solid var(--accent-ink);
+  color: var(--accent-ink);
+  font-size: var(--text-label);
+}

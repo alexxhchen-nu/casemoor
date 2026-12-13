@@ -86,39 +86,43 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - **Validates: Requirements 5.2, 5.4**
   - [x] 6.7 Implement `LegacyImporter` and verify it on the synthetic fixtures
     - _Requirements: 5.6_
+  - [x] 6.9 Extend the `CaseStore` schema to v2 so every legacy field in the importer's `unmapped` list has a place (material metadata and paragraph text, claim attribution and category, evidence, evidence links, sentences, dimensions, section cited claims and review fields, prior versions), with a migration from v1, and write each section and its audit entry in one transaction
+    - _Requirements: 5.1, 5.6, 5.7, 5.8_
+  - [x] 6.10 Update `LegacyImporter` to map every field through schema v2, import `approved` requests as `prepared`, abort naming any field that still has no place, and add a v2 migration test from a v1 store
+    - _Requirements: 5.6, 5.9, 5.10_
   - [ ]* 6.8 Write a property test for the migration round trip
     - **Property 16: Legacy migration round trip**
     - **Validates: Requirements 5.6**
 
-- [ ] 7. Implement interfaces
-  - [~] 7.1 Build the FastAPI server with exact preview and hash responses, same-origin CSP and type-only upload errors
+- [x] 7. Implement interfaces
+  - [x] 7.1 Build the FastAPI server with exact preview and hash responses, same-origin CSP and type-only upload errors
     - _Requirements: 4.2, 5.5, 6.8_
-  - [~] 7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint
+  - [x] 7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint
     - _Requirements: 7.2, 7.3, 7.4_
 
-- [~] 8. Checkpoint: backend parity
+- [ ] 8. Checkpoint: backend parity
   - Run the Parity_Suite against the New_System backend; ensure all tests pass and ask the user if questions arise.
 
 - [ ] 9. Build the redesigned Workbench
-  - [~] 9.1 Create `tokens.css`, the app shell with three regions, the persistent privacy banner, and no export entry
+  - [x] 9.1 Create `tokens.css`, the app shell with three regions, the persistent privacy banner, and no export entry
     - _Requirements: 6.1, 6.4, 6.5, 6.7, 6.8, 6.9, 6.10, 6.14_
-  - [~] 9.2 Build `StatusTag`, `SectionRail`, `SectionEditor`, `SourceInspector` and `PrimaryActionBar`
+  - [x] 9.2 Build `StatusTag`, `SectionRail`, `SectionEditor`, `SourceInspector` and `PrimaryActionBar`
     - _Requirements: 6.2, 6.3, 6.6_
-  - [~] 9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server
+  - [ ] 9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server
     - _Requirements: 6.2, 6.6, 4.3_
-  - [~] 9.4 Write Playwright tests for layout, source inspector, single primary action, no export, privacy banner, keyboard path, contrast, reduced motion and transparency, and visual diff
+  - [ ] 9.4 Write Playwright tests for layout, source inspector, single primary action, no export, privacy banner, keyboard path, contrast, reduced motion and transparency, and visual diff
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12_
 
 - [ ] 10. Cutover and documentation
-  - [~] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
+  - [ ] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
     - _Requirements: 1.2, 1.4_
-  - [~] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
+  - [ ] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
     - _Requirements: 2.2, 2.4, 8.1, 8.2, 8.3_
 
-  - [~] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption
+  - [ ] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption
     - _Requirements: 9.2, 9.3_
 
-- [~] 11. Final checkpoint
+- [ ] 11. Final checkpoint
   - Run all Quality_Gate checks and the Parity_Suite; ensure everything passes and ask the user if questions arise.
 
 ## Task Dependency Graph
@@ -130,9 +134,9 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     { "id": 1, "tasks": ["1.2", "2.3", "3.1", "3.3", "3.5", "3.7", "4.1", "4.3", "4.5", "6.1"] },
     { "id": 2, "tasks": ["3.2", "3.4", "3.6", "4.2", "4.4", "4.6", "6.2"] },
     { "id": 3, "tasks": ["5", "6.3", "6.5", "6.7"] },
-    { "id": 4, "tasks": ["6.4", "6.6", "6.8", "7.1", "7.2", "9.1"] },
-    { "id": 5, "tasks": ["8", "9.2"] },
-    { "id": 6, "tasks": ["9.3"] },
+    { "id": 4, "tasks": ["6.4", "6.6", "6.9", "9.1"] },
+    { "id": 5, "tasks": ["6.10", "7.1", "7.2", "9.2"] },
+    { "id": 6, "tasks": ["6.8", "8", "9.3"] },
     { "id": 7, "tasks": ["9.4"] },
     { "id": 8, "tasks": ["10.3"] },
     { "id": 9, "tasks": ["10.1", "10.2"] },
