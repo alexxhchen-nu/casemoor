@@ -1735,3 +1735,47 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 更早的 WORKLOG 條目與 `tasks.md` 仍提到 `legacy_core`，屬歷史記錄，未改寫。
 - 差分測試仍需要舊 `psychtool` 套件存在；舊套件於 10.1 移除時，這些測試要一併處理。
 - 沒有真實模型或個案資料參與，不代表符合 HIPAA 或臨床有效性。
+## 2026-12-13 03:15 -06:00 (America/Chicago) — 任務 10.3：切換前的 capability 評審；Review: case_store、ingest_upload、claims、section_service、egress_flow、transports、citecheck、legacy_importer、server、cli、tui、workbench (web2)
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- `psychtool_next/domain/protected.py`：受保護內容篩查在 NFKC 之外，另取一份去掉 Unicode 格式字符（類別 Cf）的副本，任一副本命中即擋。原因見下方 Review: server／ingest_upload 的零寬空格條目。只改 `psychtool_next`，未動 `psychtool/`、`web/`、`web2/`。
+- `psychtool_next/interfaces/server/routes_egress.py`：`send_egress` 不再在重算哈希前直接 `json.loads` 已存內容；無法解析的內容交給 `egress_flow.send` 的哈希複核（409、狀態回到 `drafted`）。新增 `_model_of`。
+- 測試：`tests/next/test_domain_protected_differential.py` 以 `test_format_characters_cannot_hide_a_protected_term`（6 例）、`test_legacy_lets_a_zero_width_split_through_and_the_rebuild_does_not`、`test_format_characters_do_not_make_ordinary_words_protected`（4 例）、`test_filter_blocks_a_zero_width_split_and_reports_a_hash` 取代原先把缺口記為對等事實的測試；`tests/next/domain_corpus.py` 移除 2 項（`n\u200borm table`、`no\u00adrm`），因為它們現在刻意與 legacy 不同。`tests/next/test_server_api.py` 新增 `test_send_of_content_that_is_no_longer_json_invalidates_without_a_500`，`ruff format` 順便重排該檔一行過長的舊程式碼。
+- Learning_Note（`docs/solutions/`，planlint 檢查守衛）：`bug/format-characters-bypass-protected-screen.md`、`bug/send-parses-content-before-hash-recheck.md`、`process/leftover-mutations-in-source.md`、`best-practice/visual-threshold-misses-local-layout.md`。
+- `CODING_STANDARDS.md`：新增 3 條（格式字符與受保護篩查、發送路徑哈希複核先於解析、版面規則用幾何斷言），各附依據。
+### 評審（Review:）
+範圍：`git diff 4b3e21d HEAD`（web2 接線與 e2e、領域重建 6.11/6.12、transports 7.3、CLI 7.4、legacy_core 移除 6.13）加檢查點 5、8 留下的未解項。依 CODING_STANDARDS.md 與 REVIEW.md 直接評審；`ce-code-review` 技能的多代理派發流程本次未執行（沒有可併發收集結果的子代理），所以沒有獨立的交叉模型評審，覆蓋限於我讀過的程式碼與測試。我只讀了 `domain/protected.py`、`adapters/transports/*`、`adapters/store_uploads.py`、`application/claims.py` 的主要路徑、`routes_egress.py` 與 CLI `egress_flow.py` 的相關行；`domain/{extract,redact,categorize,spans,citecheck,report_templates}.py` 的本體沒有逐行讀，靠 parity 差分測試與 TS 一致性測試。
+- **Gate edits**：無放寬。`git diff 4b3e21d HEAD -- tests` 中刪除的行只有 `tests/next/test_next_cli.py` 一個測試：`test_local_http_is_allowed_by_policy_but_has_no_transport_here` 改為 `..._and_uses_the_http_transport`，原斷言「CLI 無 http 傳輸、退出碼 1」隨 7.3 的 http 傳輸上線而不成立，新斷言檢查退出碼 0、請求只送往 `http://127.0.0.1:11434/v1/chat/completions`、狀態 `SENT`（以假 client 取代，無 socket）。`git diff 4b3e21d HEAD -U0 -- tests web2` 中新增行沒有 `skip`／`xfail`／`.only`／`todo`；唯一 xfail 仍是 `tests/parity/test_parity_egress.py` 的 strict 項（R4.7）。`pyproject.toml` 只拿掉舊 `psychtool.*` 的 mypy 覆寫（legacy_core 已移除），`.importlinter` 新增 `no-legacy` 契約（收緊），`tests/test_no_telemetry.py` 加掃 `psychtool_next`（收緊）。`ci.yml`：e2e 步驟改為「除截圖比對外必過」，截圖步驟 `continue-on-error: true`，檔內註解與失敗時的 job summary 都明說「未驗證」、缺 linux 基線、補上基線後須刪除該行；`web2/src/visual-threshold.test.ts` 鎖住 2% 閾值、三個視窗與「缺基線即失敗」。這是已記錄的未解項，不算放寬。
+- **case_store**（Informational，無新發現）：`adapters/store_uploads.py` 每次呼叫都帶 `case_id`；`refresh_evidence` 只取該案的材料與證據；稽核只記名稱、id、摘要與數量；匯入後抽取失敗只記例外類別名。
+- **ingest_upload**（Informational，已修）：受保護內容篩查原本可被詞中插入零寬空格繞過。評審時把「NFKC 足以規範化」判為被糾正的假設。修法見上；失敗時仍 fail-closed（`filter_protected_passages` 把任何例外轉成 `protected_check_failed`，既有測試 `test_screen_failure_is_fail_closed` 與 `test_matcher_error_inside_is_protected_reaches_the_fail_closed_wrapper` 仍過）。**legacy 有同樣缺口**（`test_legacy_lets_a_zero_width_split_through_and_the_rebuild_does_not` 直接斷言 legacy 放行），依任務範圍未改 `psychtool/`；這是一項刻意差異，已在差分測試中標明。誤擋風險：去掉 Cf 後 `no­rmal` 之類仍不命中（有測試）；原副本仍會比對，所以 `the<ZWSP>norm table` 照樣被擋。
+- **claims**（Informational，無新發現）：`application/claims.py` 在寫入前逐項檢查來源版本、段落文字、id、記錄時間與證據引用，任何不符都 `ClaimRejected` 且不寫入；拒絕理由是固定詞彙。
+- **section_service**（無新發現）：本次只確認 `routes_sections.py` 在 `4b3e21d` 之後的 25 行變動沒有影響批准路徑；沒有重讀本體。
+- **egress_flow／hash binding／一次性發送**（Informational，已修一項）：`send_egress` 在哈希複核之前對已存內容做 `json.loads`，內容被改成非 JSON 時回固定 500、狀態仍 `approved`（檢查點 8 的未解項）。已修，行為見上。`approve` 綁定出示的哈希、`send` 重算哈希並在呼叫 transport 前寫入 `sending` 的設計未變。`_egress_view`（GET）仍會在非 JSON 內容上 500，沒有送出也不回顯內容，記為未解項。
+- **transports**（無新發現）：`HttpTransport` 與 `VertexTransport` 都在 `check_ready` 與 `send` 內各做一次 `ProfilePolicy` 檢查，順序為 policy、AI Studio、Vertex 主機、權杖，之後才建請求；`build_transport` 只在兩個呼叫端（`routes_egress._resolve_transport`、CLI `egress_flow`）使用，兩處之前都有 `config.validate()`／CLI 的 `check`，送出前再做 `preflight`，所以拒絕發生在 claim 之前，請求保持 `approved`。錯誤只含固定理由碼（`TransportRefused`）或 `DeliveryUncertainError("delivery outcome unknown")`，`from None` 切斷原因；`UrllibClient` 不用系統代理、不跟隨重導。
+- **citecheck**（無新發現）：Python 與 TS 的詞表、正則與固定理由由 `tests/next/test_domain_citecheck_ts_consistency.py` 以文字比對，`tests/next/test_domain_citecheck_differential.py` 對 legacy 做差分；兩者在 `tests/next` 全綠。
+- **legacy_importer**（無新發現）：本次沒有重做變異，檢查點 8 的 7 項仍有效；`legacy_core` 移除後 `.importlinter` 的 `no-legacy` 契約保證 `psychtool_next` 不再匯入 `psychtool`。
+- **server**（Informational）：除上述 send 路徑外，`prepare_egress` 的受保護檢查在任何例外時視為受保護（fail closed），並在 `mask_for_egress` 之前執行；錯誤本文固定。
+- **cli**（Informational，未解）：檢查點 8 的兩項仍在：`prepare_request` 的 `source_versions` 以 `material_id` 為鍵（伺服器以 claim id 為鍵），CLI 不做送出前遮蔽且 `identifier_categories=()`。7.4 新增的 `material`／`claim` 命令與 `ingest.py` 讓 CLI 現在能自己建立主張，這兩項因此比檢查點 8 時更接近實際路徑，建議在切換前處理或明確記為差異。本任務未改。
+- **tui**（無新發現）：`4b3e21d` 之後沒有變動，沒有重讀。
+- **workbench (web2)**（Informational）：a11y 由 e2e 守住：`keyboard.e2e.ts`（鍵盤完成主流程、每個 Tab 停靠點有焦點環）、`contrast.e2e.ts`（三個視窗對比失敗 0）、`preferences.e2e.ts`（減少動態、減少透明）。我只讀了測試名稱與 `aria-`／`role=` 的分布，沒有用螢幕閱讀器驗證。版面回歸由 `layout-responsive.e2e.ts` 的幾何斷言守住，已寫成 Learning_Note。
+- **變異驗證**（`python -B`，`PYTHONDONTWRITEBYTECODE=1`，以原位元組寫回並比對相等，結果 `restored: True`）：
+  - 移除 Cf 去除副本（`return normalized, normalized`）：`.venv\Scripts\python -B -m pytest tests/next/test_domain_protected_differential.py -q -p no:cacheprovider` → 7 failed, 222 passed。
+  - 只保留去除副本、丟掉原副本：`.venv\Scripts\python -B -m pytest tests/next/test_domain_protected_differential.py -q -p no:cacheprovider` → 1 failed, 228 passed。
+  - 先做了三副本版本（另有「Cf 換成空格」的副本），變異顯示該副本沒有測試能區分（229 passed），原因是 Cf 不是 `\w`，原副本已把它當詞界；因此刪掉該副本，只留兩份。
+  - `_model_of` 的 `except ValueError` 改成 `except ZeroDivisionError`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 1 failed, 27 passed。
+  - `VertexTransport.send` 在 `_ready` 之前先呼叫 `self._client_factory()`：`.venv\Scripts\python -B -m pytest tests/next/test_transports.py -q -p no:cacheprovider -k vertex_checks_policy_before` → 1 failed, 58 deselected（確認 Learning_Note 的守衛會抓到該變異）。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed（第一次有 1 項 E501，在我新寫的 docstring，已重排）。`.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 78 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 78 source files。`.venv\Scripts\lint-imports` → Contracts: 3 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next tests/planlint -q -p no:cacheprovider` → 1260 passed, 1 warning。
+- `.venv\Scripts\pytest tests/parity -q -p no:cacheprovider`（`PSYCHTOOL_IMPL` 未設）→ 65 passed, 1 warning。`$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q -rx -p no:cacheprovider` → 64 passed, 1 xfailed, 1 warning。
+- `cd web2; bun test src` → 54 pass, 0 fail。先清除埠 4181 的監聽行程，再 `cd web2; $env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed（含截圖比對 3 項，差異 0.00%，win32 基線）。web2 程式碼未改；因伺服器 send 路徑有改，仍跑了 e2e。
+- 沒有重跑 `.venv\Scripts\pytest tests -q` 全量，所以沒有新的 Windows 既有失敗計數。
+### 未解決事項
+- **過期 .pyc 隱藏變異**：沒有可指名的守衛（變異驗證必須用 `python -B`，目前只是慣例，沒有測試或 lint 強制），所以不寫成 Learning_Note，記為未解項。
+- **legacy 的零寬空格缺口**未修（範圍限 `psychtool_next`）；若切換後 legacy 仍被使用，需另案決定。
+- **CLI**：`source_versions` 鍵與伺服器不一致；CLI 不做送出前遮蔽。
+- **GET egress 檢視**對非 JSON 已存內容仍回 500（不洩漏內容）。
+- 截圖比對在 CI 仍是 `continue-on-error`，等 linux 基線入庫後須移除。
+- 13 項 Windows 既有失敗（檢查點 8 記錄）本次未重跑。
+- 未提交、未推送。

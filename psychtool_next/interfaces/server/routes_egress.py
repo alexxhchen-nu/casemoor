@@ -119,6 +119,18 @@ def _egress_view(store: CaseStore, case_id: str, request_id: str) -> dict[str, A
     }
 
 
+def _model_of(content: str, *, default: str) -> str | None:
+    """The envelope's model, or ``default`` when the stored content is not an envelope."""
+    try:
+        envelope = json.loads(content)
+    except ValueError:
+        return default
+    if not isinstance(envelope, dict):
+        return default
+    model = envelope.get("model")
+    return model if isinstance(model, str) else None
+
+
 def _checked(config: ServerConfig) -> None:
     """Refuse a profile, transport or endpoint combination that policy does not allow."""
     try:
@@ -285,13 +297,14 @@ def send_egress(request: Request, case_id: str, request_id: str) -> Any:
         if record.state is not EgressState.APPROVED:
             raise conflict
         history = store.get_staged_history(case_id, request_id)
-        envelope = json.loads(record.content)
-        # The approved request must still match the running configuration.
+        # The approved request must still match the running configuration. Content that
+        # no longer parses cannot match its approved hash either; it is left to
+        # ``egress_flow.send`` below, which recomputes the hash and invalidates the request.
         if (
             history is None
             or history.data_tier != config.data_tier
             or record.destination != config.base_url
-            or envelope.get("model") != config.model
+            or _model_of(record.content, default=config.model) != config.model
         ):
             raise conflict
         _checked(config)

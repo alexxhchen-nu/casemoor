@@ -155,9 +155,7 @@ def test_real_profile_refuses_a_non_local_endpoint_for_every_transport(
     db: Path, recorder: Recorder, transport: str
 ) -> None:
     with pytest.raises(ConfigError):
-        create_app(
-            _config(db, recorder, transport=transport, base_url="https://example.com/v1")
-        )
+        create_app(_config(db, recorder, transport=transport, base_url="https://example.com/v1"))
 
 
 def test_a_config_swapped_to_a_non_local_endpoint_is_refused_at_prepare(
@@ -234,7 +232,9 @@ def test_api_needs_the_session_token_and_a_loopback_host(db: Path, recorder: Rec
     assert denied.status_code == 401
     assert denied.headers["content-security-policy"] == CSP
     assert bare.get("/api/health").status_code == 200
-    rebinding = TestClient(app, base_url="http://evil.example", headers={"X-Psychtool-Token": TOKEN})
+    rebinding = TestClient(
+        app, base_url="http://evil.example", headers={"X-Psychtool-Token": TOKEN}
+    )
     assert rebinding.get("/api/workspaces").status_code == 400
 
 
@@ -381,12 +381,39 @@ def test_send_recomputes_the_hash_and_refuses_edited_content(
     prepared = _prepare(client)
     _approve(client, prepared)
     conn = sqlite3.connect(db)
-    conn.execute("UPDATE staged_requests SET content = content || ' ' WHERE id = ?", (prepared["request_id"],))
+    conn.execute(
+        "UPDATE staged_requests SET content = content || ' ' WHERE id = ?",
+        (prepared["request_id"],),
+    )
     conn.commit()
     conn.close()
     assert client.post(_path(prepared, "/send")).status_code == 409
     assert recorder.calls == []
     assert _status(client, prepared) == "invalidated"
+
+
+def test_send_of_content_that_is_no_longer_json_invalidates_without_a_500(
+    client: TestClient, db: Path, recorder: Recorder
+) -> None:
+    prepared = _prepare(client)
+    _approve(client, prepared)
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "UPDATE staged_requests SET content = 'not json' WHERE id = ?", (prepared["request_id"],)
+    )
+    conn.commit()
+    conn.close()
+    response = client.post(_path(prepared, "/send"))
+    assert response.status_code == 409
+    assert response.json() == {"detail": "egress request state conflict"}
+    assert "not json" not in response.text
+    assert recorder.calls == []
+    conn = sqlite3.connect(db)
+    state = conn.execute(
+        "SELECT state FROM staged_requests WHERE id = ?", (prepared["request_id"],)
+    ).fetchone()[0]
+    conn.close()
+    assert state == "drafted"
 
 
 def test_transport_failure_is_uncertain_and_refuses_resend(

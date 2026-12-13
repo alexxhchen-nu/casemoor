@@ -2,8 +2,14 @@
 
 English terms use word boundaries (so "normal", "abnormal" and "enormous" never
 match); Chinese terms match as plain substrings. Matching is case-insensitive and
-runs on one NFKC-normalized copy of the text, so full-width letters and
-ideographic spaces match their ASCII forms. Stored text stays untouched.
+runs on NFKC-normalized copies of the text, so full-width letters and
+ideographic spaces match their ASCII forms. Format characters (Unicode category
+Cf: zero-width space, soft hyphen, word joiner, BOM and so on) are also removed in
+a second copy, so "n<ZWSP>orm table" matches. The unremoved copy is still matched
+too, because Cf characters are not word characters and so keep acting as word
+boundaries ("the<ZWSP>norm table"). A passage is protected when either copy matches.
+This is stricter than the legacy screen, which lets both pass (deliberate
+difference, R13). Stored text stays untouched.
 
 Fail closed (R13-AC2): :func:`filter_protected_passages` turns any exception from
 the screen into ``ProtectedContentError("protected_check_failed")``, so a caller
@@ -71,9 +77,16 @@ def _normalize_for_matching(text: str) -> str:
     return unicodedata.normalize("NFKC", text)
 
 
+def _matching_views(text: str) -> tuple[str, str]:
+    """NFKC copy, plus the same copy with format characters (Cf) removed."""
+    normalized = _normalize_for_matching(text)
+    stripped = "".join(c for c in normalized if unicodedata.category(c) != "Cf")
+    return normalized, stripped
+
+
 def is_protected(text: str) -> bool:
     """True when one passage's text matches the protected-content screen."""
-    return _PROTECTED_RE.search(_normalize_for_matching(text)) is not None
+    return any(_PROTECTED_RE.search(view) is not None for view in _matching_views(text))
 
 
 def find_protected(passages: Sequence[str]) -> list[int]:

@@ -2,7 +2,7 @@
 
 Requirements 10.2, 10.5, 4.1. Fail-closed behavior (R13-AC2) and the NFKC
 normalization step are pinned by their own tests so a weakened implementation
-turns them red. No intended differences, so no allowlist.
+turns them red. One intended difference from legacy: format characters (Cf) cannot hide a term\n(tests below); that corpus is kept out of the legacy-differential lists.
 """
 
 from __future__ import annotations
@@ -52,16 +52,43 @@ def test_word_boundaries_do_not_over_block(text: str) -> None:
     assert new.is_protected(text) is False
 
 
-def test_known_gap_shared_with_legacy_zero_width_split_is_not_blocked() -> None:
-    """A zero-width space inside a term defeats NFKC, in both implementations.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "n\u200borm table",  # zero-width space inside a term
+        "the\u200bnorm table",  # zero-width space used as a word separator
+        "no\u00adrm tables",  # soft hyphen inside a term
+        "te\u2060st\u200d item",  # word joiner and zero-width joiner
+        "\ufeffscoring\u200b rules",  # BOM and zero-width space around a space
+        "原\u200b题",  # Chinese term split by a zero-width space
+    ],
+)
+def test_format_characters_cannot_hide_a_protected_term(text: str) -> None:
+    """Deliberate difference from legacy (R13): Cf characters are not a bypass."""
+    assert new.is_protected(text) is True
 
-    Recorded as a parity fact, not a feature: the rebuild keeps the legacy
-    behavior (Requirement 10.5) and the gap is an open item in WORKLOG.md.
-    """
+
+def test_legacy_lets_a_zero_width_split_through_and_the_rebuild_does_not() -> None:
     from psychtool.core.protected import is_protected
 
-    assert new.is_protected("n\u200borm table") is False
     assert is_protected("n\u200borm table") is False
+    assert new.is_protected("n\u200borm table") is True
+
+
+@pytest.mark.parametrize(
+    "text", ["no\u00adrmal text", "ab\u200bnormal", "enor\u200bmous", "zero\u200bwidth"]
+)
+def test_format_characters_do_not_make_ordinary_words_protected(text: str) -> None:
+    assert new.is_protected(text) is False
+
+
+def test_filter_blocks_a_zero_width_split_and_reports_a_hash() -> None:
+    kept, count, digest = new.filter_protected_passages(
+        [NewPassage("a", "fine"), NewPassage("b", "n\u200borm table")]
+    )
+    assert [p.text for p in kept] == ["fine"]
+    assert count == 1
+    assert digest is not None
 
 
 def _passages(texts: list[str]) -> list[NewPassage]:

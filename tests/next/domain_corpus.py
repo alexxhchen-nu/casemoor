@@ -157,8 +157,6 @@ PROTECTED_TEXTS: list[str] = [
     "ＴＥＳＴ　ＩＴＥＭＳ",
     "ｓｃｏｒｉｎｇ　ｒｕｌｅｓ",
     "ﬁne scoring rules",  # ligature fi before a protected phrase
-    "n\u200borm table",  # zero-width space splits the term (see test note)
-    "no\u00adrm",  # soft hyphen
     "TEST\u00a0ITEM",  # no-break space normalises to a space
     "test\u3000question",  # ideographic space
     "x" * 100_000 + " norms",

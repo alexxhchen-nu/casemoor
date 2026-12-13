@@ -5,6 +5,7 @@
 ## 拦截与守卫
 
 - 拦截词表的词干只匹配目标措辞，不得宽到误伤普通用语。例如 "for reference" 与 "referred by her school" 不应被 "refer" 词干拦截。同一规则在 `psychtool/core/citecheck.py` 与 `web/src/citecheck.ts` 各有一份，必须在同一次改动里一起改，并在两边的测试里各加反例。依据：提交 7800347（PR 15），ADR 0021。
+- 匹配受保护测验内容的筛查，匹配前要处理 Unicode 格式字符（类别 Cf，如零宽空格、软连字符）：另取一份去掉这些字符的副本，任一副本命中即拦截，不得只靠 NFKC。新增筛查规则时在 `psychtool_next/domain/protected.py` 的测试里加一个词中插入格式字符的反例。依据：任务 10.3 评审，`docs/solutions/bug/format-characters-bypass-protected-screen.md`。
 
 ## 性能与花费
 
@@ -19,6 +20,7 @@
 
 - 模型生成结果只进入未保存草稿，不得继承旧正文的批准状态。诊断、印象与建议类章节只由临床者撰写，准备请求时用固定的 400 拒绝。依据：提交 347854d，ADR 0020。
 - 一次性发送成功后，后处理（如引用检查）失败，不得丢弃已生成的文本。文本作为未保存草稿保留，每个句子标为“未验证”，并显示错误。依据：PR 14。
+- 发送路径对已存内容做任何解析或比对之前，先让哈希复核有机会使请求失效；已存内容无法解析时按哈希不符处理（409，状态回到 drafted），不得抛出未处理异常。依据：任务 10.3 评审，`docs/solutions/bug/send-parses-content-before-hash-recheck.md`。
 
 ## 数据与状态
 
@@ -29,6 +31,7 @@
 
 - 修改进程环境变量的代码必须在 `finally` 中还原，否则会污染同进程后续测试。依据：PR 18。
 - 端到端测试在 `page.reload()` 后要重新选中所创建的个案，因为选择器会回到第一个个案。依据：PR 8。
+- 版面规则（栏位排布、元素相对位置）用元素边界框的几何断言守住，不能只靠整页截图差异，2% 的阈值会放过局部移位。依据：任务 10.3 评审，`docs/solutions/best-practice/visual-threshold-misses-local-layout.md`。
 
 ## 维护本文件
 
