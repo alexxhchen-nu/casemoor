@@ -1539,7 +1539,7 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `vertex` 傳輸仍未實作（送出回 503），沒有真實模型評測記錄。未提交、未推送。
 
 ## 2026-12-12 23:56 -06:00 任務 9.3：web2 接上新伺服器（建案、上傳、主張審閱、章節編輯、準備/核准/發送）
-執行模型：Claude（Kiro 子代理）。
+**執行模型**：Claude（Kiro 子代理）。
 ### 變更
 - 新增 `web2/src/api.ts`（型別化客戶端，session token 取自 `<meta name="psychtool-session">`，錯誤只保留狀態碼與白名單 reason 的固定訊息）、`viewModel.ts`（流程狀態推導、編輯後清除核准、來源卡、固定錯誤文字、送出結果分類）、`useWorkbench.ts`（狀態與動作）。
 - 新增元件 `Workbench`、`CasePanel`（建案、貼上/上傳 .txt/.md、每案合成確認、主張審閱）、`RequestPanel`（可聚焦的 region，顯示伺服器原樣預覽、目的地、來源版本、哈希）。`ShellLayout`、`TopBar`（案件選單）、`SectionEditor`（標題旁 StatusTag、自動增高文字區、主張狀態下拉）、`PrimaryActionBar`（children 欄位）、`SourceInspector`（可受控分頁、emptyHint）、`DemoPage`（傳入 status）已調整；原有測試未改動。
@@ -1558,4 +1558,27 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 準備但未發送的請求只存在頁面記憶體，重新載入後消失（伺服器沒有列出請求的路由）。
 - 審閱者姓名由使用者輸入，核准請求一律必填；`licensed_clinician` 章節核准也必填。
 - 實際 Source 位置以「Paragraph N」顯示（依段落順序），不是頁碼。
+- 未提交、未推送。
+## 2026-12-13 00:28 -06:00 任務 9.4：web2 Playwright 測試（版面、來源檢視、單一主要動作、無匯出、隱私橫幅、鍵盤、對比、減少動態與透明、截圖比對）
+**執行模型**：Claude（Kiro 子代理）。
+### 變更
+- 接續上次中斷的未提交工作：保留 `web2/e2e/{contrast-audit.ts,contrast.e2e.ts,keyboard.e2e.ts,layout-responsive.e2e.ts,preferences.e2e.ts,primary-action.e2e.ts,privacy-and-export.e2e.ts}`、`helpers.ts`（`driveFlow`、`VIEWPORTS`）與 `tsconfig.node.json`（e2e 需 DOM lib）。修正 lint／型別錯誤（不必要條件、`void`、`textContent` 可能為 null）。
+- 側欄列規則改為確定性：`.rail-button` 用 grid `minmax(0, 1fr) auto`，標題在自己的欄內換行，狀態標籤靠右且 `nowrap`（`web2/src/styles/components.css`）。測試把每一列標籤都換成最寬的「Needs review」，並點名檢查 Summary of Measures、Clinical Impressions、Reason for Referral，在三個尺寸下確認標籤不掉到第二行、右側內距一致。
+- 1024x768（DESIGN.md 第 4 節）：`shell.css` 的 `<= 1024px` 規則原本指向不存在的 `.rail-item`，改為 `.rail-entry`（148–210px、scroll-snap）；橫向條加內距，讓 2px+3px 的焦點環不被裁切；`components.css` 在 `<= 1024px` 讓 `.editor-toolbar` 取消 sticky。審閱欄在編輯區下方。
+- 測試本身的修正（不是放寬斷言）：隱私橫幅含 `aria-hidden` 的「i」圖示，改為分別斷言圖示、通知全文與整體文字；鍵盤測試的日期分段依瀏覽器語系，固定 `en-US`；側欄「焦點移動不改變開啟章節」改比對 `data-section-id`；1024 焦點環測試先建案（無案件時只有分頁一個 Tab 停點）；主要動作在 `<= 1100px` 頁面自然捲動時，先捲到動作列再檢查（> 1100px 仍不捲動直接檢查）。
+- 新增 `web2/e2e/visual.e2e.ts`：1440x900、1280x800、1024x768 與基準截圖比對，可變文字以透明文字遮蔽（Playwright `mask` 覆蓋層會蓋住 1024 下浮在編輯區上的主要動作列，故不用），門檻 ≤ 2%，缺基準即失敗，只在 `PSYCHTOOL_UPDATE_BASELINES=1` 時寫入。新增 `web2/src/visual-threshold.test.ts` 守住 2% 門檻與三個尺寸。
+- **基準截圖的性質**：`web2/e2e/baselines/web2-*.png` 由本機（Windows、系統 Chrome）目前的 web2 建置產生，只是回歸守衛，不是畫面符合 DESIGN.md 或原型的獨立證據。其他系統的字型渲染可能不同，需在該處重新產生並人工檢視。
+- `WORKLOG.md` 9.3 條目的「執行模型」行補上粗體，讓 planlint 能辨識；內容未改。
+### 實際核驗結果（命令在每個數字旁）
+- `cd web2; bun run typecheck` → exit 0。`bun run lint` → exit 0。`bun run build` → exit 0。
+- `cd web2; bun test src` → 53 pass, 0 fail（7 個檔案）。
+- 先清 4181 埠，再跑 `cd web2; $env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed。
+- 同一次 e2e 的對比稽核：1440x900 量測 945 項、0 失敗；1024x768 量測 977 項、0 失敗。最低文字對比 5.13:1（`#666666` 於 `#F2F2F2`，分頁懸停與停用的次要按鈕，需 4.5）；最低非文字對比 3.4:1（控制項邊框 `#858585` 於 `--sheet` `#F9F5EE`，需 3）。
+- 同一次 e2e 的截圖比對：三個尺寸皆 0.00% 差異（基準剛由同一建置產生，此數字本身不構成證據）。
+- 變異驗證：暫時把 `.rail-button` 改回 `flex; row wrap` 後跑 `bunx playwright test e2e/visual.e2e.ts e2e/layout-responsive.e2e.ts` → 3 failed（三個尺寸的側欄列測試），5 passed；截圖差異 0.98% / 1.24% / 1.80%，都在 2% 內，所以截圖比對單獨抓不到這種改變。已還原並重建，同命令 → 8 passed。
+- `python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s), 69 baselined。tokens.css 未改。
+### 未解決事項
+- 截圖門檻 2% 對局部版面變化（如側欄標籤換行）不夠敏感，見上方變異結果；這類規則由 `layout-responsive.e2e.ts` 的幾何斷言負責。
+- `<= 1100px` 時主要動作列只在其編輯欄可見範圍內 sticky；使用者在下方審閱欄填表後需捲回才看得到。這是 DESIGN.md 的自然捲動設計，未另改。
+- 基準只在一台 Windows 機器上產生，Linux CI 上可能需要重新產生。
 - 未提交、未推送。

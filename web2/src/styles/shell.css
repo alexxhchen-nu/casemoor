@@ -333,11 +333,15 @@ body {
     scroll-snap-type: x mandatory;
   }
 
-  .rail-item {
+  .rail-entry {
     flex: 0 0 auto;
     min-width: 148px;
     max-width: 210px;
     scroll-snap-align: start;
+  }
+  /* The ring (2px + 3px offset) must not be clipped by the strip's overflow. */
+  .rail-list {
+    padding: var(--space-2) var(--space-2) var(--space-3);
   }
 }
 
