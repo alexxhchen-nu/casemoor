@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from psychtool_next.adapters import legacy_core, store_uploads
+from psychtool_next.adapters import store_uploads
 from psychtool_next.adapters.store import (
     CaseStore,
     ClaimRecord,
@@ -23,6 +23,12 @@ from psychtool_next.adapters.store import (
     SectionRecord,
 )
 from psychtool_next.application.egress_flow import EgressFlow
+from psychtool_next.domain.categorize import (
+    CLINICIAN_CATEGORY_REASON,
+    CLINICIAN_ROLE_REASON,
+    evidence_labels,
+)
+from psychtool_next.domain.citecheck import CiteSentence
 from psychtool_next.domain.egress import EgressState
 from psychtool_next.interfaces.server.context import ACTOR
 
@@ -99,7 +105,7 @@ def evidence_needs_extraction(store: CaseStore, case_id: str) -> bool:
 
 
 def evidence_items(store: CaseStore, case_id: str) -> list[dict[str, Any]]:
-    category_labels, role_labels = legacy_core.evidence_labels()
+    category_labels, role_labels = evidence_labels()
     titles: dict[tuple[str, int], str] = {}
     positions: dict[tuple[str, int, str], int] = {}
     for material in store.list_materials(case_id):
@@ -158,17 +164,13 @@ def evidence_choice_view(e: EvidenceRecord) -> dict[str, Any]:
         "id": e.id,
         "category": e.category or e.suggested_category,
         "category_reason": (
-            legacy_core.CLINICIAN_CATEGORY_REASON
-            if category_by == "clinician"
-            else e.category_reason
+            CLINICIAN_CATEGORY_REASON if category_by == "clinician" else e.category_reason
         ),
         "category_set_by": category_by,
         "suggested_category": e.suggested_category,
         "suggested_category_reason": e.category_reason,
         "role": e.role or e.suggested_role,
-        "role_reason": (
-            legacy_core.CLINICIAN_ROLE_REASON if role_by == "clinician" else e.role_reason
-        ),
+        "role_reason": (CLINICIAN_ROLE_REASON if role_by == "clinician" else e.role_reason),
         "role_set_by": role_by,
         "suggested_role": e.suggested_role,
         "suggested_role_reason": e.role_reason,
@@ -428,7 +430,7 @@ def cite_inputs(store: CaseStore, case_id: str, section_key: str) -> dict[str, A
         "known_evidence_ids": [e.id for e in evidence],
         "existing": (
             [
-                legacy_core.CiteSentence(s.id, s.ordinal, s.text, s.evidence_ids, s.state)
+                CiteSentence(s.id, s.ordinal, s.text, s.evidence_ids, s.state)
                 for s in store.list_sentences(case_id, existing.id)
             ]
             if existing is not None

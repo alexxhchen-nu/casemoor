@@ -63,11 +63,3 @@ warn_unused_configs = true
 # Resolve modules from the repo root so tools/planlint is only ever `tools.planlint`.
 explicit_package_bases = true
 mypy_path = "."
-
-
-# Legacy `psychtool` is imported only through psychtool_next/adapters/legacy_core.py
-# (removed at cutover, task 10.1). Its own annotation gaps are not ours to fix
-# here; psychtool_next stays fully strict.
-[[tool.mypy.overrides]]
-module = ["psychtool", "psychtool.*"]
-ignore_errors = true

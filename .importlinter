@@ -26,3 +26,11 @@ forbidden_modules =
     textual
     rich
     sqlite3
+[importlinter:contract:no-legacy]
+name = psychtool_next 不得匯入舊版 psychtool 套件
+type = forbidden
+source_modules =
+    psychtool_next
+forbidden_modules =
+    psychtool
+

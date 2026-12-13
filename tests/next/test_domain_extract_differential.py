@@ -104,10 +104,10 @@ def test_extract_evidence_matches_legacy(row: MaterialRow) -> None:
 
 @pytest.mark.parametrize("row", _ROWS, ids=_rows_id)
 def test_extract_candidates_matches_legacy_bridge(row: MaterialRow) -> None:
-    from psychtool_next.adapters import legacy_core
+    from tests.next import legacy_oracle
 
     case_id, material_id, version, provider, passages = row
-    old, old_dropped = legacy_core.extract_candidates(
+    old, old_dropped = legacy_oracle.extract_candidates(
         case_id, material_id, version, provider, passages
     )
     new, new_dropped = new_ext.extract_candidates(case_id, material_id, version, provider, passages)
@@ -132,11 +132,11 @@ def vars_of(candidate: object) -> dict[str, object]:
 
 
 def test_extract_candidates_blank_provider_falls_back_to_unknown() -> None:
-    from psychtool_next.adapters import legacy_core
+    from tests.next import legacy_oracle
 
     args = ("c", "m", 1, "   ", [("p1", "A long enough sentence here.")])
     new, new_dropped = new_ext.extract_candidates(*args)
-    old, old_dropped = legacy_core.extract_candidates(*args)
+    old, old_dropped = legacy_oracle.extract_candidates(*args)
     assert new
     assert [vars_of(c) for c in new] == [vars_of(c) for c in old]
     assert new_dropped == old_dropped
@@ -177,7 +177,7 @@ def test_category_and_role_match_legacy(quote: str) -> None:
 
 def test_category_tables_and_labels_match_legacy() -> None:
     from psychtool.core import categorize as old
-    from psychtool_next.adapters import legacy_core
+    from tests.next import legacy_oracle
 
     assert new_cat.RULES_VERSION == old.RULES_VERSION
     assert new_cat.CATEGORY_KEYS == old.CATEGORY_KEYS
@@ -189,7 +189,7 @@ def test_category_tables_and_labels_match_legacy() -> None:
     assert [(r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in new_rules.roles] == [
         (r.key, r.label, r.pattern.pattern, r.pattern.flags) for r in old_rules.roles
     ]
-    assert new_cat.evidence_labels() == legacy_core.evidence_labels()
+    assert new_cat.evidence_labels() == legacy_oracle.evidence_labels()
 
 
 def test_suggestions_never_emit_other_and_reason_is_bounded() -> None:

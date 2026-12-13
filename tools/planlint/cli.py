@@ -11,6 +11,7 @@ from pathlib import Path
 from tools.planlint.adr import check_adr_sequence
 from tools.planlint.claims import check_claims
 from tools.planlint.finding import Finding
+from tools.planlint.legacy_imports import collect_legacy_imports
 from tools.planlint.links import check_language_switch, check_links
 from tools.planlint.readme import (
     EXPECTED_FIGURES,
@@ -115,6 +116,7 @@ def collect(root: Path, css_path: str | None = None) -> list[Finding]:
     if worklog.is_file():
         findings += check_worklog(worklog.read_text(encoding="utf-8"))
     findings += collect_solutions(root)
+    findings += collect_legacy_imports(root)
     claim_paths = [root / name for name in CLAIM_FILES]
     if adr_dir.is_dir():
         claim_paths += sorted(adr_dir.glob("*.md"))

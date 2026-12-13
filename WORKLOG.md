@@ -1702,3 +1702,36 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - CLI 的稽核 `actor` 為 `cli`，伺服器為 `clinician`；跨介面比對沒有比稽核列。
 - 沒有真實模型或個案資料參與，不代表符合 HIPAA 或臨床有效性。
 - 未提交、未推送。
+
+---
+## 2026-12-13 02:55 -06:00 任務 6.13：以重建模組取代 `legacy_core` 橋接，刪除橋接，加上禁止匯入舊 `psychtool` 的兩道守門（R10.1、R3.4）
+**執行模型**：Claude（Kiro 子代理）。
+### 變更
+- 刪除 `psychtool_next/adapters/legacy_core.py`。`psychtool_next` 內已無任何對 `psychtool` 的匯入。
+- 伺服器四個檔案改接重建模組，簽名一致，屬機械替換：`routes_cases.py`（`CATEGORY_KEYS`／`ROLE_KEYS`／`RULES_VERSION`／`evidence_labels` 來自 `domain/categorize`，`EXTRACTOR_NAME` 來自 `domain/extract`）、`routes_egress.py`（`is_protected_text` 來自 `domain/protected`，`mask_for_egress`／`output_categories` 來自 `domain/redact`）、`routes_sections.py`（`CiteSentence`／`cite_check` 來自 `domain/citecheck`）、`services.py`（`CiteSentence`、`evidence_labels`）。
+- 調整一：新增 `psychtool_next/adapters/report_template_view.py`，承接橋接中原有的 `TemplateView`／`TemplateSection`／`TemplateNotFound`／`load_template_view`／`template_manifests`，底層改呼叫 `adapters/report_template_files` 與 `domain/report_templates`。`load_template_view` 另把 `TemplateError`（`ValueError` 子類，本來就被捕捉）明列在例外清單。
+- 調整二：`domain/categorize.py` 新增常數 `CLINICIAN_CATEGORY_REASON`、`CLINICIAN_ROLE_REASON`（文字與橋接相同）。
+- 調整三（有行為面差異，已記錄）：`cite_check` 現在用 `domain.citecheck.CiteSentence`（`ordinal < 1` 會拋 `ValueError`）。路由已在 `except (KeyError, ValueError)` 內建構它，所以結果仍是固定的 400 `invalid section`。橋接的 `DraftBlocked` 別名沒有任何呼叫者，隨檔案刪除。
+- 6.11 記錄的有意差異（報告範本 manifest 欄位嚴格型別，R10.5）現在對伺服器路徑生效：舊 pydantic 模型會把型別不符的值轉型後接受，新 `parse_manifest` 拒絕。`templates/` 內現有範本不受影響（見下方 e2e 與 parity 結果）。
+- 差分測試保留，不再經過產品程式碼取得舊版行為：把橋接中差分測試要用的函式（`extract_candidates`、`evidence_labels`、`mask_for_egress`、`output_categories`、`cite_check` 與其資料類別）搬成 `tests/next/legacy_oracle.py`，只在 `tests/` 內匯入 `psychtool`。三個差分測試檔（`test_domain_{citecheck,extract,redact}_differential.py`）只改匯入與名稱 `legacy_core` → `legacy_oracle`。
+- `pyproject.toml`：移除 `[[tool.mypy.overrides]]`（`psychtool`／`psychtool.*`，`ignore_errors`）與其註解。mypy 範圍是 `psychtool_next` 與 `tools/planlint`，`tests/` 不在範圍內，所以沒有留任何縮窄的 override。
+- `.importlinter`：新增第三份 forbidden 契約 `no-legacy`（來源 `psychtool_next`，禁止 `psychtool`）。既有 `domain-pure` 契約原本只對 domain 禁止 `psychtool`，未動。`include_external_packages = True`，`psychtool` 以外部套件解析。
+- 新增 `tools/planlint/legacy_imports.py`（規則 `legacy-import`）：用 `ast` 掃 `psychtool_next/**/*.py`，回報 `import psychtool[.x]`、`from psychtool[.x] import …` 的 `檔案:行號`；`psychtool_next`、`psychtools`、相對匯入、註解與字串不算。`tools/planlint/cli.py` 的 `collect()` 以追加方式註冊，其他規則未動。
+- 測試：`tests/planlint/test_legacy_imports.py`（新）；`tests/next/test_import_contracts.py` 延伸（既有測試未削弱）：新增在 domain／application／adapters／interfaces 四層各以三種寫法放入舊匯入、確認 `no-legacy` 契約 BROKEN 並指到該模組，另有一個乾淨暫存副本不誤報的對照。
+- 未改 `psychtool/`、`web/`、`web2/`。未提交、未推送。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed。`.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 78 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 78 source files（已移除 override）。
+- `.venv\Scripts\lint-imports` → Contracts: 3 kept, 0 broken。
+- `.venv\Scripts\pytest tests/next/test_import_contracts.py -q` → 21 passed（原 8 個，新增 13 個）。
+- `.venv\Scripts\pytest tests/next tests/planlint -q` → 1250 passed。
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed。`$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q` → 64 passed, 1 xfailed。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined（基線數字與改動前相同，沒有新增基線項）。
+- web2：先清 4181 埠，`$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed。
+- `Get-ChildItem psychtool_next -Recurse -Filter *.py | Select-String '^\s*(import|from)\s+psychtool(\.|\s|$)'` → 0 筆；`Select-String legacy_core`（psychtool_next、tests、tools 的 `.py`）→ 0 筆。
+- 突變：暫時在 `psychtool_next/domain/spans.py` 加 `import psychtool.core.extract`。`lint-imports` 退出碼 1，`Contracts: 1 kept, 2 broken`，`domain-pure` 與 `no-legacy` 都指到 `psychtool_next.domain.spans -> psychtool (l.85)`。`python -m tools.planlint` 退出碼 1，輸出 `psychtool_next/domain/spans.py:85: legacy-import: …`。已還原，`git status` 對該檔無差異，檔內無 `MUTATION` 字串。
+### 未解決事項
+- `tasks.md` 與 `tasks.meta.json` 的狀態由協調者更新，本任務未動。
+- 更早的 WORKLOG 條目與 `tasks.md` 仍提到 `legacy_core`，屬歷史記錄，未改寫。
+- 差分測試仍需要舊 `psychtool` 套件存在；舊套件於 10.1 移除時，這些測試要一併處理。
+- 沒有真實模型或個案資料參與，不代表符合 HIPAA 或臨床有效性。

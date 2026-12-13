@@ -94,7 +94,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 10.2, 10.5, 4.1_
   - [x] 6.12 Rebuild the citation check and the Summary recommendation guard in `psychtool_next/domain`, keeping the narrowed referral stems and the refuse-without-rewrite rule, with differential tests against legacy `citecheck` including the false-positive phrases recorded in ADR 0021
     - _Requirements: 10.3, 10.5_
-  - [~] 6.13 Replace the `legacy_core` bridge with the rebuilt modules, delete `psychtool_next/adapters/legacy_core.py`, drop the `psychtool.*` mypy override, and add an import-linter contract and a planlint rule that forbid any import of the legacy `psychtool` package from `psychtool_next`
+  - [x] 6.13 Replace the `legacy_core` bridge with the rebuilt modules, delete `psychtool_next/adapters/legacy_core.py`, drop the `psychtool.*` mypy override, and add an import-linter contract and a planlint rule that forbid any import of the legacy `psychtool` package from `psychtool_next`
     - _Requirements: 10.1, 3.4_
   - [ ]* 6.8 Write a property test for the migration round trip
     - **Property 16: Legacy migration round trip**

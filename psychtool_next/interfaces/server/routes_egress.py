@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from psychtool_next.adapters import legacy_core
+from psychtool_next.adapters.report_template_view import TemplateNotFound, load_template_view
 from psychtool_next.adapters.store import CaseStore, StoreError
 from psychtool_next.adapters.transports import (
     TransportRefused,
@@ -39,6 +39,8 @@ from psychtool_next.domain.egress import (
     EgressStateError,
     Transport,
 )
+from psychtool_next.domain.protected import is_protected_text
+from psychtool_next.domain.redact import mask_for_egress, output_categories
 from psychtool_next.interfaces.server import services
 from psychtool_next.interfaces.server.config import ConfigError, ServerConfig
 from psychtool_next.interfaces.server.context import (
@@ -171,8 +173,8 @@ def prepare_egress(request: Request, case_id: str, body: PrepareEgressPayload) -
     invalid = HTTPException(status_code=400, detail="invalid egress request")
     _checked(config)
     try:
-        template = legacy_core.load_template_view(body.template_id)
-    except legacy_core.TemplateNotFound:
+        template = load_template_view(body.template_id)
+    except TemplateNotFound:
         raise invalid from None
     definition = next((s for s in template.sections if s.id == body.section_id), None)
     if template.version != body.template_version or definition is None:
@@ -191,7 +193,7 @@ def prepare_egress(request: Request, case_id: str, body: PrepareEgressPayload) -
             texts = [c.text for c in selected] + [
                 quotes[i] for c in selected for i in c.evidence_ids if i in quotes
             ]
-            protected = any(legacy_core.is_protected_text(t) for t in texts)
+            protected = any(is_protected_text(t) for t in texts)
         except Exception:
             protected = True  # fail closed: a screen that errors blocks the request
         if protected:
@@ -202,7 +204,7 @@ def prepare_egress(request: Request, case_id: str, body: PrepareEgressPayload) -
                     "reason": "protected_content",
                 },
             )
-        masked, categories, residual = legacy_core.mask_for_egress(
+        masked, categories, residual = mask_for_egress(
             _prompt(body.instructions, selected), store.list_known_names(case_id)
         )
         if residual:
@@ -301,7 +303,7 @@ def send_egress(request: Request, case_id: str, request_id: str) -> Any:
                 case_id,
                 request_id,
                 transport=transport,
-                output_check=lambda text: legacy_core.output_categories(text, known_names),
+                output_check=lambda text: output_categories(text, known_names),
                 transport_name=config.transport,
             )
         except EgressNotFound:

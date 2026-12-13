@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from psychtool_next.adapters import legacy_core
+from psychtool_next.adapters.report_template_view import template_manifests
 from psychtool_next.adapters.screening import LocalIdentifierProcessor, ProtectedContentScreen
 from psychtool_next.adapters.store import CaseStore, StoreError
 from psychtool_next.adapters.store_uploads import StoreUploads
@@ -24,6 +24,13 @@ from psychtool_next.application.ingest_upload import (
     UploadRejected,
     UploadRequest,
 )
+from psychtool_next.domain.categorize import (
+    CATEGORY_KEYS,
+    ROLE_KEYS,
+    RULES_VERSION,
+    evidence_labels,
+)
+from psychtool_next.domain.extract import EXTRACTOR_NAME
 from psychtool_next.interfaces.server import services
 from psychtool_next.interfaces.server.context import (
     ACTOR,
@@ -170,7 +177,7 @@ def health() -> dict[str, str]:
 
 @router.get("/api/templates")
 def templates() -> list[dict[str, object]]:
-    return legacy_core.template_manifests()
+    return template_manifests()
 
 
 @router.get("/api/workspaces")
@@ -291,8 +298,8 @@ def evidence(request: Request, case_id: str) -> dict[str, Any]:
     with open_store(config_of(request)) as store:
         bound_case(store, case_id)
         return {
-            "extractor": legacy_core.EXTRACTOR_NAME,
-            "rules_version": legacy_core.RULES_VERSION,
+            "extractor": EXTRACTOR_NAME,
+            "rules_version": RULES_VERSION,
             "items": services.evidence_items(store, case_id),
             "needs_extraction": services.evidence_needs_extraction(store, case_id),
         }
@@ -304,8 +311,8 @@ def refresh_evidence(request: Request, case_id: str) -> dict[str, Any]:
         bound_case(store, case_id)
         counts, dropped = services.refresh_evidence(store, case_id)
         return {
-            "extractor": legacy_core.EXTRACTOR_NAME,
-            "rules_version": legacy_core.RULES_VERSION,
+            "extractor": EXTRACTOR_NAME,
+            "rules_version": RULES_VERSION,
             "materials": counts,
             "dropped": dropped,
             "needs_extraction": services.evidence_needs_extraction(store, case_id),
@@ -320,9 +327,9 @@ def put_evidence(
     invalid = HTTPException(status_code=400, detail="invalid evidence choice")
     if "category" not in given and "role" not in given:
         raise invalid
-    if body.category is not None and body.category not in legacy_core.CATEGORY_KEYS:
+    if body.category is not None and body.category not in CATEGORY_KEYS:
         raise invalid
-    if body.role is not None and body.role not in legacy_core.ROLE_KEYS:
+    if body.role is not None and body.role not in ROLE_KEYS:
         raise invalid
     with open_store(config_of(request)) as store:
         bound_case(store, case_id)
@@ -341,7 +348,7 @@ def put_evidence(
             raise HTTPException(status_code=404, detail="evidence not found") from None
         except StoreError:
             raise invalid from None
-    category_labels, role_labels = legacy_core.evidence_labels()
+    category_labels, role_labels = evidence_labels()
     view = services.evidence_choice_view(row)
     return {
         **view,

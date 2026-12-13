@@ -8,8 +8,13 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from psychtool_next.adapters import legacy_core
+from psychtool_next.adapters.report_template_view import (
+    TemplateNotFound,
+    TemplateView,
+    load_template_view,
+)
 from psychtool_next.adapters.store import NewSentence, StoreError
+from psychtool_next.domain.citecheck import CiteSentence, cite_check
 from psychtool_next.domain.section import SectionError, SectionState
 from psychtool_next.interfaces.server import services
 from psychtool_next.interfaces.server.context import ACTOR, bound_case, config_of, open_store
@@ -44,20 +49,20 @@ class CiteCheckPayload(BaseModel):
     sentences: list[SentencePayload] | None = None
 
 
-def _template(template_id: str) -> legacy_core.TemplateView:
+def _template(template_id: str) -> TemplateView:
     try:
-        return legacy_core.load_template_view(template_id)
-    except legacy_core.TemplateNotFound:
+        return load_template_view(template_id)
+    except TemplateNotFound:
         raise HTTPException(status_code=400, detail="invalid section") from None
 
 
 def _cite_sentences(
     sentences: list[SentencePayload] | None,
-) -> list[legacy_core.CiteSentence] | None:
+) -> list[CiteSentence] | None:
     if sentences is None:
         return None
     return [
-        legacy_core.CiteSentence(s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
+        CiteSentence(s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
         for s in sentences
     ]
 
@@ -65,8 +70,8 @@ def _cite_sentences(
 @router.get("/api/workspaces/{case_id}/sections")
 def sections(request: Request, case_id: str, template_id: str) -> list[dict[str, Any]]:
     try:
-        template = legacy_core.load_template_view(template_id)
-    except legacy_core.TemplateNotFound:
+        template = load_template_view(template_id)
+    except TemplateNotFound:
         raise HTTPException(status_code=404, detail="template not found") from None
     out: list[dict[str, Any]] = []
     with open_store(config_of(request)) as store:
@@ -136,7 +141,7 @@ def put_section(
         except SectionError:
             raise invalid from None
         try:
-            verdict = legacy_core.cite_check(
+            verdict = cite_check(
                 section_id=section_id,
                 title=definition.title,
                 text=body.text,
@@ -206,7 +211,7 @@ def post_citecheck(
     with open_store(config_of(request)) as store:
         bound_case(store, case_id)
         try:
-            verdict = legacy_core.cite_check(
+            verdict = cite_check(
                 section_id=section_id,
                 title=definition.title,
                 text=body.text,

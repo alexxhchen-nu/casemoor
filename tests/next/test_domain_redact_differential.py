@@ -83,11 +83,11 @@ def test_tables_match_legacy() -> None:
 
 @pytest.mark.parametrize("names", NAME_SETS, ids=repr)
 def test_egress_helpers_match_legacy_bridge(names: tuple[str, ...]) -> None:
-    from psychtool_next.adapters import legacy_core
+    from tests.next import legacy_oracle
 
     for text in _ALL_TEXTS:
-        assert new.mask_for_egress(text, names) == legacy_core.mask_for_egress(text, names)
-        assert new.output_categories(text, names) == legacy_core.output_categories(text, names)
+        assert new.mask_for_egress(text, names) == legacy_oracle.mask_for_egress(text, names)
+        assert new.output_categories(text, names) == legacy_oracle.output_categories(text, names)
 
 
 def test_mask_for_egress_reports_residual_for_pre_tokenised_text() -> None:

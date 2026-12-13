@@ -46,6 +46,8 @@ UNCATEGORIZED_REASON: Final = (
     "No words in the text indicate a category, so the system does not choose for you."
 )
 ROLE_CONFIRM_REASON: Final = "Nothing in the text says who provided it; please confirm."
+CLINICIAN_CATEGORY_REASON: Final = "You chose this category."
+CLINICIAN_ROLE_REASON: Final = "You chose this source role."
 
 
 class CategoryRule(NamedTuple):

@@ -233,10 +233,10 @@ def _fixture_drafts() -> list[str]:
 
 
 def _legacy_verdict(**kw: object) -> object:
-    from psychtool_next.adapters import legacy_core
+    from tests.next import legacy_oracle
 
     to_old = [
-        legacy_core.CiteSentence(s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
+        legacy_oracle.CiteSentence(s.sentence_id, s.ordinal, s.text, tuple(s.evidence_ids), s.state)
         for s in kw.pop("existing")  # type: ignore[attr-defined]
     ]
     provided = kw.pop("provided")
@@ -244,11 +244,11 @@ def _legacy_verdict(**kw: object) -> object:
         None
         if provided is None
         else [
-            legacy_core.CiteSentence(s.sentence_id, s.ordinal, s.text, s.evidence_ids, s.state)
+            legacy_oracle.CiteSentence(s.sentence_id, s.ordinal, s.text, s.evidence_ids, s.state)
             for s in provided  # type: ignore[attr-defined]
         ]
     )
-    return legacy_core.cite_check(existing=to_old, provided=old_provided, **kw)  # type: ignore[arg-type]
+    return legacy_oracle.cite_check(existing=to_old, provided=old_provided, **kw)  # type: ignore[arg-type]
 
 
 def _same(verdict: new.CiteVerdict, legacy: object) -> bool:

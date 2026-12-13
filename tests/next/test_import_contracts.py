@@ -68,3 +68,37 @@ def test_domain_forbidden_external_import_is_reported(tmp_path: Path, module: st
     assert result.returncode != 0
     assert "domain-pure" in result.stdout or "不得依賴" in result.stdout
     assert module in result.stdout
+
+@pytest.mark.parametrize(
+    "offending",
+    [
+        "import psychtool.core.extract\n",
+        "from psychtool.core import extract\n",
+        "import psychtool\n",
+    ],
+)
+@pytest.mark.parametrize(
+    "layer_file", ["domain/bad.py", "application/bad.py", "adapters/bad.py", "interfaces/bad.py"]
+)
+def test_legacy_package_import_is_reported_in_every_layer(
+    tmp_path: Path, layer_file: str, offending: str
+) -> None:
+    root = _temp_copy(tmp_path)
+    (root / "psychtool_next" / layer_file).write_text(offending, encoding="utf-8")
+    result = _run(root)
+    assert result.returncode != 0
+    assert "BROKEN" in result.stdout
+    assert "不得匯入舊版 psychtool 套件 BROKEN" in result.stdout
+    assert f"psychtool_next.{layer_file.removesuffix('.py').replace('/', '.')} -> psychtool" in (
+        result.stdout
+    )
+
+
+def test_no_legacy_contract_does_not_flag_the_package_itself(tmp_path: Path) -> None:
+    root = _temp_copy(tmp_path)
+    (root / "psychtool_next" / "adapters" / "fine.py").write_text(
+        "import psychtool_next.domain.spans\n", encoding="utf-8"
+    )
+    result = _run(root)
+    assert "不得匯入舊版 psychtool 套件 BROKEN" not in result.stdout
+    assert result.returncode == 0, result.stdout + result.stderr
