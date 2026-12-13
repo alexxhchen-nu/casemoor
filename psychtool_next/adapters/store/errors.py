@@ -25,3 +25,7 @@ class StoreConflictError(StoreError):
 
 class SchemaTooNewError(StoreError):
     """The database was written by a newer schema version."""
+
+
+class NotACaseStoreError(StoreError):
+    """The file is not a psychtool_next case store (for example a legacy database)."""

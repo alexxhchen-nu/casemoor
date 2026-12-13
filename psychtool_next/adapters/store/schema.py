@@ -21,9 +21,11 @@ the transaction commits.
 
 from __future__ import annotations
 
+import os
 import sqlite3
+from pathlib import Path
 
-from psychtool_next.adapters.store.errors import SchemaTooNewError
+from psychtool_next.adapters.store.errors import NotACaseStoreError, SchemaTooNewError
 
 # Literal values here are checked against ``EgressState`` by a test.
 _V1: tuple[str, ...] = (
@@ -376,6 +378,56 @@ _V2: tuple[str, ...] = (
 
 MIGRATIONS: tuple[tuple[str, ...], ...] = (_V1, _V2)
 SCHEMA_VERSION = len(MIGRATIONS)
+
+
+# Tables every version of this store has had since version 1. The legacy
+# database shares ``cases``, ``materials``, ``claims`` and ``sections`` but has
+# ``audit_log`` and ``egress_requests`` where this store has ``audit_entries``
+# and ``staged_requests``, so the full set tells the two apart.
+_SIGNATURE_TABLES = frozenset(
+    {"cases", "materials", "claims", "sections", "staged_requests", "audit_entries"}
+)
+
+
+def check_store_file(path: str | Path) -> None:
+    """Refuse a file that is not a psychtool_next store, before anything writes to it.
+
+    A missing or empty file is a new store and passes. Otherwise the file is read
+    through a read-only connection (no journal mode change, no migration) and
+    must carry this store's tables and a version from 1 up. A file written by a
+    newer version of this store raises ``SchemaTooNewError``. Anything else, a
+    legacy database or a foreign SQLite file or a non-SQLite file, raises
+    ``NotACaseStoreError``. Neither message echoes file content.
+    """
+    text = str(path)
+    if text == ":memory:" or not os.path.isfile(text) or os.path.getsize(text) == 0:
+        return
+    # Even a read-only connection creates ``-shm`` and ``-wal`` files beside a WAL-mode
+    # database. ``immutable=1`` reads the main file alone and creates nothing, which is
+    # right unless a non-empty ``-wal`` exists: its pages are part of the content, so then
+    # the connection is read-only but sees them.
+    wal = Path(text + "-wal")
+    has_wal_content = wal.is_file() and wal.stat().st_size > 0
+    uri = Path(text).resolve().as_uri() + (
+        "?mode=ro" if has_wal_content else "?mode=ro&immutable=1"
+    )
+    try:
+        conn = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            version = current_version(conn)
+            tables = {
+                row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            }
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        raise NotACaseStoreError("file is not a psychtool_next case store") from None
+    if not tables and version == 0:
+        return  # an empty SQLite file: nothing of anyone else's to protect
+    if not tables >= _SIGNATURE_TABLES or version < 1:
+        raise NotACaseStoreError("file is not a psychtool_next case store")
+    if version > SCHEMA_VERSION:
+        raise SchemaTooNewError("database schema is newer than this version of the program")
 
 
 def current_version(connection: sqlite3.Connection) -> int:

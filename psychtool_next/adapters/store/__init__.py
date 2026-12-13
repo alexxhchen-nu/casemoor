@@ -6,11 +6,13 @@ from psychtool_next.adapters.store.case_store import CaseStore
 from psychtool_next.adapters.store.errors import (
     CaseNotFoundError,
     InvalidIdentifierError,
+    NotACaseStoreError,
     RecordNotFoundError,
     SchemaTooNewError,
     StoreConflictError,
     StoreError,
 )
+from psychtool_next.adapters.store.location import DEFAULT_DB_PATH, resolve_db_path
 from psychtool_next.adapters.store.records import (
     AuditRecord,
     CaseRecord,
@@ -31,6 +33,7 @@ from psychtool_next.adapters.store.records import (
 from psychtool_next.adapters.store.schema import SCHEMA_VERSION
 
 __all__ = [
+    "DEFAULT_DB_PATH",
     "SCHEMA_VERSION",
     "AuditRecord",
     "CaseNotFoundError",
@@ -45,6 +48,7 @@ __all__ = [
     "NewEvidence",
     "NewParagraph",
     "NewSentence",
+    "NotACaseStoreError",
     "ParagraphRecord",
     "RecordNotFoundError",
     "SchemaTooNewError",
@@ -54,4 +58,5 @@ __all__ = [
     "StagedRequestRecord",
     "StoreConflictError",
     "StoreError",
+    "resolve_db_path",
 ]

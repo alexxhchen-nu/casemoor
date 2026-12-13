@@ -46,7 +46,7 @@ psychtool 是一个帮助个人写报告的临床写作工作区，目标用户�
 章节编辑（ADR 0020）：生成的草稿以未保存状态进入编辑区并带着所用来源；保存后再打开或刷新都一致。诊断、印象与建议类章节只由她撰写，绝不送去模型、也不自动填入。草稿视图同一时间只有一个主按钮。截图差异的约定阈值为 2%。
 逐句核引用（ADR 0021）：草稿里每一句事实性陈述都指向所用证据，无出处的句子以波浪线标为 Unverified；可标为「我的判断」。Summary 草稿若含诊断或建议用语会被拒绝，不会被默默改写。
 
-服务器／浏览器路径的个案存储为**单一 SQLite 数据库**（可用 `PSYCHTOOL_DB_PATH` 覆盖；ADR 0010），以复合主键与外键在数据库层强制个案隔离；ADR 0005 的 JSON 工作区仍是 CLI 导出与旧评测链路的格式。新服务器的默认数据库是仓库根目录下的 `local-data/psychtool_next.db`；旧实现用 `local-data/psychtool.db`，两者互不写入。新命令行的默认路径则是相对于工作目录的 `local-data/psychtool.db`，与新服务器的默认不同，要让命令行与服务器使用同一个数据库，请对两者设置同一个 `PSYCHTOOL_DB_PATH`。命令行的默认文件名与旧实现的数据库相同，而两套实现的数据库结构版本不同；这个默认差异列为未解项（见下方“下一步”）。把旧实现的数据读进新数据库要用 `LegacyImporter`（`psychtool_next/adapters/legacy_import/importer.py`），目前只有 Python API，没有命令行指令。把既有 JSON 工作区导入旧实现的数据库：
+服务器／浏览器路径的个案存储为**单一 SQLite 数据库**（可用 `PSYCHTOOL_DB_PATH` 覆盖；ADR 0010），以复合主键与外键在数据库层强制个案隔离；ADR 0005 的 JSON 工作区仍是 CLI 导出与旧评测链路的格式。新服务器的默认数据库是仓库根目录下的 `local-data/psychtool_next.db`；旧实现用 `local-data/psychtool.db`，两者互不写入。新命令行与新服务器共用同一个路径解析（`psychtool_next/adapters/store/location.py`）：默认都是仓库根目录下的 `local-data/psychtool_next.db`，与工作目录无关，设置 `PSYCHTOOL_DB_PATH` 则两者都改用该路径。`CaseStore` 开文件前先以只读方式检查：不是新实现数据库的文件（例如旧实现的 `local-data/psychtool.db`、其他 SQLite 文件或非 SQLite 文件）会被拒绝，错误信息固定、只含类型，且不写入、不迁移该文件。把旧实现的数据读进新数据库要用 `LegacyImporter`（`psychtool_next/adapters/legacy_import/importer.py`），目前只有 Python API，没有命令行指令。把既有 JSON 工作区导入旧实现的数据库：
 
 ```bash
 uv run psychtool-legacy import-json fixtures/case_a001   # 导入合成示例个案（--db 可指定数据库路径）
@@ -147,7 +147,7 @@ uv run --extra dev python scripts/spotcheck.py
 5. 把 Linux 的 `web2` 视觉基准图审阅后入库。目前只有 `win32` 基准图，所以 CI 的视觉比对步骤暂为不阻塞，并在作业摘要警告“未验证”；入库后须移除该步骤的 `continue-on-error`。
 6. 差分测试（引用检查、旧数据导入）仍需要旧 `psychtool` 包；移除旧包前须另案处理。
 7. HIPAA 相关的供应商／BAA 审查、用户认证（auth）与角色权限（RBAC）尚未完成；目前只有本机回环绑定与每次启动生成的会话令牌。
-8. 新命令行与新服务器的默认数据库路径不同（见上方存储说明）；`LegacyImporter` 还没有命令行入口。
+8. `LegacyImporter` 还没有命令行入口。
 
 <div id="limitations"></div>
 <p align="center">

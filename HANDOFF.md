@@ -26,7 +26,7 @@ cd .. && uv run psychtool-server        # http://127.0.0.1:8000
 
 - Both servers default to port 8000. Do not start both at once, or set `PSYCHTOOL_PORT`.
 - The default profile is `fake` (offline FakeTransport). `http` and `vertex` need explicit settings and obey `ProfilePolicy` (ADR 0022).
-- Default database paths differ: the new server uses `local-data/psychtool_next.db` under the repository root, the old server uses `local-data/psychtool.db`, and the new CLI defaults to `local-data/psychtool.db` relative to the working directory. Set the same `PSYCHTOOL_DB_PATH` for the CLI and the server when they must share data. This CLI/server mismatch is an open item.
+- Database path: the new CLI and the new server use one resolver (`psychtool_next/adapters/store/location.py`). Both default to `local-data/psychtool_next.db` under the repository root, whatever the working directory, and `PSYCHTOOL_DB_PATH` overrides it for both. The old server uses `local-data/psychtool.db`. `CaseStore` checks a file read-only before opening it and refuses any file that is not a new-implementation store (such as the old database) with a fixed, type-only error, without writing to it.
 - New CLI commands: `case`, `material`, `claims`, `fields`, `section`, `egress`, `review`, `export`, `dash`. `init`, `import`, `import-json`, `draft`, `eval`, `judge` exist only in `psychtool-legacy`.
 - `scripts/spotcheck.py`, `scripts/demo.py` and `scripts/seed_demo.py` import the old `psychtool` package.
 - The old data can be read into the new database with `LegacyImporter` (`psychtool_next/adapters/legacy_import/importer.py`). It has no CLI command.

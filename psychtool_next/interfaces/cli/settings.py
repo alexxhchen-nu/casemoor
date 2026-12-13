@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from psychtool_next.adapters.store import resolve_db_path
 from psychtool_next.adapters.transports import TransportRefused, vertex_openapi_base_url
 from psychtool_next.domain.profile_policy import (
     DEFAULT_PROFILE,
@@ -23,11 +24,9 @@ from psychtool_next.domain.profile_policy import (
 ENV_PROFILE: Final = "PSYCHTOOL_PROFILE"
 ENV_TRANSPORT: Final = "PSYCHTOOL_TRANSPORT"
 ENV_BASE_URL: Final = "PSYCHTOOL_BASE_URL"
-ENV_DB_PATH: Final = "PSYCHTOOL_DB_PATH"
 ENV_MODEL: Final = "PSYCHTOOL_MODEL"
 ENV_VERTEX_PROJECT: Final = "PSYCHTOOL_VERTEX_PROJECT"
 ENV_VERTEX_LOCATION: Final = "PSYCHTOOL_VERTEX_LOCATION"
-DEFAULT_DB_PATH: Final = Path("local-data") / "psychtool.db"
 NETWORK_TRANSPORTS: Final = frozenset({"http", "vertex"})
 # Destination used by the offline fake transport. It is a loopback URL, so the
 # endpoint policy allows it for every profile; nothing is ever opened.
@@ -68,11 +67,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             base_url = vertex_openapi_base_url(project, location)
         except TransportRefused:
             base_url = ""  # stays empty; a send is then refused as not a Vertex endpoint
-    raw_db = source.get(ENV_DB_PATH, "").strip()
     return Settings(
         profile=profile,
         transport=transport,
         base_url=base_url,
-        db_path=Path(raw_db) if raw_db else DEFAULT_DB_PATH,
+        db_path=resolve_db_path(source),
         model=source.get(ENV_MODEL, "").strip(),
     )

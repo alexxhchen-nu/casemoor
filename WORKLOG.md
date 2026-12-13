@@ -1883,3 +1883,50 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `tests/parity/README.md` 其餘章節未逐行重讀。
 - 舊 `docs/` 中的其他文件、`PRODUCT.md`、`STRATEGY.md` 未逐行核對是否仍提到舊入口；用 `grep` 只在 ADR 找到 `psychtool-server`／`web/dist`。
 - 未提交、未推送。
+## 2026-12-13 06:20 -06:00 (America/Chicago) — 任務 11：最終檢查點；先修預設資料庫路徑缺陷（CLI 與伺服器共用同一個解析器，CaseStore 拒絕非新實作的 SQLite 檔）
+**執行模型**：Kiro（規格任務子代理，實際型號未知）。
+### 變更
+- **缺陷與實際行為**（修之前用舊程式建庫再以新 `CaseStore` 開啟，實測）：舊庫 `PRAGMA user_version` 為 9，新 schema 為 2。WAL 模式的舊庫會被 `SchemaTooNewError` 拒絕，檔案位元組沒變；但 `CaseStore.__init__` 在版本檢查之前就執行 `PRAGMA journal_mode = WAL`，所以回滾日誌（`journal_mode=DELETE`）模式的舊庫會先被改寫檔頭。更糟的是，任何版本為 0 的外來 SQLite 檔（實測：只有一張 `t` 表）會被直接遷移：新增 `cases` 等全部表並把 `user_version` 設為 2，原檔位元組改變。新 CLI 的預設是工作目錄下的 `local-data/psychtool.db`，也就是舊庫的檔名，所以在舊系統的資料夾執行新 CLI 就會走到這條路徑。
+- 新增 `psychtool_next/adapters/store/location.py`：`resolve_db_path(env)` 與 `DEFAULT_DB_PATH`（倉庫根目錄下的 `local-data/psychtool_next.db`，與工作目錄無關）。`PSYCHTOOL_DB_PATH` 兩邊都能覆寫，空白值視為未設。`psychtool_next/interfaces/cli/settings.py` 與 `psychtool_next/interfaces/server/config.py` 都改為呼叫它，不再各自定義預設值；`ServerConfig.db_path` 預設與 `server.config.DEFAULT_DB_PATH` 名稱保留。
+- `psychtool_next/adapters/store/schema.py` 新增 `check_store_file(path)`，`CaseStore.__init__` 在任何 `PRAGMA` 與遷移之前呼叫：缺檔或 0 位元組視為新庫；其餘以唯讀連線檢查（沒有 `-wal` 內容時用 `immutable=1`，因為連唯讀連線也會替 WAL 模式的檔案建立 `-shm` 與 `-wal`；有非空 `-wal` 時用 `mode=ro` 以看到其中的頁面）。必須同時有 `cases`、`materials`、`claims`、`sections`、`staged_requests`、`audit_entries` 六張表且版本 ≥ 1；否則拋新的 `NotACaseStoreError`（`StoreError` 子類，訊息固定為 `file is not a psychtool_next case store`，不含路徑或內容）。簽名表的差異：舊庫是 `audit_log`、`egress_requests`，新庫是 `audit_entries`、`staged_requests`。通過簽名但版本大於 `SCHEMA_VERSION` 的新實作庫仍拋 `SchemaTooNewError`，現在也發生在 WAL 切換之前。無法以 SQLite 開啟的檔案同樣視為 `NotACaseStoreError`。
+- 新增 `tests/next/test_db_location.py`（13 項）：CLI 與伺服器預設相同（含 `chdir` 後不變、絕對路徑、檔名為 `psychtool_next.db`、不是舊檔名）；環境變數覆寫對兩者生效；空白值回到預設；舊庫（WAL 與回滾日誌兩種）被拒絕且資料夾內每個檔案的 SHA-256 不變；舊庫仍被舊連線持有、`-wal` 尚未清空時被拒絕且主檔與 `-wal` 位元組不變；外來 SQLite 檔與非 SQLite 檔被拒絕且位元組不變、訊息不含檔案內容；缺檔與空檔成為新庫；自己的庫可重開，版本被調高時仍是 `SchemaTooNewError`；CLI `case list` 對舊庫以退出碼 1 結束、輸出固定訊息、不含路徑、不寫檔。舊庫由測試內以舊 `SqliteStore` 建立（舊類別沒有 `close()`，測試用 `_connect().close()` 釋放鎖）。
+- 變異驗證（`python -B`，每次改壞一處、跑 `tests/next/test_db_location.py -x`、還原；腳本用位元組讀寫，避免改行尾）：不呼叫 `check_store_file` → 失敗（舊庫得到 `SchemaTooNewError` 而非 `NotACaseStoreError`）；簽名檢查改成永遠通過 → 失敗；去掉 `immutable=1` → 失敗（資料夾多出 `-shm`、`-wal`）；預設檔名改回 `psychtool.db` → 失敗；CLI 改回自有預設 → 失敗。五項都變紅，已還原。第一次變異腳本用文字模式寫回，把 `case_store.py` 轉成 CRLF；我已轉回 LF，並以位元組計數確認 `schema.py`、`case_store.py`、`location.py`、`settings.py` 的 CR 數為 0。
+- 文件：三份 README（繁、簡、英）的儲存說明同步改為「共用解析器、預設相同、非新庫被拒絕」，「下一步」第 8 項刪去路徑不一致，只剩 `LegacyImporter` 沒有 CLI 入口；`HANDOFF.md` 的資料庫路徑條目與 ADR 0029 的資料庫段落改為現況。**過去的 WORKLOG 條目（任務 10.2「預設資料庫路徑不一致」）是歷史記錄，不改寫；以本條為準，該項已解決。**
+- 清理：刪除 `.context/smoke.ps1`、`.context/smoke.py`、`.context/wl-diff.txt`、`.context/wl-tail.txt`（前幾個任務遺留的暫存檔，上方條目已記為暫存）。沒有動使用者的檔案。
+### 實際核驗結果
+環境：以下全部在清除所有 `PSYCHTOOL_*` 之後執行（開始時清掉了 `PSYCHTOOL_API_KEY`、`PSYCHTOOL_BASE_URL`、`PSYCHTOOL_MODEL`）。
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed!，退出碼 0。
+- `.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 81 files already formatted，退出碼 0。
+- `.venv\Scripts\mypy` → Success: no issues found in 81 source files，退出碼 0。
+- `.venv\Scripts\lint-imports` → Analyzed 102 files, 419 dependencies；Contracts: 3 kept, 0 broken，退出碼 0。
+- `.venv\Scripts\python -m tools.planlint` → `planlint: 0 finding(s), 69 baselined`，退出碼 0（README 與 WORKLOG 修改後執行）。
+- `.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → `planlint: 0 finding(s), 69 baselined`，退出碼 0。
+- `.venv\Scripts\pytest tests/next tests/planlint -q` → 1286 passed, 1 warning（約 48 秒），退出碼 0。
+- `.venv\Scripts\pytest tests/parity -q`（`PSYCHTOOL_IMPL` 未設，舊實作）→ 65 passed, 1 warning，退出碼 0。
+- `$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q` → 64 passed, 1 xfailed, 1 warning，退出碼 0。xfail 是 R10.5 記錄的有意差異 `test_parity_egress::test_model_output_with_identifiers_is_blocked_without_echo`。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider`（清環境）→ 12 failed, 2240 passed, 7 warnings（約 3 分 50 秒）。12 項與任務 10.2 條目記錄的 Windows 既有失敗逐一相同，沒有新增：`test_debug_tracebacks::test_subprocess_debug_on_shows_traceback`（子行程逾時）、`test_launcher::test_command_script_is_executable_and_unix_line_endings`（CRLF）、`test_selfcheck::test_disk_encryption_linux_dm_crypt` 與 `..._linux_plain_device`（`/proc/mounts`）、`test_send_lock_recovery` 3 項與 `test_store_durability` 2 項（`signal.SIGKILL` 在 Windows 不存在）、`test_server_transport::test_default_send_path_uses_fake_transport_without_network`（本機 socket）、`test_spotcheck` 2 項（SQLite 檔鎖 WinError 32）。通過數比上次的 2227 多 13，正是本任務新增的 13 項。
+- web2（工作目錄 `web2`）：`bun run typecheck` → 退出碼 0；`bun run lint` → 退出碼 0；`bun test src` → 54 pass, 0 fail, 7 files；`bun run build` → 第一次因 `EPERM, Permission denied: ...\web2\dist\assets`（vite 清空輸出目錄時）失敗，退出碼 1，原因未查明，推測是暫時的檔案占用；沒有改任何東西直接重跑，通過（51 modules，退出碼 0）。
+- `$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e --reporter=list,junit` → 40 passed (52.1s)，退出碼 0。4181 埠先確認沒有監聽；為了同時產生證據檔，在 `bun run e2e` 後加了 `--reporter=list,junit` 並設 `PLAYWRIGHT_JUNIT_OUTPUT_NAME`。對比度稽核 1440x900 與 1024x768 各量 945／977 項、0 失敗；視覺差異 1440x900、1280x800、1024x768 皆 0.00%（門檻 2%）。
+- 舊 `web/`（程式未動）：`bun test` → 236 pass, 0 fail, 16 files；`bun run build` → 通過（55 modules），退出碼 0。
+- 證據載入器：以 `--junitxml` 重新產生 `.context/parity/parity-new.xml`（64 passed, 1 xfailed）與 `.context/parity/next.xml`（1286 passed），e2e 產生 `.context/parity/workbench-e2e.xml`，再執行 `.venv\Scripts\python -m psychtool_next.application.parity_results .context/parity/parity-new.xml .context/parity/next.xml .context/parity/workbench-e2e.xml` → 十二項 capability 全為 `configured=new active=new`（case_store 86、citecheck 76、claims 10、cli 60、egress_flow 38、ingest_upload 42、legacy_importer 30、section_service 34、server 93、transports 218、tui 8、workbench 40 項檢查），並列出一項 xfail 有意差異（R10.5），退出碼 0。`.context/parity/` 在 `.gitignore`。
+- 入口：`.venv\Scripts\psychtool.exe --help` 與 `psychtool-legacy.exe --help` 退出碼皆為 0；`psychtool-server.exe` 與 `psychtool-legacy-server.exe` 存在（沒有啟動）。
+- 未跑：`gitleaks`（本機沒有安裝，`Get-Command gitleaks` 為 False，只在 CI 執行）；`.github/workflows/ci.yml` 沒有在 GitHub 上跑過；Linux 上的全量與視覺基準。
+- 未提交、未推送。
+### 未解決事項
+- **追溯缺口（沒有自動化測試或檢查證據的需求）**。方法：只對 `tests/`、`tools/planlint/`、`web2/e2e/`、`.github/workflows/ci.yml` 與 `pyproject.toml` 做搜尋比對，不是逐條驗收標準審計單元測試，所以未列出的條目只表示「有找到對應檢查或任務級測試」，不保證每一條都逐字覆蓋。缺口：
+  - R1.5：沒有檢查舊入口仍可執行，也沒有檢查 WORKLOG 記錄了最終切換。只有間接證據：舊測試套件與舊 parity 通過，`psychtool-legacy --help` 手動退出碼 0。
+  - R2.2、R2.3：planlint 沒有規則要求行為變更連結需求編號、測試與 WORKLOG 條目；CI 只執行 planlint。屬流程要求，沒有閘門。
+  - R3.6、R3.8：`ci.yml` 有對應步驟，但沒有在 CI 上實跑；`gitleaks` 本機未跑。
+  - R3.7：`uv.lock`、`web/bun.lock`、`web2/bun.lock` 存在，CI 用 `--frozen`；沒有測試檢查。
+  - R4.11：planlint 的 claims 規則只掃文件，e2e 只檢查 UI 在各流程狀態沒有 HIPAA 合規宣稱；日誌沒有檢查。
+  - R6.7：沒有檢查元件不含原始色值（只有 `DESIGN.md` 與 `tokens.css` 的比對，即 R6.13）。
+  - R6.14：沒有檢查 UI 文字為英文。
+  - R7.1：沒有測試檢查 `psychtool` 與 `psychtool-server` 入口（只有 `pyproject.toml` 的宣告與手動 `--help`）。
+  - R8.1：「區分已實作與設計目標」沒有機器檢查。
+  - R9.1：「實作前先有 Plan_Record」是流程，沒有機器檢查；`tools/planlint/solutions.py` 的說明文字寫涵蓋 9.1，但我沒有逐項確認對應測試。
+- **選用的屬性測試（任務 3.2、3.4、3.6、4.2、4.4、4.6、6.2、6.4、6.6、6.8）全部未做**，Property 1 到 18 沒有一項以屬性測試實作（`tests/next` 內沒有 Hypothesis 的 `@given`；web2 只有一項 fast-check 工具鏈樣例）。對應需求仍有範例測試與差分測試覆蓋。
+- **未追蹤暫存檔**（`git status`）：已刪 `.context/smoke.*`、`.context/wl-*.txt`。仍在，建議處理但我沒有動：`.scratch/preview/`（8 張 `wired-*`、`demo-1440`、`shell-1440` 截圖，任務 9.x 產生，上方條目已記為未提交）與 `.scratch/r1.txt`、`r2.txt`、`r3.txt`、`full.txt`、`full-raw.txt`（12 月 12 日 19:36 到 20:28 的輸出擷取，來源任務未能從 WORKLOG 確認）：建議刪除或在 `.gitignore` 加 `.scratch/preview/` 與 `.scratch/*.txt`；`.agents/tasks/rename-to-casemoor-plan.md`（今天 05:58，不是這個規格的任務產生的，可能是使用者的檔案，不要刪）；`.context/`（只剩被忽略的 `parity/`）。`.kiro/specs/psychtool-redesign/tasks.md` 與 `tasks.meta.json` 是已修改但未提交，屬於規格狀態。
+- 本任務沒有新增 `docs/solutions/` 的 Learning_Note；這次修正的假設（「版本比新 schema 大就不會被改寫」）以測試與變異驗證作為守門（R9.3）。
+- `LegacyImporter` 仍只有 Python API，沒有 CLI 指令。
+- 全量中的 12 項 Windows 既有失敗仍待在 Linux CI 確認。
+- 未提交、未推送。

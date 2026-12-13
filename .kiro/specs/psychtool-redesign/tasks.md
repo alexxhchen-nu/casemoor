@@ -132,7 +132,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
   - [x] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption
     - _Requirements: 9.2, 9.3_
 
-- [~] 11. Final checkpoint
+- [x] 11. Final checkpoint
   - Run all Quality_Gate checks and the Parity_Suite; ensure everything passes and ask the user if questions arise.
 
 ## Task Dependency Graph

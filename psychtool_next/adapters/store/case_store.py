@@ -53,7 +53,7 @@ from psychtool_next.adapters.store.records import (
     StagedHistoryRecord,
     StagedRequestRecord,
 )
-from psychtool_next.adapters.store.schema import migrate
+from psychtool_next.adapters.store.schema import check_store_file, migrate
 from psychtool_next.domain.egress import EgressState, can_transition
 from psychtool_next.domain.egress import content_hash as egress_hash
 
@@ -117,6 +117,8 @@ class CaseStore:
     def __init__(self, path: str | Path, *, clock: Clock = _utc_now) -> None:
         self._clock = clock
         self._batch_open = False
+        # Read-only look first: a foreign file must not see the WAL switch or a migration.
+        check_store_file(path)
         self._conn = sqlite3.connect(str(path), isolation_level=None)
         try:
             self._conn.execute("PRAGMA foreign_keys = ON")

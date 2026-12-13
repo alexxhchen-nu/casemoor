@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from psychtool_next.adapters.store import DEFAULT_DB_PATH, resolve_db_path
 from psychtool_next.adapters.transports import TransportRefused, vertex_openapi_base_url
 from psychtool_next.domain.egress import Transport
 from psychtool_next.domain.profile_policy import (
@@ -37,7 +38,6 @@ DEFAULT_PORT: Final = 8000
 MIN_TOKEN_LENGTH: Final = 32
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[3]
-DEFAULT_DB_PATH: Final = REPO_ROOT / "local-data" / "psychtool_next.db"
 DEFAULT_WEB_DIST: Final = REPO_ROOT / "web2" / "dist"
 
 
@@ -94,7 +94,6 @@ def load_config(env: Mapping[str, str] | None = None) -> ServerConfig:
     )
     if transport not in TRANSPORTS:
         raise ConfigError("unknown_transport")
-    db_override = source.get("PSYCHTOOL_DB_PATH")
     token = source.get("PSYCHTOOL_SESSION_TOKEN") or None
     if token is not None and len(token) < MIN_TOKEN_LENGTH:
         raise ConfigError("session_token_too_short")
@@ -107,7 +106,7 @@ def load_config(env: Mapping[str, str] | None = None) -> ServerConfig:
         except TransportRefused as refused:
             raise ConfigError(refused.reason) from None
     return ServerConfig(
-        db_path=Path(db_override) if db_override else DEFAULT_DB_PATH,
+        db_path=resolve_db_path(source),
         profile=profile,
         transport=transport,
         base_url=base_url,
