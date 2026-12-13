@@ -2292,3 +2292,18 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `*` 在 `fnmatch` 會跨目錄，`docs/archive/*` 與 `.kiro/specs/*` 因此涵蓋所有子路徑；`docs/adr/00[0-2][0-9]-*.md` 也會涵蓋不存在的 `0000`。
 - 非 git 檢出（例如下載的原始碼壓縮包）執行 planlint 時，本規則靜默不掃。
 - 未提交、未推送。
+
+## 2026-12-13 10:25 -06:00 — 任務 6.1 後續：修復乾淨檢出下的 legacy import 測試失敗（PR #28）
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- 根因：	ests/fixtures/legacy_store/json_workspace/ 本機有空目錄 drafts/、eviews/、gress/，git 不追蹤空目錄，乾淨檢出的 copy_workspace 副本沒有這些目錄，	est_json_drafts_and_reviews_have_no_place[drafts|reviews] 寫 d1.v1.json 時拋 FileNotFoundError。
+- 修復（提交 d8686e4）：只在 	ests/next/test_legacy_import.py 寫檔前加 (ws / directory).mkdir(parents=True, exist_ok=True)。測試意圖是「工作區內存在 drafts／reviews 條目」，斷言（ield_without_place 與欄位名）未改，沒有加 .gitkeep。
+- 掃描其他 fixture 測試：fixtures 下僅 json_workspace 有 3 個空目錄；gress/ 沒有測試引用；	ests/next/test_next_cli.py 的 _json_workspace 自行 mkdir；legacy_fixtures.fingerprint() 只計檔案。未發現其他同類假設。
+- 未改動 ssets/readme/*.svg、web2/src/styles/tokens.css、web2/public/、DESIGN.md 樣式。未改遠端名稱，未合併。
+### 實際核驗結果
+- 乾淨 worktree（git worktree add 到 %TEMP% 下，用本倉庫 .venv python，cwd 為 worktree）：修復前 	ests/next/test_legacy_import.py 2 failed（即上述兩項，FileNotFoundError）；套用修復後該檔與 	ests/next/test_next_cli.py 全部通過。worktree 已移除並 prune。
+- 本機 .venv\Scripts\pytest tests -q -p no:cacheprovider：全部通過、無失敗；.venv\Scripts\python -m tools.planlint → 0 finding(s), 70 baselined。
+- 已推送 ename/casemoor（ba724e6..d8686e4）；gh pr checks 28 --watch：quality、secret-scan、test、web2 全部 pass（pull_request 與 push 兩組執行都是）。
+### 未解決事項
+- 遠端改名（任務 6.2）未做，PR #28 未合併。
+- 本條目在後續提交中加入，其提交號見 git log。
