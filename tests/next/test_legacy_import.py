@@ -684,6 +684,8 @@ def test_unknown_json_key_aborts_without_echoing_the_key(tmp_path: Path) -> None
 @pytest.mark.parametrize("directory", ["drafts", "reviews"])
 def test_json_drafts_and_reviews_have_no_place(tmp_path: Path, directory: str) -> None:
     ws = _json_workspace(tmp_path)
+    # git does not track empty directories, so a clean checkout has no drafts/ or reviews/.
+    (ws / directory).mkdir(parents=True, exist_ok=True)
     (ws / directory / "d1.v1.json").write_text("{}", encoding="utf-8")
     error = _abort_of(LegacyImporter(tmp_path / "new.sqlite3"), "import_json_workspace", ws)
     assert (error.reason, error.field) == ("field_without_place", directory)
