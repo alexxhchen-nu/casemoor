@@ -39,3 +39,5 @@ EW Report Template.pdf
 .superpowers/
 
 .context/compound-engineering/
+# Generated parity evidence (JUnit XML); regenerate, never commit
+.context/parity/

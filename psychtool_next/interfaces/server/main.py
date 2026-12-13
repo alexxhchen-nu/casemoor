@@ -8,8 +8,8 @@ uvicorn logs the traceback of an exception that escapes the app, and that text c
 quote request data. ``main`` therefore runs uvicorn with a filter that reduces such
 records to the exception type name (ADR 0012).
 
-The ``psychtool-server`` console script is not switched to this module here; the
-cutover is task 10.1.
+The ``psychtool-server`` console script points here (cutover, task 10.1). The
+Legacy_System stays runnable as ``psychtool-legacy-server``.
 """
 
 from __future__ import annotations

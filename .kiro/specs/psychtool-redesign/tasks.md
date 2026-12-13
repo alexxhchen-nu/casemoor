@@ -124,7 +124,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12_
 
 - [ ] 10. Cutover and documentation
-  - [-] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
+  - [x] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
     - _Requirements: 1.2, 1.4_
   - [~] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
     - _Requirements: 2.2, 2.4, 8.1, 8.2, 8.3_

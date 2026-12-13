@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // One full-path e2e against the real backend serving the built SPA.
-// The webServer below starts `uv run psychtool-server` (uvicorn on
+// The webServer below starts `uv run psychtool-legacy-server` (uvicorn on
 // 127.0.0.1:8000) against a fresh temp SQLite database; the server defaults
 // to the offline FakeTransport, so no API key or network access is needed.
 
@@ -42,7 +42,7 @@ export default defineConfig({
   },
   webServer: {
     // The backend must serve the built SPA: run `bun run build` in web/ first.
-    command: 'uv run psychtool-server',
+    command: 'uv run psychtool-legacy-server',
     cwd: '..',
     url: 'http://127.0.0.1:8000/api/health',
     reuseExistingServer: false,

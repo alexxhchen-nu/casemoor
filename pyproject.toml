@@ -24,15 +24,20 @@ dev = [
 ]
 
 [project.scripts]
-psychtool = "psychtool.cli.app:app"
-psychtool-server = "psychtool.server.main:main"
+psychtool = "psychtool_next.interfaces.cli.app:app"
+psychtool-server = "psychtool_next.interfaces.server.main:main"
+psychtool-legacy = "psychtool.cli.app:app"
+psychtool-legacy-server = "psychtool.server.main:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["psychtool*"]
+include = ["psychtool", "psychtool.*", "psychtool_next", "psychtool_next.*"]
+
+[tool.setuptools.package-data]
+psychtool_next = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

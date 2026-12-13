@@ -1781,7 +1781,7 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 未提交、未推送。
 
 ## 2026-12-13 04:15 -06:00 (America/Chicago) — 任務 10.1 第 1 部分：CLI 與伺服器共用同一個外發請求建構器（切換前置修正；未做切換）
-執行模型：Kiro（子代理）。
+**執行模型**：Kiro（子代理）。
 
 ### 變更
 - 接手上次中斷的未提交工作，讀過 `git diff` 與新檔後判定實作與測試已完整，只補 lint／型別。沒有 checkout／reset／stash。
@@ -1809,4 +1809,42 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 第 2 部分（切換：`capabilities.json`、console-script）尚未做；`parity_results.py` 尚未被使用也沒有專屬測試。
 - CLI 的 `model` 預設為空字串（未設 `PSYCHTOOL_MODEL`）；伺服器用 `config.model`。同一輸入下兩者只在設定相同時位元組相同，測試已將兩邊設為同值。
 - 10.3 評審中 CLI 的兩項未解項與 GET 500 項，經本次修正後均已處理；`docs/solutions/` 與 `CODING_STANDARDS.md` 未更新（沒有新規則，既有「固定型別錯誤」條款已涵蓋）。
+- 未提交、未推送。
+## 2026-12-13 05:45 -06:00 (America/Chicago) — 任務 10.1 第 2 部分：切換（capabilities 設為 `new`、console-script 切換、parity 證據載入器）
+**執行模型**：Kiro（子代理）。
+### 變更
+- 接手上次中斷的未提交工作：讀過 `git diff`、新檔與本檔尾端後判定：`capabilities.json`、`parity_checks.json`、`tests/next/test_parity_results.py`、launcher、`pyproject.toml`、`tests/parity/README.md` 大致完整；缺的是 lint 修正、`packages.find` 明列 `psychtool_next`、環境污染排除、全量核驗與本條目。沒有 checkout／reset／stash；未改 `psychtool/`、`web/` 的程式（R1.5）。
+- `psychtool_next/capabilities.json`（手寫設定，入庫）：十二個 capability 全部設為 `new`：case_store、ingest_upload、claims、section_service、egress_flow、transports、citecheck、legacy_importer、server、cli、tui、workbench。依據見下方「證據」與 10.3 條目的 `Review:`（planlint 逐一核對）。
+- `psychtool_next/parity_checks.json`（手寫設定，入庫）：capability → JUnit `classname` 前綴的對照。判定為設定而不是產出：內容是人決定「哪些測試算這個 capability 的證據」，不隨執行變化，審閱者要在 diff 看到它。生成的 JUnit XML 才是產出，放在 `.context/parity/`，並已在 `.gitignore` 加入窄條目 `.context/parity/`（`git check-ignore -v .context/parity/x` → `.gitignore:43:.context/parity/`）。
+- `psychtool_next/application/parity_results.py`：JUnit XML → `CapabilityRouter`。對照表的任一前綴沒有結果即紅（不會靜默變綠）；failed／error／skipped 皆紅；strict xfail 另列為 intentional difference（R10.5），不算失敗。`python -m psychtool_next.application.parity_results XML...` 印出每個 capability 的決定，`new` 退回 `legacy` 時退出碼 1。
+- `tests/next/test_parity_results.py`（9 項）：狀態分類、xfail 不算紅、failed／skipped 變紅並點名、無結果的前綴為紅、紅時 router 退回 legacy 且帶出失敗檢查、對照檔格式拒絕、現行設定與對照表鍵一致且每個 capability 都有檢查、`main` 在紅時退出 1。另修 ruff：`PASS` 常數改名 `OK_CASE`（S105）、匯入排序、折行。
+- `pyproject.toml`：console-script `psychtool` → `psychtool_next.interfaces.cli.app:app`、`psychtool-server` → `psychtool_next.interfaces.server.main:main`、`psychtool-legacy` → `psychtool.cli.app:app`、`psychtool-legacy-server` → `psychtool.server.main:main`；`packages.find` 明列 `psychtool`、`psychtool.*`、`psychtool_next`、`psychtool_next.*`；`package-data` 納入 `psychtool_next/*.json`。`uv.lock` 不需變動（`uv lock --check` 通過）；`uv sync --frozen --extra dev` 後四個 exe 都在 `.venv\Scripts`。
+- Launchers（`Start Psychtool.cmd`／`.command`）：`uv run psychtool-server`、`psychtool-server.exe` 路徑現在指向新伺服器；最後的 `python -m` 後備由 `psychtool.server` 改為 `psychtool_next.interfaces.server.main`（該模組有 `__main__` 入口）。新伺服器供應 `web2/dist`。
+- 測試目標變更（共 1 處，均記錄）：`web/playwright.config.ts` 的 `webServer.command` 由 `uv run psychtool-server` 改為 `uv run psychtool-legacy-server`（該 e2e 測的是舊系統與 `web/dist`；註解同步）。`tests/test_cli.py` 用的是 `python -m psychtool`（舊套件模組），不經 console-script 名稱，不需改。其餘 `tests/` 沒有以名稱呼叫 `psychtool` console-script 的項目（grep 核對）。
+- 工作區環境污染：上次中斷的 `.context/smoke.ps1` 在持久 shell 留下 `PSYCHTOOL_PORT=64612`、`PSYCHTOOL_DB_PATH`、`PSYCHTOOL_PROFILE` 等變數，使 `tests/test_startup.py::test_main_prints_self_check_ok_lines` 多出一項失敗（`assert 64612 == 8000`），`test_config` 也受影響。清除所有 `PSYCHTOOL_*` 後重跑，下方數字都是在乾淨環境得到的。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed, 1 warning。
+- `$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q --junitxml=.context/parity/parity-new.xml` → 64 passed, 1 xfailed, 1 warning。
+- `.venv\Scripts\pytest tests/next tests/planlint -q --junitxml=.context/parity/next.xml` → 1273 passed, 1 warning。
+- web2：`$env:PW_CHROMIUM_CHANNEL='chrome'; $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME='..\.context\parity\workbench-e2e.xml'; bun run e2e -- --reporter=list,junit` → 40 passed（先清 4181 埠）。
+- `.venv\Scripts\python -m psychtool_next.application.parity_results .context/parity/parity-new.xml .context/parity/next.xml .context/parity/workbench-e2e.xml` → 退出碼 0；十二個 capability 全部 `configured=new active=new`，檢查數：case_store 86、citecheck 76、claims 10、cli 60、egress_flow 38、ingest_upload 42、legacy_importer 30、section_service 34、server 93、transports 218、tui 8、workbench 40。
+- 無 parity 模組的 capability（citecheck、transports、legacy_importer、tui、workbench；cli 與 server 也各有自己的測試）以 `tests/parity/README.md` 的對照表記錄的差分／單元／e2e 套件為證據；對照表無結果即紅。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 69 baselined（含十二個 `new` 皆有 10.3 條目的 `Review:`）。
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed；`ruff format --check psychtool_next tools/planlint tests/next` → 80 files already formatted；`.venv\Scripts\mypy` → Success: no issues found in 80 source files；`.venv\Scripts\lint-imports` → Contracts: 3 kept, 0 broken。
+- 全量 `.venv\Scripts\pytest tests -q -p no:cacheprovider`（清環境後）→ 12 failed, 2227 passed, 7 warnings。12 項全是既有 Windows 失敗：SIGKILL 5（`test_send_lock_recovery` 3、`test_store_durability` 2）、`/proc/mounts` 2（`test_selfcheck`）、CRLF 1（`test_launcher`）、SQLite 檔鎖 2（`test_spotcheck`）、子行程逾時 1（`test_debug_tracebacks`）、本機 socket 1（`test_server_transport`）。已知 13 項中的 `test_config::test_base_url_and_model_from_file` 在乾淨環境通過（它依賴環境）。沒有新增失敗。
+- 冒煙（真實進入點，`.context/smoke.py`，臨時 DB、fake profile、迴路埠）：`.venv\Scripts\psychtool --help` 與 `.venv\Scripts\psychtool-legacy --help` 皆退出 0。`psychtool-server`（埠 57883）：`/` 200 text/html（web2 `/assets/main-*.js`）、`/api/health` 200、`/api/workspaces` 200 `[]`，已停止。`psychtool-legacy-server`（埠 57893）：`/` 200（`web/dist` 的 `/assets/index-*.js`）、`/api/health` 200、`/api/workspaces` 200 `[]`，已停止。
+### Review:
+- 本次切換依據 10.3 條目 `Review:`（2026-12-13 03:15）逐項評審 case_store、ingest_upload、claims、section_service、egress_flow、transports、citecheck、legacy_importer、server、cli、tui、workbench；本次補上的新證據為上面的 JUnit 載入結果（十二個全綠）。Gate edits：沒有放寬、跳過或刪除既有測試、斷言、閾值、CI 任務或 lint 規則；strict xfail 維持 strict。
+### 有意的差異（R10.5）
+- R4.7：模型輸出含識別碼時，新系統進入「blocked」狀態，舊系統不是；parity 測試 `test_model_output_with_identifiers_is_blocked_without_echo` 為 strict xfail，載入器列為 intentional difference，不算失敗。
+- 零寬字元篩查：新系統比 legacy 嚴（NFKC 之外再去 Cf 字元比對）。
+- 範本 manifest 欄位型別：新系統採嚴格型別。
+### 未解決事項
+- linux 視覺基線尚未入庫；CI 的截圖比對仍是 `continue-on-error`，本機只有 Windows 基線。
+- 差分測試（citecheck、legacy_importer）仍需要 legacy 套件存在；刪除 `psychtool/` 前須另案處理（R1.5 要求保留）。
+- README 三份與 `HANDOFF.md` 仍寫 `uv run psychtool-server` 配 `web/dist`，屬任務 10.2 的文件更新；本次未改。
+- `.context/smoke.py`、`smoke.ps1`、`wl-*.txt` 是上次遺留的未追蹤暫存檔（`.context/` 只有 `parity/` 與 `compound-engineering/` 被忽略），不納入提交。
+- 全量中的 12 項 Windows 既有失敗仍待在 Linux CI 確認。
+### 回退
+- 把 `psychtool_next/capabilities.json` 對應 capability 改回 `legacy`（router 即走舊路徑）；或改用 `psychtool-legacy`／`psychtool-legacy-server`；或還原本次提交。舊套件與 `web/` 完整保留。
 - 未提交、未推送。
