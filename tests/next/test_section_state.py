@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from psychtool_next.domain.section import (
+from casemoor.domain.section import (
     REASON_CLINICIAN_AUTHORED,
     REASON_EMPTY_TEXT,
     REASON_NOT_SAVED,

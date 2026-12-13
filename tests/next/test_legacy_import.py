@@ -2,7 +2,7 @@
 
 The legacy stores are committed synthetic fixtures (``tests/fixtures/legacy_store``,
 written once by a generator removed in casemoor-rename task 3.3; see its README). Each test copies what it needs into ``tmp_path``;
-nothing here imports the legacy ``psychtool`` package.
+nothing here imports the legacy package.
 """
 
 from __future__ import annotations
@@ -15,19 +15,19 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from psychtool_next.adapters.legacy_import import (
+from casemoor.adapters.legacy_import import (
     AUDIT_ACTOR,
     ImportReport,
     LegacyImporter,
     LegacyImportError,
 )
-from psychtool_next.adapters.legacy_import.importer import NOTES
-from psychtool_next.adapters.legacy_import.report import ENTITIES
-from psychtool_next.adapters.legacy_import.source import LEGACY_SCHEMA_VERSION as READER_VERSION
-from psychtool_next.adapters.store import SCHEMA_VERSION, CaseStore
-from psychtool_next.adapters.store import schema as store_schema
-from psychtool_next.adapters.store.case_store import GENESIS_PREV_HASH, entry_hash
-from psychtool_next.domain.egress import EgressState, content_hash
+from casemoor.adapters.legacy_import.importer import NOTES
+from casemoor.adapters.legacy_import.report import ENTITIES
+from casemoor.adapters.legacy_import.source import LEGACY_SCHEMA_VERSION as READER_VERSION
+from casemoor.adapters.store import SCHEMA_VERSION, CaseStore
+from casemoor.adapters.store import schema as store_schema
+from casemoor.adapters.store.case_store import GENESIS_PREV_HASH, entry_hash
+from casemoor.domain.egress import EgressState, content_hash
 from tests.next.legacy_fixtures import RICH_WAL, copy_db, copy_workspace
 
 SECRET = "ZEBRA-MARKER-7731"  # noqa: S105 - a marker that must never appear in errors

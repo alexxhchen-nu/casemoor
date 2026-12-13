@@ -1,6 +1,6 @@
 """S3 "no telemetry": shipped source makes no calls to non-loopback hosts.
 
-Scans the backend package (``psychtool_next``) and the SPA source (``web2/src``
+Scans the backend package (``casemoor``) and the SPA source (``web2/src``
 and ``web2/index.html``; TS/TSX/CSS/HTML) for http(s) URLs. Only loopback hosts are allowed; a remote URL (analytics, CDN, web
 fonts) would also be blocked by the strict CSP at runtime.
 """
@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 SCANNED = [
-    (REPO / "psychtool_next", ("*.py",)),
+    (REPO / "casemoor", ("*.py",)),
     (REPO / "web2" / "src", ("*.ts", "*.tsx", "*.css", "*.html")),
 ]
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}

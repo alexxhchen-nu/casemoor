@@ -6,13 +6,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from psychtool_next.adapters.store import CaseStore, InvalidIdentifierError
-from psychtool_next.application.sections import (
+from casemoor.adapters.store import CaseStore, InvalidIdentifierError
+from casemoor.application.sections import (
     ACTION_SAVE,
     ACTION_STORE_MODEL_OUTPUT,
     SectionService,
 )
-from psychtool_next.domain.section import GenerationRefused, SectionError
+from casemoor.domain.section import GenerationRefused, SectionError
 
 
 @pytest.fixture

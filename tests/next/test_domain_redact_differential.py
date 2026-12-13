@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 import pytest
-from psychtool_next.domain import redact as new
+from casemoor.domain import redact as new
 from tests.next import oracle_fixtures as oracle
 from tests.next.domain_corpus import IDENTIFIER_TEXTS, NAME_SETS
 

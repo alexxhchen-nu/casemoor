@@ -12,8 +12,8 @@ legacy-differential lists.
 from __future__ import annotations
 
 import pytest
-from psychtool_next.domain import protected as new
-from psychtool_next.domain.material import Passage as NewPassage
+from casemoor.domain import protected as new
+from casemoor.domain.material import Passage as NewPassage
 from tests.next import oracle_fixtures as oracle
 from tests.next.domain_corpus import PROTECTED_TEXTS
 

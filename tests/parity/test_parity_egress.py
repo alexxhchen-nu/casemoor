@@ -216,7 +216,7 @@ def test_error_bodies_do_not_echo_text_or_secrets(harness, client):
             assert secret not in encoded
 
 
-# Intentional difference from the removed legacy system (psychtool-redesign R4.7 / R10.5,
+# Intentional difference from the removed legacy system (redesign spec R4.7 / R10.5,
 # recorded in WORKLOG.md): after a blocked model output the legacy request stayed "sent";
 # the rebuilt system records the terminal state "blocked" and refuses resend.
 def test_model_output_with_identifiers_is_blocked_without_echo(harness, client):

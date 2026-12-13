@@ -30,7 +30,7 @@ Audit, clean up, retire the legacy implementation, then rename to Casemoor. All 
   - Ensure the full suite, parity, import contracts, planlint and web2 e2e pass; ask the user if questions arise.
 
 - [ ] 5. Rename to Casemoor
-  - [-] 5.1 Rename `psychtool_next` to `casemoor`, the project and entry points, the `CASEMOOR_` variables with a fixed warning for `PSYCHTOOL_` variables, and brand text in banner, dashboard and web2
+  - [x] 5.1 Rename `psychtool_next` to `casemoor`, the project and entry points, the `CASEMOOR_` variables with a fixed warning for `PSYCHTOOL_` variables, and brand text in banner, dashboard and web2
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
   - [~] 5.2 Change the default database to `local-data/casemoor.db` with a migration prompt and a `casemoor db migrate` command that copies and verifies
     - _Requirements: 5.1, 5.2, 5.3, 5.4_

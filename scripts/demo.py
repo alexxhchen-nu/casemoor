@@ -1,11 +1,11 @@
-"""psychtool 端到端 demo：合成个案 TRAIN-A 完整跑一遍（重建后的 ``psychtool_next``）。
+"""casemoor 端到端 demo：合成个案 TRAIN-A 完整跑一遍（重建后的 ``casemoor``）。
 
 用法：
     python scripts/demo.py
 
-模型起草没有默认第三方端点。只有显式的本机 ``PSYCHTOOL_BASE_URL``
+模型起草没有默认第三方端点。只有显式的本机 ``CASEMOOR_BASE_URL``
 （例如 ``http://127.0.0.1:11434/v1``）才会被 http 传输接受；未设置或非本机时
-脚本失败退出，不会送出。密钥从环境变量 ``PSYCHTOOL_API_KEY`` 读取（api_key
+脚本失败退出，不会送出。密钥从环境变量 ``CASEMOOR_API_KEY`` 读取（api_key
 不入库）。全程只处理合成材料，数据库建在临时目录。这不是 HIPAA 合规证明。
 """
 from __future__ import annotations
@@ -16,13 +16,13 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from psychtool_next.adapters.store import CaseStore, StagedHistoryRecord
-from psychtool_next.adapters.transports import build_transport
-from psychtool_next.application.egress_flow import EgressFlow
-from psychtool_next.domain.profile_policy import is_local_endpoint
-from psychtool_next.interfaces.cli import egress_flow, ingest
-from psychtool_next.interfaces.cli.settings import Settings
-from psychtool_next.interfaces.tui.viewmodel import load_dashboard
+from casemoor.adapters.store import CaseStore, StagedHistoryRecord
+from casemoor.adapters.transports import build_transport
+from casemoor.application.egress_flow import EgressFlow
+from casemoor.domain.profile_policy import is_local_endpoint
+from casemoor.interfaces.cli import egress_flow, ingest
+from casemoor.interfaces.cli.settings import Settings
+from casemoor.interfaces.tui.viewmodel import load_dashboard
 
 CASE = "TRAIN-A"
 SECTION = "history"
@@ -47,7 +47,7 @@ MATERIALS = (
 
 
 def _refuse_non_local() -> None:
-    print("⚠  http 传输拒绝非本机端点。请显式设置本机 PSYCHTOOL_BASE_URL，已停止模型起草。")
+    print("⚠  http 传输拒绝非本机端点。请显式设置本机 CASEMOOR_BASE_URL，已停止模型起草。")
     raise SystemExit(1)
 
 
@@ -58,8 +58,8 @@ def main() -> None:
     args = parser.parse_args()
 
     # No third-party default. An unset base URL must not become a remote send.
-    explicit_base = os.environ.get("PSYCHTOOL_BASE_URL", "").strip()
-    api_key = os.environ.get("PSYCHTOOL_API_KEY")
+    explicit_base = os.environ.get("CASEMOOR_BASE_URL", "").strip()
+    api_key = os.environ.get("CASEMOOR_API_KEY")
     can_generate = bool(
         api_key
         and args.synthetic_auto
@@ -67,7 +67,7 @@ def main() -> None:
         and args.approval_reason.strip()
     )
     if not api_key:
-        print("⚠  未设置 PSYCHTOOL_API_KEY，跳过真实模型起草（只演示到候选陈述）")
+        print("⚠  未设置 CASEMOOR_API_KEY，跳过真实模型起草（只演示到候选陈述）")
     elif not can_generate:
         print("⚠  模型起草要求 --synthetic-auto 与非空 --approval-reason，已跳过")
 
@@ -78,7 +78,7 @@ def main() -> None:
         transport="http" if explicit_base else "fake",
         base_url=explicit_base,
         db_path=workdir / "demo.db",
-        model=os.environ.get("PSYCHTOOL_MODEL", ""),
+        model=os.environ.get("CASEMOOR_MODEL", ""),
     )
     store = CaseStore(settings.db_path)
     try:

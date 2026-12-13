@@ -6,7 +6,7 @@ export const OFFLINE_MESSAGE =
 export const SAVE_FAILURE_MESSAGE =
   "We couldn't save this section. Your text is still here. Copy it somewhere safe, then try Save again."
 export const SERVICE_NOT_RUNNING_MESSAGE =
-  "The writing workspace isn't running on this computer. Double-click Start Psychtool, then reload this page. If that doesn't help, ask the person who installed it."
+  "The writing workspace isn't running on this computer. Double-click Start Casemoor, then reload this page. If that doesn't help, ask the person who installed it."
 
 /** When the workspace cannot be reached at startup, prefer the offline copy if the browser is offline. */
 export function initialLoadErrorMessage(online: boolean): string {

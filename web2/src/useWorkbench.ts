@@ -45,7 +45,7 @@ export interface Note {
 export type NoteKey = 'case' | 'material' | 'claims' | 'section' | 'request'
 type Notes = Partial<Record<NoteKey, Note | null>>
 
-const STORAGE_KEY = 'psychtool.case'
+const STORAGE_KEY = 'casemoor.case'
 
 function readStoredCase(): string | null {
   try {

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from psychtool_next.domain.egress import (
+from casemoor.domain.egress import (
     TERMINAL_STATES,
     DeliveryUncertainError,
     EgressApprovalError,

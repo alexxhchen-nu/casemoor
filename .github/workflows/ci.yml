@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The e2e starts the real new server (psychtool_next), so Python is needed,
+      # The e2e starts the real new server (casemoor), so Python is needed,
       # set up exactly as in the test job.
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -141,7 +141,7 @@ jobs:
         if: ${{ inputs.update_baselines }}
         working-directory: web2
         env:
-          PSYCHTOOL_UPDATE_BASELINES: '1'
+          CASEMOOR_UPDATE_BASELINES: '1'
         run: bunx playwright test e2e/visual.e2e.ts
 
       - name: Upload generated baselines

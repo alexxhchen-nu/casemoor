@@ -15,7 +15,7 @@ test('agreed screenshot-diff threshold is 2% at the three viewports', () => {
 })
 
 test('a missing baseline fails unless regeneration is requested explicitly', () => {
-  expect(src).toContain("process.env['PSYCHTOOL_UPDATE_BASELINES'] === '1'")
+  expect(src).toContain("process.env['CASEMOOR_UPDATE_BASELINES'] === '1'")
   expect(src).toMatch(/expect\(\s*existsSync\(file\),/)
   expect(src).toContain('.toBe(true)')
 })

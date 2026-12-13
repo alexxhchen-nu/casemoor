@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from psychtool_next.adapters.store import (
+from casemoor.adapters.store import (
     SCHEMA_VERSION,
     CaseStore,
     NewDimension,
@@ -19,7 +19,7 @@ from psychtool_next.adapters.store import (
     SchemaTooNewError,
     StoreConflictError,
 )
-from psychtool_next.adapters.store import schema as store_schema
+from casemoor.adapters.store import schema as store_schema
 
 H = "a" * 64
 

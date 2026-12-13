@@ -12,14 +12,14 @@ from __future__ import annotations
 import time
 
 import pytest
-from psychtool_next.domain import categorize as new_cat
-from psychtool_next.domain import extract as new_ext
-from psychtool_next.domain.evidence import evidence_id as new_evidence_id
-from psychtool_next.domain.material import Material as NewMaterial
-from psychtool_next.domain.material import Passage as NewPassage
-from psychtool_next.domain.spans import Span as NewSpan
-from psychtool_next.domain.spans import span_text as new_span_text
-from psychtool_next.domain.spans import verify_quote as new_verify_quote
+from casemoor.domain import categorize as new_cat
+from casemoor.domain import extract as new_ext
+from casemoor.domain.evidence import evidence_id as new_evidence_id
+from casemoor.domain.material import Material as NewMaterial
+from casemoor.domain.material import Passage as NewPassage
+from casemoor.domain.spans import Span as NewSpan
+from casemoor.domain.spans import span_text as new_span_text
+from casemoor.domain.spans import verify_quote as new_verify_quote
 from tests.next import oracle_fixtures as oracle
 from tests.next.domain_corpus import (
     TRICKY_QUOTES,

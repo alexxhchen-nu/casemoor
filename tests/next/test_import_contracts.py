@@ -26,8 +26,8 @@ def _run(cwd: Path) -> subprocess.CompletedProcess[str]:
 
 def _temp_copy(tmp_path: Path) -> Path:
     shutil.copytree(
-        ROOT / "psychtool_next",
-        tmp_path / "psychtool_next",
+        ROOT / "casemoor",
+        tmp_path / "casemoor",
         ignore=shutil.ignore_patterns("__pycache__"),
     )
     shutil.copy(ROOT / ".importlinter", tmp_path / ".importlinter")
@@ -42,16 +42,16 @@ def test_real_repo_passes() -> None:
 @pytest.mark.parametrize(
     ("layer_file", "offending", "expected"),
     [
-        ("domain/bad.py", "from psychtool_next import application\n", "psychtool_next.application"),
-        ("application/bad.py", "from psychtool_next import adapters\n", "psychtool_next.adapters"),
-        ("adapters/bad.py", "from psychtool_next import interfaces\n", "psychtool_next.interfaces"),
+        ("domain/bad.py", "from casemoor import application\n", "casemoor.application"),
+        ("application/bad.py", "from casemoor import adapters\n", "casemoor.adapters"),
+        ("adapters/bad.py", "from casemoor import interfaces\n", "casemoor.interfaces"),
     ],
 )
 def test_inward_layer_violation_is_reported(
     tmp_path: Path, layer_file: str, offending: str, expected: str
 ) -> None:
     root = _temp_copy(tmp_path)
-    (root / "psychtool_next" / layer_file).write_text(offending, encoding="utf-8")
+    (root / "casemoor" / layer_file).write_text(offending, encoding="utf-8")
     result = _run(root)
     assert result.returncode != 0
     assert "BROKEN" in result.stdout
@@ -61,7 +61,7 @@ def test_inward_layer_violation_is_reported(
 @pytest.mark.parametrize("module", ["fastapi", "sqlite3", "typer", "textual"])
 def test_domain_forbidden_external_import_is_reported(tmp_path: Path, module: str) -> None:
     root = _temp_copy(tmp_path)
-    (root / "psychtool_next" / "domain" / "bad.py").write_text(
+    (root / "casemoor" / "domain" / "bad.py").write_text(
         f"import {module}\n", encoding="utf-8"
     )
     result = _run(root)
@@ -75,30 +75,31 @@ def test_domain_forbidden_external_import_is_reported(tmp_path: Path, module: st
         "import psychtool.core.extract\n",
         "from psychtool.core import extract\n",
         "import psychtool\n",
+        "import psychtool_next\n",
+        "from psychtool_next.domain import spans\n",
     ],
 )
 @pytest.mark.parametrize(
     "layer_file", ["domain/bad.py", "application/bad.py", "adapters/bad.py", "interfaces/bad.py"]
 )
-def test_legacy_package_import_is_reported_in_every_layer(
+def test_old_name_package_import_is_reported_in_every_layer(
     tmp_path: Path, layer_file: str, offending: str
 ) -> None:
     root = _temp_copy(tmp_path)
-    (root / "psychtool_next" / layer_file).write_text(offending, encoding="utf-8")
+    (root / "casemoor" / layer_file).write_text(offending, encoding="utf-8")
     result = _run(root)
     assert result.returncode != 0
     assert "BROKEN" in result.stdout
-    assert "不得匯入舊版 psychtool 套件 BROKEN" in result.stdout
-    assert f"psychtool_next.{layer_file.removesuffix('.py').replace('/', '.')} -> psychtool" in (
-        result.stdout
-    )
+    assert "不得匯入舊名套件 psychtool 與 psychtool_next BROKEN" in result.stdout
+    module = f"casemoor.{layer_file.removesuffix('.py').replace('/', '.')}"
+    assert f"{module} -> psychtool" in result.stdout
 
 
-def test_no_legacy_contract_does_not_flag_the_package_itself(tmp_path: Path) -> None:
+def test_no_old_names_contract_does_not_flag_the_package_itself(tmp_path: Path) -> None:
     root = _temp_copy(tmp_path)
-    (root / "psychtool_next" / "adapters" / "fine.py").write_text(
-        "import psychtool_next.domain.spans\n", encoding="utf-8"
+    (root / "casemoor" / "adapters" / "fine.py").write_text(
+        "import casemoor.domain.spans\n", encoding="utf-8"
     )
     result = _run(root)
-    assert "不得匯入舊版 psychtool 套件 BROKEN" not in result.stdout
+    assert "不得匯入舊名套件 psychtool 與 psychtool_next BROKEN" not in result.stdout
     assert result.returncode == 0, result.stdout + result.stderr

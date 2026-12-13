@@ -1,6 +1,6 @@
 """scripts/demo.py has no default third-party endpoint (R7.4; ADR 0003, ADR 0022).
 
-The script runs over ``psychtool_next`` (retargeted in casemoor-rename task 3.3; it
+The script runs over ``casemoor`` (retargeted in casemoor-rename task 3.3; it
 used the removed legacy package before). It runs in a
 subprocess with a scrubbed environment. A ``sitecustomize`` module injected on
 ``PYTHONPATH`` makes any socket connection or DNS lookup raise and leave a
@@ -73,13 +73,13 @@ def test_source_names_no_remote_url() -> None:
 
 def test_source_does_not_default_the_base_url() -> None:
     text = DEMO.read_text(encoding="utf-8")
-    assert 'os.environ.get("PSYCHTOOL_BASE_URL", "")' in text
+    assert 'os.environ.get("CASEMOOR_BASE_URL", "")' in text
 
 
 def test_without_a_base_url_nothing_is_sent_even_with_key_and_approval(tmp_path: Path) -> None:
     code, out, attempted = _run(
         tmp_path,
-        {"PSYCHTOOL_API_KEY": "synthetic-test-key"},
+        {"CASEMOOR_API_KEY": "synthetic-test-key"},
         "--synthetic-auto",
         "--approval-reason",
         "synthetic fixture",
@@ -87,14 +87,14 @@ def test_without_a_base_url_nothing_is_sent_even_with_key_and_approval(tmp_path:
     assert code == 1
     assert not attempted
     assert "synthetic-test-key" not in out
-    assert "PSYCHTOOL_BASE_URL" in out
+    assert "CASEMOOR_BASE_URL" in out
     assert "4. 模型起草" not in out
 
 
 def test_a_remote_base_url_is_refused_without_a_connection(tmp_path: Path) -> None:
     code, out, attempted = _run(
         tmp_path,
-        {"PSYCHTOOL_API_KEY": "synthetic-test-key", "PSYCHTOOL_BASE_URL": "https://example.com/v1"},
+        {"CASEMOOR_API_KEY": "synthetic-test-key", "CASEMOOR_BASE_URL": "https://example.com/v1"},
         "--synthetic-auto",
         "--approval-reason",
         "synthetic fixture",
@@ -117,9 +117,9 @@ def test_without_key_or_approval_it_skips_the_model_step_and_exits_cleanly(
 
 
 def test_with_a_key_but_no_approval_it_does_not_report_a_missing_key(tmp_path: Path) -> None:
-    code, out, attempted = _run(tmp_path, {"PSYCHTOOL_API_KEY": "synthetic-test-key"})
+    code, out, attempted = _run(tmp_path, {"CASEMOOR_API_KEY": "synthetic-test-key"})
     assert code == 0
     assert not attempted
     assert "--synthetic-auto" in out
-    assert "未设置 PSYCHTOOL_API_KEY" not in out
+    assert "未设置 CASEMOOR_API_KEY" not in out
     assert "synthetic-test-key" not in out

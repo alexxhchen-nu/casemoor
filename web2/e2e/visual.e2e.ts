@@ -17,10 +17,10 @@ import { acceptFirstCandidate, createCase, pasteMaterial, uniqueCaseId } from '.
 // the screen matches DESIGN.md or the prototype. Font rendering differs per OS, so a
 // platform never compares against another platform's images. On a platform without
 // baselines the test FAILS (it never passes silently); create them there with
-// PSYCHTOOL_UPDATE_BASELINES=1, review the images, then commit them.
+// CASEMOOR_UPDATE_BASELINES=1, review the images, then commit them.
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BASELINES = resolve(HERE, 'baselines', process.platform)
-const UPDATE = process.env['PSYCHTOOL_UPDATE_BASELINES'] === '1'
+const UPDATE = process.env['CASEMOOR_UPDATE_BASELINES'] === '1'
 const THRESHOLD = 0.02
 // Per-channel tolerance for anti-aliasing noise, as in the web/ test.
 const CHANNEL_TOLERANCE = 16
@@ -121,7 +121,7 @@ for (const viewport of VIEWPORTS) {
     }
     expect(
       existsSync(file),
-      `no ${process.platform} baseline at ${file}. Create it with PSYCHTOOL_UPDATE_BASELINES=1 ` +
+      `no ${process.platform} baseline at ${file}. Create it with CASEMOOR_UPDATE_BASELINES=1 ` +
         `(in CI: run the ci workflow manually with update_baselines=true and download the ` +
         `web2-visual-baselines artifact), review the images, then commit them.`,
     ).toBe(true)

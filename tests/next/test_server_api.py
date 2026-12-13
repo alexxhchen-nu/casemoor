@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from psychtool_next.adapters.store import CaseStore
-from psychtool_next.domain.egress import EgressState
-from psychtool_next.interfaces.server import ConfigError, ServerConfig, create_app, load_config
-from psychtool_next.interfaces.server import main as server_main
-from psychtool_next.interfaces.server.security import CSP
+from casemoor.adapters.store import CaseStore
+from casemoor.domain.egress import EgressState
+from casemoor.interfaces.server import ConfigError, ServerConfig, create_app, load_config
+from casemoor.interfaces.server import main as server_main
+from casemoor.interfaces.server.security import CSP
 
 LOCAL = "http://127.0.0.1:11434/v1"
 CASE = "case-a"
@@ -70,7 +70,7 @@ def _client(app: Any, **kwargs: Any) -> TestClient:
     return TestClient(
         app,
         base_url="http://127.0.0.1",
-        headers={"X-Psychtool-Token": TOKEN},
+        headers={"X-Casemoor-Token": TOKEN},
         **kwargs,
     )
 
@@ -199,7 +199,7 @@ def test_a_config_swapped_to_a_refused_transport_is_refused_at_send(
 
 
 def test_main_refuses_a_non_loopback_host(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PSYCHTOOL_HOST", "0.0.0.0")  # noqa: S104 - the refusal under test
+    monkeypatch.setenv("CASEMOOR_HOST", "0.0.0.0")  # noqa: S104 - the refusal under test
     with pytest.raises(SystemExit) as exit_info:
         server_main.main()
     assert exit_info.value.code == 2
@@ -233,7 +233,7 @@ def test_api_needs_the_session_token_and_a_loopback_host(db: Path, recorder: Rec
     assert denied.headers["content-security-policy"] == CSP
     assert bare.get("/api/health").status_code == 200
     rebinding = TestClient(
-        app, base_url="http://evil.example", headers={"X-Psychtool-Token": TOKEN}
+        app, base_url="http://evil.example", headers={"X-Casemoor-Token": TOKEN}
     )
     assert rebinding.get("/api/workspaces").status_code == 400
 

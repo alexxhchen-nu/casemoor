@@ -23,7 +23,7 @@ describe('ADR 0023 copy is byte-exact', () => {
   })
   test('service-not-running message', () => {
     expect(SERVICE_NOT_RUNNING_MESSAGE).toBe(
-      "The writing workspace isn't running on this computer. Double-click Start Psychtool, then reload this page. If that doesn't help, ask the person who installed it.",
+      "The writing workspace isn't running on this computer. Double-click Start Casemoor, then reload this page. If that doesn't help, ask the person who installed it.",
     )
   })
   test('visible copy has no API, JSON or token wording', () => {

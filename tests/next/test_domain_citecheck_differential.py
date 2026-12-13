@@ -1,4 +1,4 @@
-"""Differential tests: ``psychtool_next.domain.citecheck`` against recorded legacy output.
+"""Differential tests: ``casemoor.domain.citecheck`` against recorded legacy output.
 
 Task 6.12 (Requirements 10.3, 10.5), switched to Oracle_Fixtures in casemoor-rename
 task 3.1 (Requirements 3.1, 3.2). The legacy outputs are recorded in
@@ -14,8 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from psychtool_next.domain import citecheck as new
-from psychtool_next.domain.citecheck import CiteSentence
+from casemoor.domain import citecheck as new
+from casemoor.domain.citecheck import CiteSentence
 from tests.next import oracle_fixtures as oracle
 from tests.next.domain_corpus import fixture_texts
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from psychtool_next.domain.profile_policy import (
+from casemoor.domain.profile_policy import (
     DEFAULT_PROFILE,
     DEFAULT_TRANSPORT,
     Allowed,

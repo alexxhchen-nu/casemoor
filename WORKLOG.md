@@ -2172,3 +2172,60 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - SVG 與 AGENTS.md 規則的衝突（調色、橫幅 1200×56、字級下限）待使用者決定。使用者仍在改這些檔案，改完後需要重跑檢查腳本。
 - 三句固定文案的「服務未啟動」句子含 “Start Psychtool”，是 ADR 逐字要求；任務 5.1 改名時要與啟動器名稱和 ADR 一起處理。web2 沒有舊版的 “Not running” 健康狀態標籤，只實作三句文案。
 - 未提交、未推送。
+## 2026-12-13 08:52 -06:00 — 任務 5.1：套件、環境變數與品牌文字改名為 Casemoor（casemoor-rename）
+**執行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- `git mv psychtool_next casemoor`；所有 import、字串模組路徑、`pyproject.toml`（專案名 `casemoor`、`packages.find` 為 `casemoor`／`casemoor.*`、腳本 `casemoor = casemoor.interfaces.cli.app:app` 與 `casemoor-server = casemoor.interfaces.server.main:main`，移除 `psychtool`／`psychtool-server`、mypy／ruff 路徑）、`.gitleaks.toml`、`.github/workflows/ci.yml`、`tests/`、`scripts/demo.py`、`web2/playwright.config.ts`、`web2/package.json`、`web2/bun.lock` 的工作區名稱同步更新。`uv lock`、`uv sync --frozen --extra dev` 完成；刪除被忽略的舊建置目錄 `psychtool.egg-info`，舊的 editable 安裝 `psychtool==0.1.0` 被 uv 移除。
+- 啟動器：`git mv` 為 `launchers/Start Casemoor.cmd`、`launchers/Start Casemoor.command`（索引模式保持 100755），內容與 `tests/test_launcher.py` 同步。
+- `.importlinter`：根套件 `casemoor`。import-linter 的 `forbidden` 契約可以禁止不存在的模組（`psychtool` 在移除舊套件後的契約本來就是 KEPT；`tests/next/test_import_contracts.py` 對 `import psychtool` 與 `import psychtool_next` 的合成違規都回報 BROKEN）。所以 `no-legacy` 契約改名為 `no-old-names`，禁止 `casemoor` 匯入 `psychtool` 與 `psychtool_next`，沒有移除。`domain-pure` 契約中多餘的 `psychtool` 已刪（`no-old-names` 涵蓋整個 `casemoor`）。
+- planlint `legacy-import` 規則（`tools/planlint/legacy_imports.py`）：規則 id 不變，改為禁止在 `casemoor/` 與 `tests/` 的任何位置匯入 `psychtool` 與 `psychtool_next`（AST 比對，字串、註解、`psychtools`、相對匯入不算）。import-linter 不分析 `tests/`，這是規則延伸到 `tests/` 的原因。測試 `tests/planlint/test_legacy_imports.py` 同步改寫。
+- 新增 `casemoor/config_env.py`（只用標準函式庫，頂層模組，不屬於四層契約，兩個入口都可匯入）：偵測已設定的 `PSYCHTOOL_*` 變數，向 stderr 寫固定警告 `warning: <舊名> is no longer read and its value was ignored; use <新名> instead.`，只含變數名與替代名，不含值；名稱含 `A-Z0-9_` 以外字元者略過。程式碼不讀任何 `PSYCHTOOL_` 變數。接線：CLI 的 `app.callback`（每次呼叫，含子命令與裸 `casemoor`）與 `casemoor-server` 的 `main()`。注意：`casemoor --help` 由 typer 在 callback 之前處理，不會顯示警告；子命令執行與子命令的 `--help` 會。
+- 新增 `tests/next/test_config_env.py`（9 個測試）：警告文字固定且不含值、無舊變數則靜默、舊 `PROFILE`／`DB_PATH`／`HOST`／`PORT` 的值不生效（`PSYCHTOOL_PROFILE=vertex` 後設定檔仍是 `fake`）、CLI 與伺服器入口都在 stderr 警告。
+- 品牌文字：啟動橫幅（方框內 `Casemoor`、版本行 `Casemoor v…`、`metadata.version("casemoor")`）、Textual 儀表盤 `TITLE = "Casemoor"`、CLI 說明、`FastAPI(title="Casemoor")`、日誌名 `casemoor`、啟動器訊息。工作階段識別：`X-Psychtool-Token` → `X-Casemoor-Token`，`<meta name="psychtool-session">` → `casemoor-session`，`localStorage` 鍵 `psychtool.case` → `casemoor.case`，伺服器、web2 與測試一致。ADR 0023 固定文案 `Start Psychtool` → `Start Casemoor`（`web2/src/copy.ts` 與 `copy.test.ts`）；ADR 0023 本文維持歷史記錄，不改。
+- 啟動器測試：`tests/test_launcher.py::test_command_script_is_executable_and_unix_line_endings` 在所有平台以 `git ls-files -s` 斷言索引模式為 `100755`；非 Windows 另保留 `st_mode & S_IXUSR`。沒有刪除檢查。
+- 資料庫預設檔名維持 `psychtool_next.db`（任務 5.2 負責），只改環境變數名為 `CASEMOOR_DB_PATH`。
+- 沒有碰 `assets/readme/`、`README*.md`、`DESIGN.md`、`docs/`、`AGENTS.md`；沒有提交、沒有推送。
+### 環境變數對照（舊 → 新；舊名不再被讀取）
+| 舊 | 新 |
+|---|---|
+| `PSYCHTOOL_API_KEY` | `CASEMOOR_API_KEY` |
+| `PSYCHTOOL_BASE_URL` | `CASEMOOR_BASE_URL` |
+| `PSYCHTOOL_DATA_TIER` | `CASEMOOR_DATA_TIER` |
+| `PSYCHTOOL_DB_PATH` | `CASEMOOR_DB_PATH` |
+| `PSYCHTOOL_DEBUG_TRACEBACKS` | `CASEMOOR_DEBUG_TRACEBACKS` |
+| `PSYCHTOOL_E2E_DB_PATH` | `CASEMOOR_E2E_DB_PATH` |
+| `PSYCHTOOL_E2E_PORT` | `CASEMOOR_E2E_PORT` |
+| `PSYCHTOOL_HOST` | `CASEMOOR_HOST` |
+| `PSYCHTOOL_JUDGE_MODEL` | `CASEMOOR_JUDGE_MODEL` |
+| `PSYCHTOOL_MODEL` | `CASEMOOR_MODEL` |
+| `PSYCHTOOL_PORT` | `CASEMOOR_PORT` |
+| `PSYCHTOOL_PROFILE` | `CASEMOOR_PROFILE` |
+| `PSYCHTOOL_PYTHON` | `CASEMOOR_PYTHON` |
+| `PSYCHTOOL_REDACT` | `CASEMOOR_REDACT` |
+| `PSYCHTOOL_SESSION_TOKEN` | `CASEMOOR_SESSION_TOKEN` |
+| `PSYCHTOOL_TRANSPORT` | `CASEMOOR_TRANSPORT` |
+| `PSYCHTOOL_UPDATE_BASELINES` | `CASEMOOR_UPDATE_BASELINES`（web2 視覺 e2e 與 CI） |
+| `PSYCHTOOL_VERTEX_ACCESS_TOKEN` | `CASEMOOR_VERTEX_ACCESS_TOKEN` |
+| `PSYCHTOOL_VERTEX_LOCATION` | `CASEMOOR_VERTEX_LOCATION` |
+| `PSYCHTOOL_VERTEX_PROJECT` | `CASEMOOR_VERTEX_PROJECT` |
+
+另有兩個只出現在說明文字或已無程式讀取的名稱：`PSYCHTOOL_IMPL`（`tests/parity/harness.py` 的說明文字，開關早已移除，批量替換曾把它變成 `CASEMOOR_IMPL`，已改成不點名的說法）與 `PSYCHTOOL_EXPLAIN_DURATION`（`video/` 的 TypeScript 常數，不是環境變數，未改）。`git grep -h -o -E 'PSYCHTOOL_[A-Z_0-9]+'`（排除 `docs`、`WORKLOG.md`、`.kiro`）共列出 22 個名稱，其中 20 個是上表的環境變數。
+### 實際核驗結果
+- 變異驗證（`python -B`）：(1) 把 `warn_old_env` 的迴圈改成空迴圈 → `tests/next/test_config_env.py` 4 failed, 5 passed；(2) 把 `ENV_PROFILE` 改回讀 `PSYCHTOOL_PROFILE` → 2 failed, 7 passed（`assert 'vertex' == 'fake'`）；兩處都已還原，還原後 9 passed。啟動器：`git update-index --chmod=-x` 後 `tests/test_launcher.py` → 1 failed, 4 passed（`100644`），`--chmod=+x` 還原後 5 passed。
+- `.venv\Scripts\ruff check casemoor tools/planlint` → All checks passed；`.venv\Scripts\ruff format --check casemoor tools/planlint` → 80 files already formatted；`.venv\Scripts\mypy` → no issues found in 80 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken（含 `no-old-names`）。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider` → 1370 passed, 1 warning in 119.01s，0 failed。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s)，69 baselined；加 `--css web2/src/styles/tokens.css` → 0 finding(s)，69 baselined。
+- `.venv\Scripts\casemoor --help` → 說明首行 `Casemoor: source-traceable clinical writing…`；`.venv\Scripts\casemoor --no-dash` → 方框內 `Casemoor`、版本行 `Casemoor v0.1.0`。設 `PSYCHTOOL_PROFILE=vertex`、`PSYCHTOOL_API_KEY=topsecret` 執行 → stderr 各一行警告，輸出 `data_tier: synthetic`，沒有出現 `topsecret`。
+- `casemoor-server.exe`（回送埠 63296、暫存資料庫，已停止並刪除暫存檔）：`GET /` → 200，頁面含 `<title>Casemoor</title>` 與 `<meta name="casemoor-session"`；`GET /api/health` → 200 `{"status":"ok","version":"0.1.0"}`。
+- web2：`bun run typecheck` → exit 0；`bun run lint` → exit 0；`bun test src` → 62 pass, 0 fail；`bun run build` → exit 0；先停掉 4181 埠的監聽程序，`$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 43 passed（視覺差異 0.00%，閾值 2%）。
+- `.github/workflows/ci.yml` 以 `yaml.safe_load` 解析成功，工作為 `secret-scan`、`quality`、`test`、`web2`。
+- 舊名搜尋：`git grep -n -i -E 'psychtool'`，排除 `docs/adr`、`WORKLOG.md`、`docs/archive`、`README*.md`、`assets/readme`、`DESIGN.md`、`HANDOFF.md`、`AGENTS.md`、`GLOSSARY.md`、`PRODUCT.md`、`STRATEGY.md`、`CODING_STANDARDS.md`、`REVIEW.md`、`docs/agents`、`docs/solutions`、`.kiro`、`tools/planlint/baseline.txt`、`tests/fixtures`，**不是空的**，仍有：
+  - 守衛本身（刻意保留舊名）：`.importlinter`（3 行）、`tools/planlint/legacy_imports.py`（4）、`tests/planlint/test_legacy_imports.py`（21）、`tests/next/test_import_contracts.py`（8）。
+  - 任務 5.2（資料庫檔名）：`casemoor/adapters/store/location.py`（1，預設檔名 `psychtool_next.db`）、`tests/next/test_db_location.py`（4，舊檔名字面值）。
+  - 文件、資料或獨立子專案，留給任務 5.3 決定（不在使用者的排除清單內）：`.scratch/first-workflow/`（7 個已追蹤檔，15 行，歷史票據）、`docs/skills-and-tools.md`（6）、`references/*.md`（共 19 行，8 個檔）、`templates/Intake Report Template.md`／`.txt`（各 1）、`fixtures/adolescent-background.json`（1，`authorship` 字串）、`video/`（`package.json`、`package-lock.json`、`src/PsychtoolExplain.tsx`、`src/Root.tsx`、`CursorCastEnsemble.tsx`，共 17 行，Remotion 子專案，非 web2）。
+  - 排除清單內仍有舊名、留給 5.3：`README*.md`、`assets/readme/*.svg`、`DESIGN.md`、`HANDOFF.md`、`AGENTS.md`、`GLOSSARY.md`、`PRODUCT.md`、`STRATEGY.md`、`CODING_STANDARDS.md`、`REVIEW.md`、`docs/agents`、`docs/solutions`、`docs/archive`、`docs/adr`（歷史記錄不改）、`tools/planlint/baseline.txt`（第 74 行）。我沒有逐項統計這些檔的行數。
+### 未解決事項
+- 上面的舊名殘留清單：任務 5.2 處理資料庫檔名；任務 5.3 處理文件與資產，並決定 `.scratch`、`references/`、`templates/`、`fixtures/adolescent-background.json`、`video/` 是否改名。任務 5.3 加入舊名守衛（R4.9）時，守衛檔本身要列入例外。
+- `casemoor --help`（根層）不顯示舊變數警告，因為 typer 在 callback 之前處理 `--help`。若要求根層 `--help` 也警告，需要另行處理。
+- `tests/next/test_db_location.py` 與 `casemoor/adapters/store/location.py` 的注釋已去掉舊名，檔名字面值留給 5.2。
+- 未提交、未推送。

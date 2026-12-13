@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from psychtool_next.adapters import report_template_files as files
-from psychtool_next.domain import report_templates as new
+from casemoor.adapters import report_template_files as files
+from casemoor.domain import report_templates as new
 from tests.next import oracle_fixtures as oracle
 
 ROOT = Path(__file__).resolve().parents[2]

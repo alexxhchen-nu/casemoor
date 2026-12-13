@@ -1,10 +1,10 @@
 """Adapter for the Parity_Suite.
 
 The parity tests talk to the implementation only through ``Harness``. It wraps
-``psychtool_next.interfaces.server.create_app`` (served in process through
+``casemoor.interfaces.server.create_app`` (served in process through
 ``TestClient``) and a few helpers for seeding and crash simulation. The suite
 first ran against the removed legacy implementation and recorded this contract;
-the legacy adapter and the ``PSYCHTOOL_IMPL`` switch were removed with it
+the legacy adapter and the implementation switch were removed with it
 (casemoor-rename task 3.3).
 
 Only synthetic data is used. Fixture text comes from
@@ -26,15 +26,15 @@ FIXTURE_MATERIALS = REPO_ROOT / "fixtures" / "case_a001" / "materials"
 # Environment variables read by the config loaders. Cleared before each test so a
 # developer's shell cannot change what is recorded.
 _CONFIG_ENV = (
-    "PSYCHTOOL_BASE_URL",
-    "PSYCHTOOL_MODEL",
-    "PSYCHTOOL_JUDGE_MODEL",
-    "PSYCHTOOL_DATA_TIER",
-    "PSYCHTOOL_API_KEY",
-    "PSYCHTOOL_REDACT",
-    "PSYCHTOOL_TRANSPORT",
-    "PSYCHTOOL_PROFILE",
-    "PSYCHTOOL_DEBUG_TRACEBACKS",
+    "CASEMOOR_BASE_URL",
+    "CASEMOOR_MODEL",
+    "CASEMOOR_JUDGE_MODEL",
+    "CASEMOOR_DATA_TIER",
+    "CASEMOOR_API_KEY",
+    "CASEMOOR_REDACT",
+    "CASEMOOR_TRANSPORT",
+    "CASEMOOR_PROFILE",
+    "CASEMOOR_DEBUG_TRACEBACKS",
 )
 
 LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
@@ -63,7 +63,7 @@ class _RecordingTransport:
 
 @dataclass
 class Harness:
-    """One instance per test and temporary database, over ``psychtool_next``.
+    """One instance per test and temporary database, over ``casemoor``.
 
     The server reads ``app.state.config`` on every request, so
     ``configure_egress`` after a client exists still applies.
@@ -79,28 +79,28 @@ class Harness:
     def __post_init__(self) -> None:
         for name in _CONFIG_ENV:
             self.monkeypatch.delenv(name, raising=False)
-        self.monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(self.db_path))
+        self.monkeypatch.setenv("CASEMOOR_DB_PATH", str(self.db_path))
 
     @property
     def db_path(self) -> Path:
-        return self.tmp_path / "psychtool_next.db"
+        return self.tmp_path / "casemoor.db"
 
     def _config(self):
-        from psychtool_next.interfaces.server import ServerConfig
+        from casemoor.interfaces.server import ServerConfig
 
         return ServerConfig(db_path=self.db_path, web_dist=None, **self._egress)
 
     def new_client(self):
         from fastapi.testclient import TestClient
 
-        from psychtool_next.interfaces.server import create_app
+        from casemoor.interfaces.server import create_app
 
         app = create_app(self._config())
         self._apps.append(app)
         return TestClient(
             app,
             base_url="http://127.0.0.1",
-            headers={"X-Psychtool-Token": app.state.session_token},
+            headers={"X-Casemoor-Token": app.state.session_token},
         )
 
     def configure_egress(self, tier: str = "synthetic") -> None:
@@ -118,7 +118,7 @@ class Harness:
             app.state.config = config
 
     def _store(self):
-        from psychtool_next.adapters.store import CaseStore
+        from casemoor.adapters.store import CaseStore
 
         return CaseStore(self.db_path)
 
@@ -138,7 +138,7 @@ class Harness:
 
     def crash_while_sending(self, case_id: str, request_id: str) -> None:
         """Leave the request in ``sending`` as a crashed server would."""
-        from psychtool_next.domain.egress import EgressState
+        from casemoor.domain.egress import EgressState
 
         store = self._store()
         try:
@@ -147,8 +147,8 @@ class Harness:
             store.close()
 
     def restart_and_recover(self) -> list[dict]:
-        from psychtool_next.adapters.store import StagedHistoryRecord
-        from psychtool_next.application.egress_flow import EgressFlow
+        from casemoor.adapters.store import StagedHistoryRecord
+        from casemoor.application.egress_flow import EgressFlow
 
         store = self._store()
         try:

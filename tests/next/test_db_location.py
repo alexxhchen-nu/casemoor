@@ -1,7 +1,7 @@
 """One default database path for the CLI and the server, and a store that refuses
 files that are not its own (ADR 0029).
 
-The legacy system keeps its data in ``local-data/psychtool.db`` with a different
+The legacy system kept its data in a differently named file with a different
 schema (``PRAGMA user_version`` 9). Opening such a file with the rebuilt store
 must not write to it, not even the journal-mode header byte.
 """
@@ -13,25 +13,25 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from psychtool_next.adapters.store import (
+from casemoor.adapters.store import (
     DEFAULT_DB_PATH,
     CaseStore,
     NotACaseStoreError,
     SchemaTooNewError,
     resolve_db_path,
 )
-from psychtool_next.interfaces.cli.app import app
-from psychtool_next.interfaces.cli.settings import load_settings
-from psychtool_next.interfaces.server import ServerConfig, load_config
+from casemoor.interfaces.cli.app import app
+from casemoor.interfaces.cli.settings import load_settings
+from casemoor.interfaces.server import ServerConfig, load_config
 from tests.next.legacy_fixtures import MINIMAL_ROLLBACK, MINIMAL_WAL, copy_db
 from typer.testing import CliRunner
 
-_FIXED_MESSAGE = "file is not a psychtool_next case store"
+_FIXED_MESSAGE = "file is not a casemoor case store"
 
 
 @pytest.fixture(autouse=True)
 def _no_db_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("PSYCHTOOL_DB_PATH", raising=False)
+    monkeypatch.delenv("CASEMOOR_DB_PATH", raising=False)
 
 
 def _snapshot(folder: Path) -> dict[str, str]:
@@ -75,24 +75,24 @@ def test_default_path_does_not_reuse_the_legacy_file_name() -> None:
 
 
 def test_env_override_applies_to_cli_and_server(tmp_path: Path) -> None:
-    env = {"PSYCHTOOL_DB_PATH": str(tmp_path / "chosen.db")}
+    env = {"CASEMOOR_DB_PATH": str(tmp_path / "chosen.db")}
     assert load_settings(env).db_path == tmp_path / "chosen.db"
     assert load_config(env).db_path == tmp_path / "chosen.db"
 
 
 def test_blank_override_falls_back_to_the_shared_default() -> None:
-    env = {"PSYCHTOOL_DB_PATH": "   "}
+    env = {"CASEMOOR_DB_PATH": "   "}
     assert load_settings(env).db_path == load_config(env).db_path == DEFAULT_DB_PATH
 
 
 def test_process_environment_is_read_by_both(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(tmp_path / "from-env.db"))
+    monkeypatch.setenv("CASEMOOR_DB_PATH", str(tmp_path / "from-env.db"))
     assert load_settings().db_path == load_config().db_path == tmp_path / "from-env.db"
 
 
-# --- refusing files that are not a psychtool_next store -------------------------------------
+# --- refusing files that are not a casemoor store -------------------------------------
 
 
 @pytest.mark.parametrize("rollback_journal", [False, True], ids=["wal", "rollback"])
@@ -180,7 +180,7 @@ def test_cli_refuses_a_legacy_database_without_writing(
 ) -> None:
     legacy = _legacy_db(tmp_path, rollback_journal=True)
     before = _snapshot(tmp_path)
-    monkeypatch.setenv("PSYCHTOOL_DB_PATH", str(legacy))
+    monkeypatch.setenv("CASEMOOR_DB_PATH", str(legacy))
     result = CliRunner().invoke(app, ["case", "list"])
     assert result.exit_code == 1
     assert _FIXED_MESSAGE in result.output

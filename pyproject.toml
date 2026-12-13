@@ -1,5 +1,5 @@
 [project]
-name = "psychtool"
+name = "casemoor"
 version = "0.1.0"
 description = "Source-traceable clinical writing workspace (research stage, synthetic materials only)"
 requires-python = ">=3.12"
@@ -24,26 +24,26 @@ dev = [
 ]
 
 [project.scripts]
-psychtool = "psychtool_next.interfaces.cli.app:app"
-psychtool-server = "psychtool_next.interfaces.server.main:main"
+casemoor = "casemoor.interfaces.cli.app:app"
+casemoor-server = "casemoor.interfaces.server.main:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["psychtool_next", "psychtool_next.*"]
+include = ["casemoor", "casemoor.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 
-# Quality gates cover psychtool_next and tools/planlint. tests, scripts and web2 are outside them.
+# Quality gates cover casemoor and tools/planlint. tests, scripts and web2 are outside them.
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["psychtool_next", "tools"]
-include = ["psychtool_next/**/*.py", "tools/planlint/**/*.py"]
+src = ["casemoor", "tools"]
+include = ["casemoor/**/*.py", "tools/planlint/**/*.py"]
 extend-exclude = ["tests", "scripts", "web2"]
 
 [tool.ruff.lint]
@@ -55,7 +55,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "S"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["psychtool_next", "tools/planlint"]
+files = ["casemoor", "tools/planlint"]
 exclude = ["^tests/", "^scripts/"]
 warn_unused_configs = true
 # Resolve modules from the repo root so tools/planlint is only ever `tools.planlint`.

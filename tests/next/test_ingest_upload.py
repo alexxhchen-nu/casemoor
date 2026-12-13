@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 
 import pytest
 
-from psychtool_next.application.ingest_upload import (
+from casemoor.application.ingest_upload import (
     MAX_UPLOAD_BYTES,
     UPLOAD_MESSAGES,
     IdentifierFinding,

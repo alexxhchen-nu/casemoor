@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from psychtool_next.adapters.store import CaseStore, NewParagraph
-from psychtool_next.adapters.transports import (
+from casemoor.adapters.store import CaseStore, NewParagraph
+from casemoor.adapters.transports import (
     ENV_VERTEX_ACCESS_TOKEN,
     FakeTransport,
     HttpTransport,
@@ -32,17 +32,17 @@ from psychtool_next.adapters.transports import (
     preflight,
     vertex_openapi_base_url,
 )
-from psychtool_next.adapters.transports import client as client_module
-from psychtool_next.adapters.transports import http as http_module
-from psychtool_next.adapters.transports import vertex as vertex_module
-from psychtool_next.domain.egress import (
+from casemoor.adapters.transports import client as client_module
+from casemoor.adapters.transports import http as http_module
+from casemoor.adapters.transports import vertex as vertex_module
+from casemoor.domain.egress import (
     DeliveryUncertainError,
     EgressHashMismatchError,
     EgressState,
 )
-from psychtool_next.interfaces.cli import egress_flow as cli_flow
-from psychtool_next.interfaces.cli.settings import Settings, load_settings
-from psychtool_next.interfaces.server import ConfigError, ServerConfig, create_app, load_config
+from casemoor.interfaces.cli import egress_flow as cli_flow
+from casemoor.interfaces.cli.settings import Settings, load_settings
+from casemoor.interfaces.server import ConfigError, ServerConfig, create_app, load_config
 
 CASE = "case-a"
 LOCAL = "http://127.0.0.1:11434/v1"
@@ -515,9 +515,9 @@ def test_cli_selects_the_new_transports(db: Path) -> None:
     assert isinstance(cli_flow.select_transport(_settings(db, "fake", "http")), HttpTransport)
     settings = load_settings(
         {
-            "PSYCHTOOL_PROFILE": "vertex",
-            "PSYCHTOOL_VERTEX_PROJECT": "proj-1",
-            "PSYCHTOOL_VERTEX_LOCATION": "us-central1",
+            "CASEMOOR_PROFILE": "vertex",
+            "CASEMOOR_VERTEX_PROJECT": "proj-1",
+            "CASEMOOR_VERTEX_LOCATION": "us-central1",
         }
     )
     assert settings.base_url == VERTEX_URL
@@ -592,7 +592,7 @@ def _server_client(config: ServerConfig) -> TestClient:
     return TestClient(
         create_app(config),
         base_url="http://127.0.0.1",
-        headers={"X-Psychtool-Token": SESSION},
+        headers={"X-Casemoor-Token": SESSION},
     )
 
 
@@ -660,9 +660,9 @@ def test_server_real_profile_never_builds_a_vertex_server() -> None:
 def test_server_config_composes_the_vertex_url_from_project_and_location() -> None:
     config = load_config(
         {
-            "PSYCHTOOL_PROFILE": "vertex",
-            "PSYCHTOOL_VERTEX_PROJECT": "proj-1",
-            "PSYCHTOOL_VERTEX_LOCATION": "us-central1",
+            "CASEMOOR_PROFILE": "vertex",
+            "CASEMOOR_VERTEX_PROJECT": "proj-1",
+            "CASEMOOR_VERTEX_LOCATION": "us-central1",
         }
     )
     assert (config.transport, config.base_url) == ("vertex", VERTEX_URL)
@@ -670,9 +670,9 @@ def test_server_config_composes_the_vertex_url_from_project_and_location() -> No
     with pytest.raises(ConfigError):
         load_config(
             {
-                "PSYCHTOOL_PROFILE": "vertex",
-                "PSYCHTOOL_VERTEX_PROJECT": "a/b",
-                "PSYCHTOOL_VERTEX_LOCATION": "us-central1",
+                "CASEMOOR_PROFILE": "vertex",
+                "CASEMOOR_VERTEX_PROJECT": "a/b",
+                "CASEMOOR_VERTEX_LOCATION": "us-central1",
             }
         )
 
