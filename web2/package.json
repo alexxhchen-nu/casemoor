@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "bun test src",
-    "e2e": "playwright test"
+    "e2e": "bun run build && playwright test"
   },
   "dependencies": {
     "geist": "^1.9.2",

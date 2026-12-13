@@ -182,6 +182,24 @@ def test_a_config_swapped_to_a_non_local_endpoint_is_refused_at_prepare(
     assert recorder.calls == []
 
 
+def test_a_config_swapped_to_a_refused_transport_is_refused_at_send(
+    db: Path, recorder: Recorder
+) -> None:
+    app = create_app(_config(db, recorder))
+    client = _client(app)
+    prepared = _prepare(client)
+    _approve(client, prepared)
+    # Same endpoint, model and tier, so only the ProfilePolicy check can stop this send.
+    app.state.config = _config(
+        db, recorder, transport="carrier-pigeon", transports={"carrier-pigeon": recorder}
+    )
+    response = client.post(_path(prepared, "/send"))
+    assert response.status_code == 403
+    assert response.json() == {"detail": "model network access forbidden"}
+    assert recorder.calls == []
+    assert _status(client, prepared) == "approved"
+
+
 def test_main_refuses_a_non_loopback_host(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PSYCHTOOL_HOST", "0.0.0.0")  # noqa: S104 - the refusal under test
     with pytest.raises(SystemExit) as exit_info:

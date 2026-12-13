@@ -23,6 +23,7 @@ from psychtool_next.application.ingest_upload import (
 )
 from psychtool_next.interfaces.server import services
 from psychtool_next.interfaces.server.context import (
+    ACTOR,
     bound_case,
     config_of,
     egress_flow,
@@ -75,6 +76,11 @@ class ClaimSuggestionPayload(BaseModel):
     category: str = "source_statement"
     topic: str = "general"
     evidence_ids: list[str] = Field(default_factory=list)
+
+
+class ClaimStatusPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["pending", "verified", "conflict-viewed"]
 
 
 def _rejection(error: UploadRejected) -> JSONResponse:
@@ -362,6 +368,31 @@ def accept_claim(request: Request, case_id: str, body: ClaimSuggestionPayload) -
             claim = services.accept_claim(store, case_id, body.model_dump())
         except (ValueError, KeyError, StoreError):
             raise HTTPException(status_code=400, detail="invalid claim") from None
+        return services.claim_view(claim)
+
+
+@router.put("/api/workspaces/{case_id}/claims/{claim_id}/status")
+def put_claim_status(
+    request: Request, case_id: str, claim_id: str, body: ClaimStatusPayload
+) -> dict[str, Any]:
+    """Mark a claim pending, verified or conflict-viewed (additive, task 9.3)."""
+    with open_store(config_of(request)) as store:
+        bound_case(store, case_id)
+        if store.get_claim(case_id, claim_id) is None:
+            raise HTTPException(status_code=404, detail="claim not found")
+        with store.batch():
+            store.set_claim_status(case_id, claim_id, body.status)
+            store.append_audit(
+                case_id,
+                action="claim.set_status",
+                actor=ACTOR,
+                object_type="claim",
+                object_id=claim_id,
+                value=body.status,
+            )
+        claim = store.get_claim(case_id, claim_id)
+        if claim is None:  # pragma: no cover - read back right after the write
+            raise HTTPException(status_code=404, detail="claim not found")
         return services.claim_view(claim)
 
 

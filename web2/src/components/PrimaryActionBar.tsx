@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ACTION_LABEL, FLOW_ACTIONS, primaryAction } from './primaryAction'
 import type { FlowAction, FlowState } from './primaryAction'
 
@@ -13,10 +14,12 @@ const HINT: Readonly<Record<FlowState, string>> = {
 interface PrimaryActionBarProps {
   state: FlowState
   onAction: (action: FlowAction) => void
+  // Optional extra row (reviewer field, outcome text). Never holds another primary button.
+  children?: ReactNode
 }
 
 // Exactly one action is enabled and styled primary; the rest are disabled secondary.
-export function PrimaryActionBar({ state, onAction }: PrimaryActionBarProps) {
+export function PrimaryActionBar({ state, onAction, children }: PrimaryActionBarProps) {
   const primary = primaryAction(state)
   return (
     <section className="primary-action-bar" aria-label="Next step" data-testid="primary-action-bar" data-flow-state={state}>
@@ -40,6 +43,7 @@ export function PrimaryActionBar({ state, onAction }: PrimaryActionBarProps) {
         })}
       </div>
       <p className="primary-action-hint">{HINT[state]}</p>
+      {children}
     </section>
   )
 }

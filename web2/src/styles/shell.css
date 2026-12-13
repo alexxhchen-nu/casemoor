@@ -94,6 +94,9 @@ body {
 
 .topbar-status {
   margin-left: auto;
+  color: var(--ink2);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .status-tag {
@@ -198,7 +201,7 @@ body {
 
 .section-canvas {
   background: var(--sheet);
-  padding: var(--space-7) var(--space-5);
+  padding: var(--space-5) var(--space-5) 0;
 }
 
 .reading-column {
@@ -301,6 +304,9 @@ body {
   .section-canvas,
   .inspector {
     overflow-y: visible;
+  }
+  .section-canvas {
+    min-height: 60vh;
   }
 
   .inspector {

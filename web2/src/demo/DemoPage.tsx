@@ -125,6 +125,7 @@ export function DemoPage() {
           <div className="reading-column">
             <SectionEditor
               title={TITLES[activeId] ?? ''}
+              status={sections.find((s) => s.id === activeId)?.status ?? 'empty'}
               value={text}
               onChange={(value) => {
                 setTexts((t) => ({ ...t, [activeId]: value }))

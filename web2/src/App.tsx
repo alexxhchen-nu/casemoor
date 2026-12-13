@@ -1,5 +1,4 @@
-import { ShellLayout } from './components/ShellLayout'
-
+import { Workbench } from './components/Workbench'
 export function App() {
-  return <ShellLayout />
+  return <Workbench />
 }

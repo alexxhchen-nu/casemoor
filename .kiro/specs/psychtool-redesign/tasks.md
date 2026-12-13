@@ -100,7 +100,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
   - [x] 7.2 Build the Typer CLI and Textual dashboard with the startup banner, JSON-only export, and `scripts/demo.py` without a default third-party endpoint
     - _Requirements: 7.2, 7.3, 7.4_
 
-- [ ] 8. Checkpoint: backend parity
+- [x] 8. Checkpoint: backend parity
   - Run the Parity_Suite against the New_System backend; ensure all tests pass and ask the user if questions arise.
 
 - [ ] 9. Build the redesigned Workbench
@@ -108,7 +108,7 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
     - _Requirements: 6.1, 6.4, 6.5, 6.7, 6.8, 6.9, 6.10, 6.14_
   - [x] 9.2 Build `StatusTag`, `SectionRail`, `SectionEditor`, `SourceInspector` and `PrimaryActionBar`
     - _Requirements: 6.2, 6.3, 6.6_
-  - [ ] 9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server
+  - [x] 9.3 Wire case creation, upload, claim review, section edit and the prepare, approve, send flow to the server
     - _Requirements: 6.2, 6.6, 4.3_
   - [ ] 9.4 Write Playwright tests for layout, source inspector, single primary action, no export, privacy banner, keyboard path, contrast, reduced motion and transparency, and visual diff
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12_

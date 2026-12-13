@@ -1,4 +1,6 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
+import type { ClaimVerification } from '../api'
 import { StatusTag } from './StatusTag'
 import type { Status } from './StatusTag'
 
@@ -7,6 +9,8 @@ export interface ClaimRowData {
   text: string
   status: Status
   checked: boolean
+  // When set, the row shows a verification selector instead of a status tag.
+  verification?: ClaimVerification
 }
 
 export interface CitationData {
@@ -14,6 +18,12 @@ export interface CitationData {
   label: string
   sourceId: string
 }
+
+const VERIFICATION_OPTIONS: readonly { value: ClaimVerification; label: string }[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'verified', label: 'Verified' },
+  { value: 'conflict-viewed', label: 'Conflict viewed' },
+]
 
 interface SectionEditorProps {
   title: string
@@ -30,6 +40,11 @@ interface SectionEditorProps {
   onToggleClaim: (id: string, checked: boolean) => void
   // Source-first: selecting only reports the id. The editor stays mounted and editable.
   onSelectSource: (sourceId: string) => void
+  // Same StatusTag as the section rail, inline with the title.
+  status?: Status
+  onSetClaimVerification?: (id: string, value: ClaimVerification) => void
+  // Optional line under the toolbar (messages, gate notes).
+  note?: ReactNode
 }
 
 export function SectionEditor({
@@ -46,13 +61,27 @@ export function SectionEditor({
   selectedSourceId = null,
   onToggleClaim,
   onSelectSource,
+  status,
+  onSetClaimVerification,
+  note,
 }: SectionEditorProps) {
   const titleId = useId()
+  const areaRef = useRef<HTMLTextAreaElement>(null)
+  // About 12 lines by default (rows), growing with the text up to the CSS max-height.
+  useLayoutEffect(() => {
+    const area = areaRef.current
+    if (!area) return
+    area.style.height = 'auto'
+    area.style.height = `${String(area.scrollHeight)}px`
+  }, [value])
   return (
     <section className="section-editor" data-testid="section-editor" aria-labelledby={titleId}>
-      <h1 className="section-title" id={titleId}>
-        {title}
-      </h1>
+      <div className="section-heading">
+        <h1 className="section-title" id={titleId}>
+          {title}
+        </h1>
+        {status ? <StatusTag status={status} /> : null}
+      </div>
       <div className="editor-toolbar" role="toolbar" aria-label="Section actions">
         <button type="button" className="secondary-button" disabled={!canSave} onClick={onSave}>
           Save section
@@ -60,11 +89,13 @@ export function SectionEditor({
         <button type="button" className="secondary-button" disabled={!canApprove} onClick={onApprove}>
           Approve section
         </button>
-        <span className="save-state" role="status" data-saved={saved ? 'true' : 'false'}>
+        <span className="save-state" role="status" data-testid="save-state" data-saved={saved ? 'true' : 'false'}>
           <span aria-hidden="true">{saved ? '✓' : '•'}</span> {saved ? 'Saved' : 'Unsaved changes'}
         </span>
       </div>
+      {note ? <div className="editor-note">{note}</div> : null}
       <textarea
+        ref={areaRef}
         className="editor-text"
         aria-labelledby={titleId}
         value={value}
@@ -118,7 +149,24 @@ export function SectionEditor({
                   {claim.text}
                 </button>
                 <div className="claim-meta">
-                  <StatusTag status={claim.status} />
+                  {claim.verification !== undefined && onSetClaimVerification ? (
+                    <select
+                      className="claim-verification"
+                      aria-label={`Status of claim ${claim.id}`}
+                      value={claim.verification}
+                      onChange={(event) => {
+                        onSetClaimVerification(claim.id, event.target.value as ClaimVerification)
+                      }}
+                    >
+                      {VERIFICATION_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <StatusTag status={claim.status} />
+                  )}
                   <span className="claim-id">{claim.id}</span>
                 </div>
               </div>

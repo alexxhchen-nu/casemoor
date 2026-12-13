@@ -58,16 +58,25 @@ export function SourceCard({ source }: { source: SourceCardData }) {
 interface SourceInspectorProps {
   source: SourceCardData | null
   casePanel?: ReactNode
+  // Optional control: the parent can bring a tab forward (for example the request preview).
+  tab?: InspectorTabId | undefined
+  onTabChange?: ((tab: InspectorTabId) => void) | undefined
+  emptyHint?: string | undefined
 }
 
-export function SourceInspector({ source, casePanel }: SourceInspectorProps) {
-  const [tab, setTab] = useState<InspectorTabId>('source')
+export function SourceInspector({ source, casePanel, tab: controlled, onTabChange, emptyHint }: SourceInspectorProps) {
+  const [inner, setInner] = useState<InspectorTabId>('source')
+  const tab = controlled ?? inner
+  const setTab = (next: InspectorTabId) => {
+    setInner(next)
+    onTabChange?.(next)
+  }
   const [seen, setSeen] = useState<string | null>(source?.id ?? null)
   // A newly selected source brings the Source tab forward.
   const currentId = source?.id ?? null
   if (currentId !== seen) {
     setSeen(currentId)
-    if (currentId !== null) setTab('source')
+    if (currentId !== null) setInner('source')
   }
   return (
     <aside className="inspector" aria-label="Inspector" data-region="inspector">
@@ -78,7 +87,7 @@ export function SourceInspector({ source, casePanel }: SourceInspectorProps) {
           source ? (
             <SourceCard source={source} />
           ) : (
-            <p className="empty-hint">Select a claim or citation to see its source passage here.</p>
+            <p className="empty-hint">{emptyHint ?? 'Select a claim or citation to see its source passage here.'}</p>
           )
         }
         casePanel={casePanel}

@@ -1497,3 +1497,65 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `legacy_core.py` 仍依賴舊 `psychtool.core`（遮蔽、受保護內容篩查、規則抽取、分類、引用檢查、範本），待新實作後於 10.1 前移除。
 - CLI 的 `tests/next/test_cli.py` 在內容被改後仍期待請求留在 `approved`，因此 CLI 先用 `verify_stored` 拒絕；伺服器的 send 則依 `EgressFlow` 將其重設為 `drafted`。兩者都不送出。
 - 未改 `pyproject.toml` 的 console scripts（切換屬 10.1）。未提交、未推送。
+
+## 2026-12-12 23:16 -06:00 (America/Chicago) — 任務 8：檢查點（後端 parity）；Review: ingest_upload、section_service、egress_flow、case_store_v2、legacy_importer、server、cli
+**執行模型**：Kiro 規格任務子代理（實際型號未知）
+### 變更
+- 無功能變更。只跑檢查、做評審與變異驗證。未動 `psychtool/`、`web/`、`web2/`。
+- `tests/next/test_server_api.py` 新增 1 項測試 `test_a_config_swapped_to_a_refused_transport_is_refused_at_send`：送出前把設定換成 ProfilePolicy 拒絕的傳輸（端點、模型、檔次不變），斷言 403、固定本文、transport 未被呼叫、狀態仍為 `approved`。原因見下方變異驗證：送出路徑上的 `_checked(config)` 被移除時，原有 26 項全過。
+- 工作區另有不屬本任務的未提交改動（`psychtool_next/interfaces/server/routes_cases.py` 的 claim status 路由、`tests/next/test_server_claim_status.py`、`tests/next` 兩個檔案改名、`web2/`），來自並行的 9.3 任務，本任務未動。
+### 實際核驗結果（命令在每個數字旁）
+- `.venv\Scripts\pytest tests/parity -q`（`PSYCHTOOL_IMPL` 未設，舊實作）→ 65 passed, 1 warning。
+- `$env:PSYCHTOOL_IMPL='new'; .venv\Scripts\pytest tests/parity -q -rx` → 64 passed, 1 xfailed, 1 warning。唯一 xfail 是 `test_parity_egress.py::test_model_output_with_identifiers_is_blocked_without_echo`（`strict=True`，任務 7.1 記錄的 R4.7 刻意差異）。
+- `.venv\Scripts\pytest tests/next tests/planlint -q` → 開始時 492 passed, 1 warning；加入新測試後 `.venv\Scripts\python -B -m pytest tests/next tests/planlint -q -p no:cacheprovider` → 493 passed, 1 warning。
+- `.venv\Scripts\ruff check psychtool_next` → All checks passed。`.venv\Scripts\ruff format --check psychtool_next` → 43 files already formatted。
+- `.venv\Scripts\mypy` → Success: no issues found in 55 source files。`.venv\Scripts\lint-imports` → Contracts: 2 kept, 0 broken。`.venv\Scripts\python -m tools.planlint` → planlint: 0 finding(s), 69 baselined（寫入本條目前）。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider`（`PSYCHTOOL_IMPL` 未設）→ 13 failed, 1445 passed, 2 warnings。13 項逐一與任務 2.1／任務 5 條目的類別比對相同：SIGKILL 5（`test_send_lock_recovery` 3、`test_store_durability` 2）、`/proc/mounts` 2（`test_selfcheck`）、CRLF 1（`test_launcher`）、SQLite 檔鎖 2（`test_spotcheck`）、config 預設值 1（`test_config::test_base_url_and_model_from_file`）、子行程逾時 1（`test_debug_tracebacks`）、本機 socket 斷言 1（`test_server_transport`）。沒有新增失敗，沒有 `tests/next`、`tests/planlint`、`tests/parity` 失敗。此次全量在新增測試之前執行。
+### 評審（Review:）
+依 CODING_STANDARDS.md 與 REVIEW.md，範圍為 checkpoint 5 之後的後端：`application/{ingest_upload,sections,egress_flow}.py`、`adapters/store/`（v2）、`adapters/legacy_import/`、`interfaces/server/`、`interfaces/cli/`。
+- **Gate edits**：無放寬。`git diff cdc7da0 HEAD -- tests/parity tests/next` 中有刪除的只有 `tests/parity/harness.py`（移除已無用的 `NEW_SKIP_REASON` 與 `pytest.skip`，改成接上 `NewHarness`）與 `tests/next/test_case_store.py`（`content_hash=H` 改成真實哈希，配合 6.5 新增的哈希檢查，屬收緊）。`git diff HEAD -- tests/parity tests/next` 只有兩個 100% 相同的改名與本任務新增的 1 項測試。`git grep -n -E "skip|xfail" -- tests/parity tests/next` 只找到單一 xfail（上述 strict）與 `# fmt: skip`。`pyproject.toml` 的變更只有對舊 `psychtool.*` 的 mypy `ignore_errors` 覆寫，`psychtool_next` 仍為 strict（任務 7.1 已記錄）。
+- **ingest_upload**：Critical 無。類型與大小驗證、篩查、識別碼處理都在 `store` 之前；伺服器只讀 `MAX_UPLOAD_BYTES + 1` 位元組；拒絕本文只取 `UPLOAD_MESSAGES[reason]` 與 `reason`（固定字彙）。
+- **section_service**：Critical 無。模型輸出經 `draft_from_model_output` 以未儲存、未核准狀態寫入；章節、`section_claims` 與稽核在同一 `batch()`。伺服器 `PUT sections` 以 `SectionState` 決定核准，`licensed_clinician` 無審閱者時 400。
+- **egress_flow**：Critical 無。`approve` 綁定出示的哈希（格式不符視為不符）並在不符時重設為 `drafted`；`send` 先重放並重算哈希，經 `_ClaimingTransport` 在呼叫 transport 前寫入 `sending`，store 拒絕非 `approved → sending`，因此一次性；終態不可重送；啟動時 `recover_interrupted` 把 `sending` 改成 `uncertain`。稽核只記 id、哈希與傳輸名。
+- **case_store_v2**：Critical 無。逐條檢視 `case_store.py` 的 SELECT／UPDATE／DELETE／INSERT，每條都以 `case_id = ?` 過濾或寫入 `case_id`，JOIN 也以 `case_id` 相連；值全用 `?` 綁定，未見字串拼接 SQL 值（`_MATERIAL_SELECT` 等常數前綴除外）。錯誤類別訊息為固定字串。
+- **legacy_importer**：Critical 無（本次未重做變異，6.10 已做 7 項）。唯讀開啟舊庫、單一交易寫入、`approved` 降為 `prepared`、無處可放即以固定代碼中止。
+- **server**：Critical 無。CSP 與其他標頭由最外層 ASGI 包裝加到每個回應（含固定 500）；`/api/*`（`/api/health` 除外）以 `secrets.compare_digest` 比對每次啟動的 token；Host 必須是 loopback；`main` 拒絕非 loopback 綁定；catch-all 500 只記例外類別名，uvicorn 記錄經 `TypeOnlyErrorFilter`；沒有 Export 路由（`test_there_is_no_export_route`）；`create_app`、`prepare`、`send` 都經 `config.validate()`（內部呼叫 `ProfilePolicy.check`）。Informational：
+  - 送出路徑上的 ProfilePolicy 檢查原本沒有測試覆蓋（變異存活，見下），本任務已補測試。
+  - `send_egress` 在重算哈希之前先 `json.loads(record.content)`；若儲存內容被改成非 JSON，會走 catch-all 固定 500 而不是 409 與 `drafted`。不送出、不回顯內容，屬 fail-closed，但狀態不重設。
+- **cli**：Critical 無。`prepare` 與 `send` 都先 `ProfilePolicy` 檢查，只有離線 fake 傳輸；送出後儲存失敗時保留文字（CODING_STANDARDS「一次性發送」規則）。Informational：
+  - `prepare_request` 的 `source_versions` 以 `material_id` 為鍵（伺服器以 claim id 為鍵），且 CLI 不做送出前遮蔽、`identifier_categories` 為空；目前 CLI 沒有 `material add`，主張只來自已做識別碼處理的伺服器匯入，但兩邊來源版本語意不一致。
+  - CLI 錯誤訊息含狀態值與 `ProfilePolicy` 原因碼（固定字彙），不含內容。
+- **變異驗證**（每項改壞後以 `python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` 執行、設 `PYTHONDONTWRITEBYTECODE=1`，跑完以原文寫回並比對檔案哈希相同）：
+  - 移除 `SECURITY_HEADERS` 的 `Content-Security-Policy`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 4 failed, 22 passed。
+  - session token 檢查改成 `if False:`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 1 failed, 25 passed。
+  - loopback Host 檢查改成 `if False:`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 1 failed, 25 passed。
+  - `_checked` 內的 `config.validate()`（ProfilePolicy）改成 `pass`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 1 failed, 25 passed（由 prepare 路徑的測試擋下）。
+  - 上傳拒絕本文多帶一個欄位：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 4 failed, 22 passed。
+  - 只移除 `send_egress` 中 transport 之前的 `_checked(config)`：`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 26 passed（存活）。補測試後同一變異，`.venv\Scripts\python -B -m pytest tests/next/test_server_api.py -q -p no:cacheprovider` → 1 failed, 26 passed；還原後同一命令 → 27 passed。
+  - 中途事故：有一次終端機卡住，背景中的變異命令在測試期間被中斷，`finally` 未執行，`routes_egress.py` 留下少一行的變異。後續 `pytest tests/next tests/planlint` 因此出現 1 failed, 492 passed，我據此發現並手動補回該行；`git diff --stat -- psychtool_next` 確認此檔與 HEAD 相同；清除 `psychtool_next` 的 `__pycache__` 後，`.venv\Scripts\python -B -m pytest tests/next tests/planlint -q -p no:cacheprovider` → 493 passed。還原後重跑：`.venv\Scripts\python -B -m pytest tests/parity -q -p no:cacheprovider` → 65 passed；`$env:PSYCHTOOL_IMPL='new'` 同命令 → 64 passed, 1 xfailed；`ruff check`、`ruff format --check`（43 files）、`mypy`（55 files）、`lint-imports`（2 kept）皆通過。
+### 未解決事項
+- 13 項 Windows 既有失敗仍待另案處理（需在 Linux CI 上確認）。
+- 上述 Informational：`send_egress` 非 JSON 內容走 500 而非重設；CLI 的 `source_versions` 鍵與伺服器不一致、CLI 不做送出前遮蔽。本任務不改碼。
+- `vertex` 傳輸仍未實作（送出回 503），沒有真實模型評測記錄。未提交、未推送。
+
+## 2026-12-12 23:56 -06:00 任務 9.3：web2 接上新伺服器（建案、上傳、主張審閱、章節編輯、準備/核准/發送）
+執行模型：Claude（Kiro 子代理）。
+### 變更
+- 新增 `web2/src/api.ts`（型別化客戶端，session token 取自 `<meta name="psychtool-session">`，錯誤只保留狀態碼與白名單 reason 的固定訊息）、`viewModel.ts`（流程狀態推導、編輯後清除核准、來源卡、固定錯誤文字、送出結果分類）、`useWorkbench.ts`（狀態與動作）。
+- 新增元件 `Workbench`、`CasePanel`（建案、貼上/上傳 .txt/.md、每案合成確認、主張審閱）、`RequestPanel`（可聚焦的 region，顯示伺服器原樣預覽、目的地、來源版本、哈希）。`ShellLayout`、`TopBar`（案件選單）、`SectionEditor`（標題旁 StatusTag、自動增高文字區、主張狀態下拉）、`PrimaryActionBar`（children 欄位）、`SourceInspector`（可受控分頁、emptyHint）、`DemoPage`（傳入 status）已調整；原有測試未改動。
+- 版面：主要動作列 `position: sticky; bottom: 0`，同一時間只有一個啟用的 primary；文字區預設 12 列、上限 `max(30rem, 50vh)`；StatusTag 在側欄與編輯標題旁都與標題同一行（放不下才換行）。
+- 流程：生成文字只進未儲存草稿；有未儲存內容時主要動作固定為「Save section」；編輯已核准章節立即顯示 Draft；核准請求只核准不發送；不確定／被擋的發送不提供重送（連線中斷即視為 uncertain，即使伺服器仍列為 approved）。核准文字：「Approving this request only allows sending it. It is not clinical approval.」無 Export、無合規聲明。
+- `web2/playwright.config.ts` 改為啟動真實新伺服器（`.venv\Scripts\python.exe -m psychtool_next.interfaces.server.main`，埠 4181，暫存資料庫，fake profile，並釘住 BASE_URL/API_KEY 等環境變數）；`package.json` 的 `e2e` 先 `bun run build`。
+- 新增測試：`src/api.test.ts`、`src/viewModel.test.ts`、`e2e/walking-skeleton.e2e.ts`（3 項）、`e2e/layout.e2e.ts`（2 項）、`e2e/helpers.ts`。未改 `psychtool_next/`（claim status 路由是並行任務已加的）。
+### 實際核驗結果（命令在每個數字旁）
+- `cd web2; bun run typecheck` → exit 0。`bun run lint` → exit 0。`bun run build` → exit 0。
+- `cd web2; bun test src` → 51 pass, 0 fail。
+- `cd web2; $env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 18 passed（既有 components 6 項、shell 7 項，新增 layout 2 項、walking-skeleton 3 項）。另單獨跑 `npx playwright test e2e/shell.e2e.ts`（空資料庫）→ 7 passed。
+- `.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s), 69 baselined。
+- 截圖：Chrome 無頭 1440x900（另有 1280x800），埠 4184，確認頁面標題為 `psychtool`，存於 `.scratch/preview/wired-01…06*.png`（未提交）。
+- 過程：首次 e2e 有 2 項逾時，原因是 `createCase` 後未載入案件資料（我把載入從 effect 移到動作時漏改一處），已修正；layout 測試曾在 1280x800 發現首個主張被固定動作列遮住，縮小間距後通過，並加入「主張不被動作列遮住」斷言。
+### 未解決事項
+- 準備但未發送的請求只存在頁面記憶體，重新載入後消失（伺服器沒有列出請求的路由）。
+- 審閱者姓名由使用者輸入，核准請求一律必填；`licensed_clinician` 章節核准也必填。
+- 實際 Source 位置以「Paragraph N」顯示（依段落順序），不是頁碼。
+- 未提交、未推送。

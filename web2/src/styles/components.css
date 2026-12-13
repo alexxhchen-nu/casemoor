@@ -32,9 +32,10 @@
 }
 .rail-button {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 0;
@@ -63,8 +64,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  margin-bottom: var(--space-4);
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-3);
   background: var(--sheet);
   border-bottom: 1px solid var(--line);
 }
@@ -80,15 +81,16 @@
 .editor-text {
   display: block;
   width: 100%;
-  min-height: 240px;
-  padding: var(--space-4);
+  max-height: max(30rem, 50vh);
+  overflow-y: auto;
+  padding: var(--space-3);
   border: 1px solid var(--ctl);
   border-radius: var(--r-card);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
   font-size: var(--text-body);
-  line-height: var(--leading-prose);
+  line-height: 1.5;
   resize: vertical;
 }
 .citation-list {
@@ -112,7 +114,7 @@
   border-color: var(--accent-ink);
 }
 .claims-heading {
-  margin: var(--space-6) 0 var(--space-3);
+  margin: var(--space-5) 0 var(--space-2);
   color: var(--ink2);
   font-size: var(--text-meta);
   font-weight: 600;
@@ -200,8 +202,11 @@
   cursor: not-allowed;
 }
 .primary-action-bar {
-  margin-top: var(--space-6);
-  padding: var(--space-4);
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line2);
   border-radius: var(--r-card);
   background: var(--paper);
@@ -212,7 +217,7 @@
   gap: var(--space-2);
 }
 .primary-action-hint {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink2);
   font-size: var(--text-label);
 }
@@ -268,4 +273,223 @@
   border-bottom: 1px solid var(--accent-ink);
   color: var(--accent-ink);
   font-size: var(--text-label);
+}
+
+/* Section heading: title and status tag on one line when they fit (shared with the rail). */
+.section-heading {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.section-heading .section-title {
+  margin: 0;
+}
+.editor-note {
+  margin: 0 0 var(--space-3);
+  color: var(--ink2);
+  font-size: var(--text-label);
+}
+.claim-verification,
+.case-picker {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--ctl);
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-label);
+}
+.case-picker {
+  max-width: 220px;
+  font-family: var(--mono);
+}
+
+/* Wired workbench (task 9.3) */
+.reviewer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-label);
+}
+.reviewer-row input,
+.panel-form input:not([type="checkbox"]),
+.panel-form select,
+.panel-form textarea {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--ctl);
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-label);
+}
+.reviewer-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.reviewer-row input[aria-invalid="true"] {
+  border-color: var(--un-bd);
+}
+.note {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-label);
+}
+.note--error {
+  color: var(--un);
+}
+.note-glyph {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.empty-state {
+  padding-top: var(--space-5);
+}
+.case-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.panel-heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+.panel-subheading {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--ink2);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.panel-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-label);
+}
+.panel-form label {
+  color: var(--ink2);
+}
+.panel-form .check-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+.panel-form button {
+  align-self: flex-start;
+}
+.field-help {
+  margin: 0;
+  color: var(--ink2);
+  font-size: var(--text-meta);
+}
+.mode-switch {
+  display: flex;
+  gap: var(--space-2);
+}
+.mode-switch [aria-pressed="true"] {
+  border-color: var(--accent-ink);
+  background: var(--accent-bg);
+}
+.candidate-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.candidate-text {
+  margin: 0;
+}
+.request-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.request-preview {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.request-status {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.request-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-label);
+}
+.request-meta dt {
+  color: var(--ink2);
+}
+.request-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.request-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+}
+.request-hash {
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+}
+.request-content {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-ctl);
+  background: var(--card-quiet);
+  font-family: var(--mono);
+  font-size: var(--text-meta);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--ink2);
+}
+
+.primary-action-buttons button {
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+.claim-row {
+  padding: var(--space-2) 0;
+}
+
+.section-heading .section-title {
+  font-size: 30px;
+}
+.reviewer-row {
+  margin-top: var(--space-1);
+}
+.primary-action-hint {
+  margin-top: var(--space-1);
+}
+.editor-toolbar {
+  padding: var(--space-1) 0;
 }
