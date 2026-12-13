@@ -1,0 +1,36 @@
+[importlinter]
+root_package = psychtool_next
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = psychtool_next 分層：interfaces > adapters > application > domain
+type = layers
+layers =
+    psychtool_next.interfaces
+    psychtool_next.adapters
+    psychtool_next.application
+    psychtool_next.domain
+
+[importlinter:contract:domain-pure]
+name = domain 不得依賴外層或框架／儲存／介面技術
+type = forbidden
+source_modules =
+    psychtool_next.domain
+forbidden_modules =
+    psychtool_next.interfaces
+    psychtool_next.adapters
+    psychtool
+    fastapi
+    uvicorn
+    typer
+    textual
+    rich
+    sqlite3
+[importlinter:contract:no-legacy]
+name = psychtool_next 不得匯入舊版 psychtool 套件
+type = forbidden
+source_modules =
+    psychtool_next
+forbidden_modules =
+    psychtool
+

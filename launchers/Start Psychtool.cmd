@@ -18,7 +18,7 @@ if exist ".venv\Scripts\psychtool-server.exe" (
   goto :wait_ready
 )
 if exist ".venv\Scripts\python.exe" (
-  start "psychtool" cmd /k ".venv\Scripts\python.exe -m psychtool.server"
+  start "psychtool" cmd /k ".venv\Scripts\python.exe -m psychtool_next.interfaces.server.main"
   goto :wait_ready
 )
 

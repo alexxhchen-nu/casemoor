@@ -1,0 +1,22 @@
+title = "psychtool gitleaks config"
+
+[extend]
+useDefault = true
+
+# The repository holds only synthetic or public material (AGENTS.md).
+# Allowlist is limited to fixture paths and explicit placeholder values;
+# real-looking secrets elsewhere must still be reported.
+[allowlist]
+description = "Synthetic fixtures and placeholders"
+paths = [
+  '''^tests/fixtures/''',
+  '''^tests/parity/fixtures/''',
+  '''^uv\.lock$''',
+  '''^web2?/bun\.lockb?$''',
+  '''^web2?/package-lock\.json$''',
+]
+regexes = [
+  '''(?i)synthetic[-_ ]?(key|token|secret)''',
+  '''(?i)(dummy|placeholder|example|fake)[-_]?(key|token|secret)''',
+  '''REDACTED''',
+]

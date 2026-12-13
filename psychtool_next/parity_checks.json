@@ -1,0 +1,66 @@
+{
+  "case_store": [
+    "tests.parity.test_parity_case_creation",
+    "tests.next.test_case_store"
+  ],
+  "ingest_upload": [
+    "tests.parity.test_parity_upload",
+    "tests.next.test_ingest_upload"
+  ],
+  "claims": [
+    "tests.parity.test_parity_claim_review",
+    "tests.next.test_server_claim_status"
+  ],
+  "section_service": [
+    "tests.parity.test_parity_section_editing",
+    "tests.next.test_section_state",
+    "tests.next.test_next_sections"
+  ],
+  "egress_flow": [
+    "tests.parity.test_parity_egress",
+    "tests.parity.test_parity_recovery",
+    "tests.next.test_egress_machine",
+    "tests.next.test_egress_request_shared"
+  ],
+  "transports": [
+    "tests.next.test_transports",
+    "tests.next.test_profile_policy"
+  ],
+  "citecheck": [
+    "tests.next.test_domain_citecheck_differential",
+    "tests.next.test_domain_citecheck_ts_consistency"
+  ],
+  "legacy_importer": [
+    "tests.next.test_legacy_import"
+  ],
+  "server": [
+    "tests.parity.test_parity_case_creation",
+    "tests.parity.test_parity_upload",
+    "tests.parity.test_parity_claim_review",
+    "tests.parity.test_parity_section_editing",
+    "tests.parity.test_parity_egress",
+    "tests.parity.test_parity_recovery",
+    "tests.next.test_server_api"
+  ],
+  "cli": [
+    "tests.next.test_next_cli",
+    "tests.next.test_cli_material_claims",
+    "tests.next.test_demo_script"
+  ],
+  "tui": [
+    "tests.next.test_tui"
+  ],
+  "workbench": [
+    "components.e2e.ts",
+    "contrast.e2e.ts",
+    "keyboard.e2e.ts",
+    "layout-responsive.e2e.ts",
+    "layout.e2e.ts",
+    "preferences.e2e.ts",
+    "primary-action.e2e.ts",
+    "privacy-and-export.e2e.ts",
+    "shell.e2e.ts",
+    "visual.e2e.ts",
+    "walking-skeleton.e2e.ts"
+  ]
+}

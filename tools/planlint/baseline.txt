@@ -1,0 +1,76 @@
+# planlint baseline: findings that already existed in legacy files when planlint was introduced (task 3.1).
+# Format: rule<TAB>path<TAB>key. Keys are WORKLOG headings, claim lines or ADR names, not line numbers.
+# Why these are baselined: WORKLOG.md history is append-only and is not rewritten to satisfy new rules.
+#   - worklog-* entries predate the field rules (no model line, English or different section titles, heading without a time).
+#   - claim-test-count lines are legacy test results written as prose or lists without a backticked command.
+#   - claim-hipaa on the 'is HIPAA compliant' line describes a mutation test that injects that phrase to prove a test fails.
+# New findings are not covered; do not add entries for new work. Remove an entry once its source is corrected.
+worklog-model	WORKLOG.md	## 2026-11-24 12:38 CST — PT-01 supervisor 核驗（沙箱外、全新 clone）
+worklog-model	WORKLOG.md	## 2026-11-24 13:36 CST — PT-02：伺服器/瀏覽器儲存切換為 SQLite（個案隔離）
+worklog-model	WORKLOG.md	## 2026-11-24 14:41 CST — PT-03：本地安全基線與僅附加稽核日誌（S3/S4/S6）
+worklog-model	WORKLOG.md	## 2026-11-24 15:15 CST — PT-03 修正：稽核列與狀態變更同交易（supervisor round 2）
+worklog-model	WORKLOG.md	## 2026-11-24 15:23 CST — PT-03 supervisor 核驗與修正（沙箱外、全新 clone）
+worklog-change	WORKLOG.md	## 2026-11-24 15:23 CST — PT-03 supervisor 核驗與修正（沙箱外、全新 clone）
+worklog-open-items	WORKLOG.md	## 2026-11-24 15:23 CST — PT-03 supervisor 核驗與修正（沙箱外、全新 clone）
+worklog-model	WORKLOG.md	## 2026-11-24 15:57 CST — PT-04：M1 上傳規則、每案合成確認與僅記錄型別的錯誤處理
+worklog-model	WORKLOG.md	## 2026-11-24 16:05 CST — PT-03 review answers from Alex, and PT-04 supervisor verification
+worklog-change	WORKLOG.md	## 2026-11-24 16:05 CST — PT-03 review answers from Alex, and PT-04 supervisor verification
+worklog-open-items	WORKLOG.md	## 2026-11-24 16:05 CST — PT-03 review answers from Alex, and PT-04 supervisor verification
+worklog-model	WORKLOG.md	## 2026-11-24 16:42 CST — PT-04 review answers from Alex, and PT-05 supervisor verification (GROK-35)
+worklog-change	WORKLOG.md	## 2026-11-24 16:42 CST — PT-04 review answers from Alex, and PT-05 supervisor verification (GROK-35)
+worklog-open-items	WORKLOG.md	## 2026-11-24 16:42 CST — PT-04 review answers from Alex, and PT-05 supervisor verification (GROK-35)
+worklog-model	WORKLOG.md	## 2026-11-24 17:19 CST — PT-05 review answers from Alex, and PT-06 supervisor verification (GROK-36)
+worklog-change	WORKLOG.md	## 2026-11-24 17:19 CST — PT-05 review answers from Alex, and PT-06 supervisor verification (GROK-36)
+worklog-open-items	WORKLOG.md	## 2026-11-24 17:19 CST — PT-05 review answers from Alex, and PT-06 supervisor verification (GROK-36)
+worklog-model	WORKLOG.md	## 2026-11-24 18:15 CST — PT-06 review answers from Alex, and PT-07 supervisor verification (GROK-37)
+worklog-change	WORKLOG.md	## 2026-11-24 18:15 CST — PT-06 review answers from Alex, and PT-07 supervisor verification (GROK-37)
+worklog-open-items	WORKLOG.md	## 2026-11-24 18:15 CST — PT-06 review answers from Alex, and PT-07 supervisor verification (GROK-37)
+worklog-model	WORKLOG.md	## 2026-11-24 23:20 CST — PT-08 dimension mapping (GROK-38 / R7)
+worklog-change	WORKLOG.md	## 2026-11-24 23:20 CST — PT-08 dimension mapping (GROK-38 / R7)
+worklog-verification	WORKLOG.md	## 2026-11-24 23:20 CST — PT-08 dimension mapping (GROK-38 / R7)
+worklog-open-items	WORKLOG.md	## 2026-11-24 23:20 CST — PT-08 dimension mapping (GROK-38 / R7)
+worklog-model	WORKLOG.md	## 2026-11-24 23:59 CST — PT-20 sentence evidence as the only source (GROK-51)
+worklog-change	WORKLOG.md	## 2026-11-24 23:59 CST — PT-20 sentence evidence as the only source (GROK-51)
+worklog-verification	WORKLOG.md	## 2026-11-24 23:59 CST — PT-20 sentence evidence as the only source (GROK-51)
+worklog-open-items	WORKLOG.md	## 2026-11-24 23:59 CST — PT-20 sentence evidence as the only source (GROK-51)
+worklog-model	WORKLOG.md	## 2026-11-25 11:42 CST — PT-09 one-step correction (GROK-39 / R6)
+worklog-change	WORKLOG.md	## 2026-11-25 11:42 CST — PT-09 one-step correction (GROK-39 / R6)
+worklog-verification	WORKLOG.md	## 2026-11-25 11:42 CST — PT-09 one-step correction (GROK-39 / R6)
+worklog-open-items	WORKLOG.md	## 2026-11-25 11:42 CST — PT-09 one-step correction (GROK-39 / R6)
+worklog-model	WORKLOG.md	## 2026-11-25 19:30 CST — PT-12 後續：citecheck 失敗保留草稿、假傳輸引用句、加寬 Summary 建議攔截
+worklog-model	WORKLOG.md	## 2026-11-25 19:50 CST — PT-23：修正 Summary 建議用語攔截誤傷（GROK-55）
+worklog-model	WORKLOG.md	## 2026-11-25 20:25 CST — PT-13：Vertex AI Gemini 適配器（GROK-43 / R11）
+worklog-model	WORKLOG.md	## 2026-11-25 21:10 CST — PT-14：啟動器與錯誤文案（GROK-44 / R1-AC3 + R16）
+worklog-open-items	WORKLOG.md	## 2026-11-25 21:10 CST — PT-14：啟動器與錯誤文案（GROK-44 / R1-AC3 + R16）
+worklog-model	WORKLOG.md	## 2026-11-25 21:27 CST — PT-15：M1 驗收（GROK-45）
+worklog-open-items	WORKLOG.md	## 2026-11-25 21:27 CST — PT-15：M1 驗收（GROK-45）
+worklog-model	WORKLOG.md	## 2026-11-30 20:05 PST — Web Workbench UI Polish (Uizze + Workbench References)
+worklog-model	WORKLOG.md	## 2026-11-30 21:33 PST — Web Drawer & Egress Panel Polish
+worklog-model	WORKLOG.md	## 2026-11-30 21:40 PST — Narrow Viewport (1024px / 720px) Inspection & Polish
+worklog-model	WORKLOG.md	## 2026-11-30 21:41 PST — Establish `DESIGN.md`
+worklog-open-items	WORKLOG.md	## 2026-11-30 21:41 PST — Establish `DESIGN.md`
+worklog-model	WORKLOG.md	## 2026-12-01 07:00 PST — Geist Typography + CSP-Safe Restrained Liquid Glass Chrome
+worklog-open-items	WORKLOG.md	## 2026-12-01 07:00 PST — Geist Typography + CSP-Safe Restrained Liquid Glass Chrome
+worklog-model	WORKLOG.md	## 2026-12-01 07:20 PST — Integrate `glisse` (`0kzh/glisse`) Liquid Glass Components
+worklog-open-items	WORKLOG.md	## 2026-12-01 07:20 PST — Integrate `glisse` (`0kzh/glisse`) Liquid Glass Components
+worklog-model	WORKLOG.md	## 2026-12-01 07:42 PST — Full `glisse` Migration Across All Web Controls & Drawers
+worklog-open-items	WORKLOG.md	## 2026-12-01 07:42 PST — Full `glisse` Migration Across All Web Controls & Drawers
+worklog-model	WORKLOG.md	## 2026-12-01 07:47 PST — Create `HANDOFF.md`
+worklog-change	WORKLOG.md	## 2026-12-01 07:47 PST — Create `HANDOFF.md`
+worklog-verification	WORKLOG.md	## 2026-12-01 07:47 PST — Create `HANDOFF.md`
+worklog-open-items	WORKLOG.md	## 2026-12-01 07:47 PST — Create `HANDOFF.md`
+worklog-timestamp	WORKLOG.md	## 2026-12-12 America/Chicago — 接入 Compound Engineering 並起草編碼標準
+worklog-timestamp	WORKLOG.md	## 2026-12-12 America/Chicago — 补充 PR 评审证据并起草 STRATEGY.md
+worklog-timestamp	WORKLOG.md	## 2026-12-12 America/Chicago — STRATEGY.md 定稿並提交
+worklog-timestamp	WORKLOG.md	## 2026-12-12 America/Chicago — 提交與推送結果
+worklog-change	WORKLOG.md	## 2026-12-12 America/Chicago — 提交與推送結果
+worklog-open-items	WORKLOG.md	## 2026-12-12 America/Chicago — 提交與推送結果
+claim-test-count	WORKLOG.md	- 抽查腳本：10 passed, 0 failed。
+claim-hipaa	WORKLOG.md	- Mutation：矩陣測試名稱打錯、App.tsx 加入「is HIPAA compliant」、抽查種子插入編造摘錄，均使對應測試失敗後還原。
+claim-test-count	WORKLOG.md	- 全新 clone（`0ceba7d`）：pytest 890 passed；bun test 236 pass；build 通過；e2e 33 passed，截圖差異同上；抽查腳本 10 passed。
+claim-test-count	WORKLOG.md	- 全新 clone（`0ceba7d`）：pytest 890 passed；bun test 236 pass；build 通過；e2e 33 passed，截圖差異同上；抽查腳本 10 passed。
+claim-test-count	WORKLOG.md	- 全新 clone（`0ceba7d`）：pytest 890 passed；bun test 236 pass；build 通過；e2e 33 passed，截圖差異同上；抽查腳本 10 passed。
+claim-test-count	WORKLOG.md	- 全新 clone（`0ceba7d`）：pytest 890 passed；bun test 236 pass；build 通過；e2e 33 passed，截圖差異同上；抽查腳本 10 passed。
+claim-test-count	WORKLOG.md	- 後續：抽查腳本結束後還原 `PSYCHTOOL_*` 環境變數（避免污染同進程測試）；pytest 891 passed。
+claim-test-count	WORKLOG.md	- 全量 `pytest -q`（Windows）：932 通過、13 失敗。同樣 13 項在未改動的 HEAD 乾淨工作樹中也失敗（SIGKILL、`/proc/mounts`、CRLF 腳本、SQLite 檔鎖、config 預設值、子行程逾時、本機 socket 斷言），與本次改動無關。
+claim-test-count	WORKLOG.md	- 變異驗證：暫時把 `real` 分支改為恆假，35 項變紅；還原後 159 通過。

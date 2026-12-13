@@ -101,6 +101,10 @@ Goals:
 4. WHEN a user explicitly saves a section, THE Case_Store SHALL persist the text and record an audit entry.
 5. IF an upload is not a UTF-8 `.txt` or `.md` file or exceeds 10 MiB, THEN THE Workbench SHALL reject it with a fixed type-only message.
 6. THE Case_Store SHALL migrate existing Legacy_System data without loss, and THE Rebuild SHALL verify the migration on the synthetic fixtures.
+7. THE Case_Store SHALL persist, per case, material titles, providers, dates and paragraph text, claim attribution and category, evidence links, sentences, the claims cited by each section, and prior versions of materials and claims.
+8. WHEN a section is saved, THE Case_Store SHALL write the section and its audit entry in one transaction.
+9. WHEN a Legacy_System request in state `approved` is imported, THE Case_Store SHALL import it as `prepared` so that a person approves it again.
+10. IF a Legacy_System field has no place in the Case_Store schema, THEN THE LegacyImporter SHALL abort the import and name the field, instead of dropping it.
 
 ### Requirement 6: Redesigned Workbench
 
@@ -156,3 +160,16 @@ Goals:
 3. IF a review or verification corrects a wrong assumption or finds a real defect, THEN THE Rebuild SHALL record the lesson as a test, a lint rule or a Learning_Note.
 4. WHEN a Learning_Note is added, THE Quality_Gate SHALL verify that it names the guard that now enforces the lesson.
 5. IF a capability has no recorded review, THEN THE Quality_Gate SHALL block its cutover.
+
+### Requirement 10: Self-contained New_System with capability parity
+
+**User Story:** As a maintainer, I want the New_System to run without the Legacy_System code, so that cutover is complete and the old package can be retired.
+
+#### Acceptance Criteria
+
+1. THE New_System SHALL NOT import the Legacy_System `psychtool` package, and THE Quality_Gate SHALL fail on any such import.
+2. THE New_System SHALL provide candidate claim extraction with source spans, category suggestion, protected-content screening, identifier redaction and report template loading with the same outputs as the Legacy_System on the synthetic fixtures.
+3. THE New_System SHALL provide the citation check and the Summary recommendation guard with the same accept and refuse decisions as the Legacy_System on the synthetic fixtures, and SHALL refuse without rewriting the text.
+4. THE New_System SHALL provide the local `http` transport and the `vertex` transport, each gated by ProfilePolicy before any request is built.
+5. IF a Legacy_System decision differs from the New_System decision on a fixture, THEN THE Rebuild SHALL record the difference as an intentional change with its requirement, or fix the New_System.
+6. THE New_System CLI SHALL provide commands to add a material and a claim through the same application use cases as the server.

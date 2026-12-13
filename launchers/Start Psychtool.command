@@ -48,7 +48,7 @@ elif [ -x "$ROOT/.venv/bin/psychtool-server" ]; then
   "$ROOT/.venv/bin/psychtool-server" &
   SERVER_PID=$!
 elif [ -x "$ROOT/.venv/bin/python" ]; then
-  "$ROOT/.venv/bin/python" -m psychtool.server &
+  "$ROOT/.venv/bin/python" -m psychtool_next.interfaces.server.main &
   SERVER_PID=$!
 else
   plain_fail
