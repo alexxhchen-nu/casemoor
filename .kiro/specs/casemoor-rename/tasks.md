@@ -26,7 +26,7 @@ Audit, clean up, retire the legacy implementation, then rename to Casemoor. All 
   - [x] 3.3 Remove `psychtool/`, `web/`, legacy tests, legacy entry points, the parity implementation switch, the capability router and legacy CI steps, and keep all checks green
     - _Requirements: 3.3, 3.5_
 
-- [~] 4. Checkpoint: single implementation
+- [x] 4. Checkpoint: single implementation
   - Ensure the full suite, parity, import contracts, planlint and web2 e2e pass; ask the user if questions arise.
 
 - [ ] 5. Rename to Casemoor

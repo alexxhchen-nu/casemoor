@@ -2139,3 +2139,36 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - 任務 5.1 條目（約第 2086 與 2095 行）仍寫「`WORKLOG.md:2039` finding 屬別的條目，未處理」，現已過期，按規則沒有改寫。
 - `tools/planlint/baseline.txt` 的 69 筆沒有變動。
 - 未提交、未推送。
+
+## 2026-12-13 08:10 -06:00 — 任務 4：單一實作檢查點，加上 .gitattributes 與 ADR 0023 三句固定文案（casemoor-rename）
+**執行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- 使用者自己的文件與資產（作者：使用者，未提交）：`assets/readme/` 的 10 個修改過的 SVG、新增的 `architecture.svg`、三份 README 的 hero 替代文字與架構圖區塊、`DESIGN.md`、`web2/src/styles/tokens.css`、`web2/public/favicon.svg`、`web2/e2e/keyboard.e2e.ts`。本任務只核驗，沒有改任何一個檔案。核驗期間（08:03）使用者仍在改，調色與橫幅尺寸中途變動，下面的結果以最後一次檢查為準。
+- `.gitattributes`（新增）：`launchers/*.command text eol=lf`。原本沒有 `.gitattributes`，沒有既有條目要保留。對 `launchers` 執行 `git add --renormalize` 沒有產生暫存內容（索引本來就是 LF），所以刪除工作樹的 `launchers/Start Psychtool.command` 後用 `git checkout --` 重新檢出，`git ls-files --eol launchers` 顯示它變成 `w/lf attr/text eol=lf`。
+- ADR 0023 的三句固定文案（逐字取自提交 `5e3f197` 的 `web/src/copy.ts`，與 ADR 一致）：
+  - 新增 `web2/src/copy.ts`（三個常數、`initialLoadErrorMessage`、`saveFailureMessage`）。
+  - `web2/src/viewModel.ts`：`errorText` 在保存情境一律走 `saveFailureMessage`（4xx 且有允許清單訊息時保留該訊息，其餘含斷線與 5xx 用保存失敗原文），移除舊的保存句；其他情境斷線（狀態 0）改用離線原文，取代原本含 “server” 的句子；新增 `startupErrorText`。
+  - `web2/src/useWorkbench.ts`：首次載入失敗用 `startupErrorText`（上線時是服務未啟動，離線時是離線原文）；新增 `online` 狀態並監聽瀏覽器 `online`／`offline` 事件。`web2/src/components/Workbench.tsx`：離線時在編輯區頂端顯示離線原文提示。沒有改任何樣式，沿用既有 `NoteLine`。
+  - 測試：新增 `web2/src/copy.test.ts`（三句逐字比對、無 API／JSON／token 字樣、各情境選句）；`web2/src/viewModel.test.ts` 把斷線斷言改為離線原文；新增 `web2/e2e/error-copy.e2e.ts`（以 `page.route` abort 模擬）：啟動時 `/api/workspaces` 失敗顯示服務未啟動、建議請求失敗顯示離線文案、保存失敗顯示保存失敗文案且編輯區文字保留。
+### 核驗細節（A 項，使用者的資產）
+- SVG 規則（我的檢查腳本在倉庫外，`%TEMP%\ck\svgcheck.py`）：全部 SVG 都有 `viewBox`、`rx`、`<title>`，沒有 `<script>`、`foreignObject`、`@import`、`@font-face`、`xlink:href`、`<image>`、外部網址。其餘不符 AGENTS.md，按指示只回報不修改：
+  - 調色：`architecture.svg`、`hero.svg`、`workflow.svg` 與各 `sec-*.svg` 使用 Casemoor 新色票（例如 `#1c2422`、`#1e4d54`、`#f7f5ee`，最後一次檢查時 `sec-*` 已改為 `#171916`、`#435a47`、`#f7f6f2`），不是 AGENTS.md 的 `#FAF8F2`、`#1F2430`、`#6E7681`、`#4C6EF5`。
+  - 橫幅尺寸：最後一次檢查時 8 個 `sec-*.svg` 的 `viewBox` 是 `0 0 1200 112`，不是 AGENTS.md 的 1200×56。
+  - 字級：`architecture.svg` 有 7、8、9、11、12、14；`hero.svg` 有 9 到 14；`workflow.svg` 有 8 到 13；`sec-*.svg` 的 `01 · WHAT THIS IS` 類標籤為 14。低於 18 的元素很多，沒有縮放或改寫。
+  - `hero.svg` 文字含 `web2 · psychtool_next`，屬任務 5 的改名範圍，非本任務。
+  - AGENTS.md 的調色、尺寸與字級規則與使用者的新設計衝突，需要使用者決定改 AGENTS.md 還是改 SVG。
+- 三份 README：行數都是 143，圖片 11、表格行 6、`id` 區塊 8、連結 19、架構圖區塊各 1。逐行數字比對只有第 76 行（M1 驗收）的數字順序因語序不同而不同（42 與 48 互換位置），內容一致。紅線數字（35 條去重、9 項研究、2 例、3 組）在三份中各出現一次且一致。所有 `src`、`href` 與相對連結的目標都存在（腳本回報零缺失）。沒有徽章、安裝命令或測試數；HIPAA 只出現在否定與待辦語境。沒有需要修的機械不一致，也沒有改 README。
+- `DESIGN.md` 色票表與 `web2/src/styles/tokens.css`：`.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s)，69 baselined。
+### 實際核驗結果
+- `.venv\Scripts\ruff check psychtool_next tools/planlint` → All checks passed；`.venv\Scripts\ruff format --check psychtool_next tools/planlint` → 79 files already formatted；`.venv\Scripts\mypy` → no issues found in 79 source files；`.venv\Scripts\lint-imports` → 3 kept, 0 broken。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider` → 1347 passed, 1 failed, 1 warning in 76.36s。唯一失敗是 `tests/test_launcher.py::test_command_script_is_executable_and_unix_line_endings`。`.gitattributes` 已修好它的換行部分（CRLF 斷言不再觸發）；剩下的是 `COMMAND.stat().st_mode & stat.S_IXUSR`：Windows 檔案系統不報告可執行位元，工作樹的 mode 是 33206。Git 索引的 mode 是 100755（`git ls-files -s launchers`），所以在 Linux 與 CI 上應為通過，但本機 Windows 無法通過。沒有放寬該測試。
+- `.venv\Scripts\pytest tests/test_launcher.py -q -p no:cacheprovider` → 4 passed, 1 failed（同一個權限位元斷言）；`.gitattributes` 加入前是同一個測試因 CRLF 失敗。
+- `.venv\Scripts\pytest tests/parity -q` → 65 passed, 1 warning；`.venv\Scripts\python -m tools.planlint` → 0 finding(s)，69 baselined；`.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → 0 finding(s)，69 baselined。
+- web2：`bun run typecheck` → exit 0；`bun run lint` → exit 0；`bun test src` → 62 pass, 0 fail；`bun run build` → exit 0；`$env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 43 passed（4181 埠先確認無監聽程序；使用者改完 `tokens.css` 與 `keyboard.e2e.ts` 後重跑一次，同為 43 passed，視覺差異 0.33%、0.42%、0.45%，閾值 2%）。
+- `.venv\Scripts\psychtool --help` → 顯示用法與選項。`.venv\Scripts\psychtool-server.exe`（空閒回送埠 57002、暫存資料庫、fake 檔）：`GET /` → 200，631 位元組；`GET /api/health` → 200 `{"status":"ok","version":"0.1.0"}`。
+- 新 e2e 先單獨跑：第一輪有一個失敗是測試自己的等待問題（建立個案後資料載入會重設草稿），補上等待後 `$env:PW_CHROMIUM_CHANNEL='chrome'; bunx playwright test e2e/error-copy.e2e.ts` → 3 passed；沒有做變異驗證（把文案改錯看測試變紅）。
+### 未解決事項
+- 上面的 `test_launcher.py` Windows 權限位元失敗：需要使用者決定是否在 Windows 上跳過該斷言、改查 `git ls-files -s`，或接受它只在 Linux 與 CI 通過。
+- SVG 與 AGENTS.md 規則的衝突（調色、橫幅 1200×56、字級下限）待使用者決定。使用者仍在改這些檔案，改完後需要重跑檢查腳本。
+- 三句固定文案的「服務未啟動」句子含 “Start Psychtool”，是 ADR 逐字要求；任務 5.1 改名時要與啟動器名稱和 ADR 一起處理。web2 沒有舊版的 “Not running” 健康狀態標籤，只實作三句文案。
+- 未提交、未推送。
