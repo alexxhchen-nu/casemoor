@@ -50,6 +50,10 @@ ALLOWLIST: tuple[Allowed, ...] = (
     Allowed("docs/archive/*", "archived documents"),
     Allowed("WORKLOG.md", "append-only history; entries are never rewritten"),
     Allowed("docs/adr/0030-rename-to-casemoor.md", "the rename ADR names the old name"),
+    Allowed(
+        "docs/handoff-casemoor-rename.md",
+        "cross-repo handoff: lists the old names other repositories must search for",
+    ),
     # (2) Oracle and legacy fixture data: recorded outputs of the old code.
     Allowed("tests/fixtures/oracle/*", "recorded oracle data from the removed implementation"),
     Allowed("tests/fixtures/legacy_store/*", "legacy store fixtures and their README"),

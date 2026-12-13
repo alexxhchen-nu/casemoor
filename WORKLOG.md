@@ -2330,3 +2330,16 @@ ename/casemoor（ba724e6..d8686e4）；gh pr checks 28 --watch：quality、secre
 - 沒有做正式商標檢索。
 - Linux 視覺基準圖與可選的屬性測試仍未完成。
 - 本條目的文件變更走 PR `docs/post-rename`，其編號與合併提交見 PR 頁面與 `git log`。
+---
+## 2026-12-13 11:30 -06:00 — 跨仓库改名交接文档
+**执行模型**：Auto（由服务器动态选择，实际型号未知）
+### 变更
+- 新增 `docs/handoff-casemoor-rename.md`：供其他仓库（如作品集）的代理查找并更新指向 psychtool 的链接与文字；含新旧对照、搜索字符串、已删除或移动的路径、描述项目时的红线。
+- `tools/planlint/old_name.py` 的允许清单加入该文档，因为它必须列出旧名。
+### 实际核验
+- `git cat-file -t 24f2fdf` → commit；文档中列出的新路径 6 个均存在（`Test-Path`）。
+- `curl` 核对：旧 raw README 地址、新 raw README 地址、`/tree/24f2fdf` 均为 200。
+- `.venv\Scripts\python -m tools.planlint` → 0 finding(s), 70 baselined；`.venv\Scripts\python -m pytest tests/planlint -q` → 139 passed。
+### 未解决事项
+- 本地目录改名要在关闭编辑器后进行，并重建 `.venv`（虚拟环境内含绝对路径）。
+- 发现 21 个遗留进程（19 个 pytest 子进程、2 个 esbuild），来自本次会话的测试运行，说明某个崩溃恢复类测试没有回收子进程；未查明是哪一个。
