@@ -20,9 +20,19 @@ psychtool 是一個幫助個人寫報告的臨床寫作工作區，目標使用�
   <img src="./assets/readme/sec-02-current-state.svg" width="100%" alt="02 · 当前状态 / CURRENT STATE">
 </p>
 
-**核心應用程式已實作並可執行**：`psychtool` 命令列（`init` / `import` / `claims` / `draft` / `review` / `export` / `eval` / `judge` / `dash`）、textual 儀表板、彩色啟動橫幅，以及本機 Web 工作台（建案、`.txt`／`.md` 上傳與貼上、egress）。預設是離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`）。`http` 與 `vertex` 必須明確選擇才會連網。倉庫內沒有可複核的真實模型評測紀錄，因此不寫「無編造」或「無跨案洩漏」這類結論。測試是否通過以 CI 的 pytest、`bun test` 與 e2e 為準，這裡不記載未在本次核對的通過數。伺服器端 PDF／掃描件匯入仍未實作（ADR 0012、ticket 12）。
+**核心應用程式已實作並可執行。** 預設入口 `psychtool` 與 `psychtool-server` 現在執行重建後的 `psychtool_next` 套件，伺服器供應 `web2` 工作台；`psychtool-legacy` 與 `psychtool-legacy-server` 仍可執行先前的實作（`psychtool` 套件與 `web/`，ADR 0029）。新命令列的命令是 `case`、`material`、`claims`、`fields`、`section`、`egress`、`review`、`export`、`dash`，另有 textual 儀表板與彩色啟動橫幅；`init`、`import`、`import-json`、`draft`、`eval`、`judge` 只在 `psychtool-legacy` 提供。本機 Web 工作台含建案、`.txt`／`.md` 上傳與貼上、egress。預設是離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`）。`http` 與 `vertex` 必須明確選擇才會連網。倉庫內沒有可複核的真實模型評測紀錄，因此不寫「無編造」或「無跨案洩漏」這類結論。測試是否通過以 CI 的 pytest、`bun test` 與 e2e 為準，這裡不記載未在本次核對的通過數。伺服器端 PDF／掃描件匯入仍未實作（ADR 0012、ticket 12）。
 
 本儲存庫包含：需求與邊界、官方隱私來源研究、實證證據矩陣、開發規格與實現票、兩組原創合成訓練素材，以及上述可執行的 CLI 與本機 Web 工作台。詳細研究文件以簡體中文為主。
+
+**這次重建改變了什麼。** 以下是使用者與開發者看得到的變化，細節見對應 ADR：
+
+- 套件分層：`psychtool_next` 分為 `interfaces`、`adapters`、`application`、`domain` 四層，依賴方向由 import-linter 契約強制，且不得匯入舊 `psychtool` 套件（ADR 0025）。
+- 分階段切換：十二個 capability 逐一對照 Parity_Suite 後設為 `new`，舊入口保留，可退回（ADR 0024、0029）。
+- 工作台 `web2`：桌面版為段落欄｜編輯器｜檢視器三區，檢視器有 Source／Case 兩個頁籤；主要動作列固定在畫面內，任何時刻只有一個可按的主要按鈕；段落欄的狀態標籤固定靠右；編輯區預設 12 行並隨文字增高；常駐開發版隱私提示（ADR 0028，[DESIGN.md](DESIGN.md)）。
+- 共用外發請求建構器：命令列與伺服器用同一段程式做受保護內容篩查、遮蔽與請求組裝。
+- 傳輸：`http` 只接受本機端點，`vertex` 只用於合成檔；兩者在建立請求前都先過同一個 `ProfilePolicy`，`real` 檔對任何傳輸都拒絕非本機端點（ADR 0022）。
+
+**品質檢查。** 下列檢查存在於倉庫與 CI；這裡不附通過數，結果以當次執行為準：`ruff`（lint 與 format）、`mypy` strict、import-linter 契約（分層、domain 純度、禁止匯入舊套件）、`planlint`（ADR 編號、WORKLOG 欄位、未驗證聲明、README 數字與連結、SVG 規則，加 `--css web2/src/styles/tokens.css` 時比對設計 token；ADR 0026）、`gitleaks` 秘密掃描、Parity_Suite（`tests/parity`）、對舊實作的差分測試，以及 `web2` 的 TypeScript、ESLint、單元測試與 Playwright e2e。
 
 **瀏覽器應用程式（本地原型）。** 除 CLI 外，本儲存庫另含本機瀏覽器原型：建立合成個案、貼上合成文字（規則式擷取候選陳述）、人工核准後經閘道送出生成請求、把產出存為段落，重新整理後仍在。**預設使用離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`），不連網、不需 API 金鑰**。Vertex AI Gemini 僅在明確選擇 `vertex` 檔時使用；Google AI Studio 路徑一律拒絕。`http` 是須明確開啟的 OpenAI 相容傳輸：合成檔與 `real` 檔都拒絕非本機端點。`real` 檔會強制 `data_tier=real`，且對任何傳輸都拒絕非本機端點；沒有 BAA 開關可放行雲端出網。這項拒絕不是 HIPAA 合規證明。非本機雲端路徑只剩明確選擇的 `vertex` 檔（ADR 0022）。`scripts/demo.py` 沒有預設第三方端點：未設定 `PSYCHTOOL_BASE_URL`，或該地址不是本機時，即使帶了金鑰和 `--synthetic-auto` 也不會送出。原型**尚未符合 HIPAA**，頁面常駐橫幅亦如此提示；僅用合成資料。
 
@@ -32,34 +42,47 @@ psychtool 是一個幫助個人寫報告的臨床寫作工作區，目標使用�
 向度對照（ADR 0016）：向度名稱只來自她上傳的清單（`kind=dims`），系統沒有內建官方向度或準則；比對不確定時標「Needs review」、從不猜一個向度；每個向度畫面都寫「This is not a diagnosis. The diagnosis is yours.」。她的確認／更改／「Wrong, no dimension」以穩定 id 落庫。稽核列只記錄她選的白名單值（分類鍵、角色鍵，或向度 id），從不記錄她的文字。
 陳述來源（ADR 0017）：句子證據是陳述唯一的來源——`claim_evidence` 連結表（schema v7）把每條陳述明確連到它引用的同案 active 證據列，跨案引用由外鍵結構性阻擋；v6→v7 遷移只連結既有證據、從不憑空創造。
 更正連鎖（ADR 0018）：她改分類或向度而有效值真的改變時，引用該證據的 verified 陳述回到 pending、引用這些陳述的 approved 段落回到 Needs review、引用該證據的未送出 egress 請求作廢——全部在同一筆 SQLite 交易內完成；陳述與段落的已存文字逐字不動，已送出（sent）的請求永不動。
-三欄工作區（ADR 0019）：桌面版面是段落｜草稿｜來源卡，主題與狀態形狀取自 GitBook 原型。右欄只顯示材料真正有的位置（絕不編造頁碼），中欄編輯器保持可見；不移植原型的匯出按鈕。更正提示語永遠說明有幾個段落回到 Needs review，包括零。
+三欄工作區（ADR 0019；`web2` 的版面見 ADR 0028）：桌面版面是段落｜草稿｜來源卡，主題與狀態形狀取自 GitBook 原型。右欄只顯示材料真正有的位置（絕不編造頁碼），中欄編輯器保持可見；不移植原型的匯出按鈕。更正提示語永遠說明有幾個段落回到 Needs review，包括零。
 章節編輯（ADR 0020）：生成的草稿以未保存狀態進入編輯區並帶著所用來源；保存後再打開或刷新都一致。診斷、印象與建議類章節只由她撰寫，絕不送去模型、也不自動填入。草稿視圖同一時間只有一個主按鈕。截圖差異的約定閾值為 2%。
 逐句核引用（ADR 0021）：草稿裡每一句事實性陳述都指向所用證據，無出處的句子以波浪線標為 Unverified；可標為「我的判斷」。Summary 草稿若含診斷或建議用語會被拒絕，不會被默默改寫。
 
-伺服器／瀏覽器路徑的個案儲存為**單一 SQLite 資料庫**（預設 `local-data/psychtool.db`，可用 `PSYCHTOOL_DB_PATH` 覆寫；ADR 0010），以複合主鍵與外鍵在資料庫層強制個案隔離；ADR 0005 的 JSON 工作區仍是 CLI／評測鏈路的格式。把既有 JSON 工作區匯入資料庫：
+伺服器／瀏覽器路徑的個案儲存為**單一 SQLite 資料庫**（可用 `PSYCHTOOL_DB_PATH` 覆寫；ADR 0010），以複合主鍵與外鍵在資料庫層強制個案隔離；ADR 0005 的 JSON 工作區仍是 CLI 匯出與舊評測鏈路的格式。新伺服器的預設資料庫是倉庫根目錄下的 `local-data/psychtool_next.db`；舊實作用 `local-data/psychtool.db`，兩者互不寫入。新命令列的預設路徑則是相對於工作目錄的 `local-data/psychtool.db`，與新伺服器的預設不同，要讓命令列與伺服器使用同一個資料庫，請對兩者設定同一個 `PSYCHTOOL_DB_PATH`。命令列的預設檔名與舊實作的資料庫相同，而兩套實作的資料庫結構版本不同；這個預設差異列為未解項（見下方「下一步」）。把舊實作的資料讀進新資料庫要用 `LegacyImporter`（`psychtool_next/adapters/legacy_import/importer.py`），目前只有 Python API，沒有命令列指令。把既有 JSON 工作區匯入舊實作的資料庫：
 
 ```bash
-uv run psychtool import-json fixtures/case_a001   # 匯入合成範例個案（--db 可指定資料庫路徑）
+uv run psychtool-legacy import-json fixtures/case_a001   # 匯入合成範例個案（--db 可指定資料庫路徑）
 ```
+
+啟動新工作台（預設入口，伺服器供應 `web2/dist`，須先建置）：
 
 ```bash
-cd web && bun install && bun run build   # 建置前端（FastAPI 直接供應 web/dist）
-cd .. && uv run psychtool-server         # 開啟 http://127.0.0.1:8000
+cd web2 && bun install --frozen-lockfile && bun run build   # 建置 web2 工作台
+cd .. && uv run psychtool-server                             # 開啟 http://127.0.0.1:8000
 ```
 
-**不必使用命令列即可啟動（ADR 0023）。** 部署者已安裝含 `uv` 或 `.venv` 的副本之後，非技術使用者可在 macOS 雙擊 `launchers/Start Psychtool.command`，或在 Windows 雙擊 `launchers/Start Psychtool.cmd`。捷徑會啟動本機伺服器並打開瀏覽器。若寫作工作區尚未執行，頁面會說明請再雙擊 Start Psychtool 後重新整理，或聯繫安裝者。若電腦離線或某一章無法保存，頁面使用 Q5 已定原文（見 ADR 0023）。啟動器已在 Linux 上做腳本測試；真實的 Finder／檔案總管雙擊、macOS Gatekeeper 與 Windows SmartScreen 尚未驗證。
-
-**本地安全基線（ADR 0011）。** 伺服器僅綁定 loopback（非 loopback 的 `PSYCHTOOL_HOST` 拒絕啟動）；每次啟動產生一組工作階段權杖，所有 `/api/*`（除 `GET /api/health`）需帶 `X-Psychtool-Token`；每個回應帶嚴格 CSP 與安全標頭；啟動自檢拒絕把資料庫放進雲端同步資料夾（磁碟加密僅警告）。稽核日誌為 SQLite 內僅附加、雜湊鏈保護的 `audit_log` 表，與狀態變更同一交易寫入。**開發提示**：直接開伺服器供應的頁面即自動帶權杖；用 Vite dev server 時，須把同一組 `PSYCHTOOL_SESSION_TOKEN`（≥32 字元）設給後端與前端 proxy，否則 API 回 401。
-
-測試：
+啟動舊實作（供應 `web/dist`）。兩者預設埠都是 8000，不要同時啟動，或用 `PSYCHTOOL_PORT` 另指一個埠：
 
 ```bash
-uv run --extra dev pytest -q                          # 後端（含 test_security / test_selfcheck / test_audit_log / test_send_lock_recovery）
-cd web && bun test && bun run build                   # 前端單元測試（含 api.ts 權杖、send_interrupted 狀態）+ 建置
-cd web && bunx playwright install chromium && bun run e2e   # 端到端（含 security.e2e：CSP 標頭、無 CSP console 錯誤、無權杖 401）
+cd web && bun install && bun run build   # 建置舊前端
+cd .. && uv run psychtool-legacy-server  # 開啟 http://127.0.0.1:8000
 ```
 
-**M1 驗收（PT-15）。** 報告見 [docs/m1-acceptance-report.md](docs/m1-acceptance-report.md)（PRD 48 條 AC 中 42 條屬 M1，R12 與 R14 共 6 條屬 M2）。對合成資料跑開發者抽查清單（不是 PRD 第 5 節仍待同意的產品成功門檻，亦不匯出報告）：
+**不必使用命令列即可啟動（ADR 0023）。** 部署者已安裝含 `uv` 或 `.venv` 的副本之後，非技術使用者可在 macOS 雙擊 `launchers/Start Psychtool.command`，或在 Windows 雙擊 `launchers/Start Psychtool.cmd`。捷徑會啟動本機伺服器（現在是新的 `psychtool-server`，供應 `web2/dist`，所以部署者須先建置 web2）並打開瀏覽器。若寫作工作區尚未執行，頁面會說明請再雙擊 Start Psychtool 後重新整理，或聯繫安裝者。若電腦離線或某一章無法保存，頁面使用 Q5 已定原文（見 ADR 0023）。啟動器已在 Linux 上做腳本測試；真實的 Finder／檔案總管雙擊、macOS Gatekeeper 與 Windows SmartScreen 尚未驗證。
+
+**本地安全基線（ADR 0011）。** 伺服器僅綁定 loopback（非 loopback 的 `PSYCHTOOL_HOST` 拒絕啟動）；每次啟動產生一組工作階段權杖，所有 `/api/*`（除 `GET /api/health`）需帶 `X-Psychtool-Token`；每個回應帶嚴格 CSP 與安全標頭；啟動自檢拒絕把資料庫放進雲端同步資料夾（磁碟加密僅警告）。稽核日誌為 SQLite 內僅附加、雜湊鏈保護的 `audit_log` 表，與狀態變更同一交易寫入。**開發提示**：直接開伺服器供應的頁面即自動帶權杖；舊前端 `web/` 用 Vite dev server 時，須把同一組 `PSYCHTOOL_SESSION_TOKEN`（≥32 字元）設給後端與前端 proxy，否則 API 回 401。`web2` 的 token 由伺服器注入頁面，Vite dev server 供應的頁面沒有這個 token，所以驗證 `web2` 請用伺服器供應的 `web2/dist`。
+
+測試（新舊實作的測試都在同一個 `tests/`，`tests/next` 與 `tests/parity` 屬新實作）：
+
+```bash
+uv run --extra dev pytest -q                          # 後端（新舊實作；含 tests/parity 與 tests/next）
+uv run --extra dev ruff check && uv run --extra dev mypy && uv run --extra dev lint-imports   # lint、型別、匯入契約
+uv run --extra dev python -m tools.planlint           # 文件與計畫檢查
+cd web2 && bun install --frozen-lockfile && bun run typecheck && bun run lint && bun run test   # web2 型別、lint、單元測試
+cd web2 && bunx playwright install chromium && bun run e2e   # web2 端到端（先建置，再由新伺服器供應；視覺基準圖只有 win32）
+cd web && bun test && bun run build                   # 舊前端單元測試 + 建置
+cd web && bunx playwright install chromium && bun run e2e   # 舊前端端到端（啟動 psychtool-legacy-server）
+```
+
+**M1 驗收（PT-15）。** 報告見 [docs/m1-acceptance-report.md](docs/m1-acceptance-report.md)（PRD 48 條 AC 中 42 條屬 M1，R12 與 R14 共 6 條屬 M2）。對合成資料跑開發者抽查清單（這支腳本屬舊實作，使用 `psychtool` 套件；不是 PRD 第 5 節仍待同意的產品成功門檻，亦不匯出報告）：
 
 ```bash
 uv run --extra dev python scripts/spotcheck.py
@@ -121,6 +144,10 @@ uv run --extra dev python scripts/spotcheck.py
 2. 瀏覽器報告匯出（M2；M1 的 Web 沒有匯出入口）。
 3. 伺服器端 PDF／掃描件匯入（本地 Indra OCR，見 [references/ocr-tooling.md](references/ocr-tooling.md)、ticket 12）。Web 路徑目前拒絕這些副檔名，且不執行 OCR。
 4. 通過評測後再評估是否導入 Harness² 最佳化工作流程，以及是否接入經許可的文獻資源。
+5. 把 Linux 的 `web2` 視覺基準圖審閱後入庫。目前只有 `win32` 基準圖，所以 CI 的視覺比對步驟暫為不阻擋，並在工作摘要警告「未驗證」；入庫後須移除該步驟的 `continue-on-error`。
+6. 差分測試（引用檢查、舊資料匯入）仍需要舊 `psychtool` 套件；移除舊套件前須另案處理。
+7. HIPAA 相關的供應商／BAA 審查、使用者驗證（auth）與角色權限（RBAC）尚未完成；目前只有本機回環綁定與每次啟動產生的工作階段權杖。
+8. 新命令列與新伺服器的預設資料庫路徑不同（見上方儲存說明）；`LegacyImporter` 還沒有命令列入口。
 
 <div id="limitations"></div>
 <p align="center">

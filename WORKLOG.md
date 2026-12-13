@@ -1848,3 +1848,38 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 ### 回退
 - 把 `psychtool_next/capabilities.json` 對應 capability 改回 `legacy`（router 即走舊路徑）；或改用 `psychtool-legacy`／`psychtool-legacy-server`；或還原本次提交。舊套件與 `web/` 完整保留。
 - 未提交、未推送。
+
+## 2026-12-13 05:58 -06:00 (America/Chicago) — 任務 10.2：以已核實事實更新 DESIGN.md、三份 README、ADR、HANDOFF.md（R2.2、R2.4、R8.1、R8.2、R8.3）
+**執行模型**：Kiro（規格任務子代理，實際型號未知）。
+
+### 變更
+- 只改文件與一處 SVG 文字，沒有改 `psychtool/`、`psychtool_next/`、`web/`、`web2/` 的程式。
+- `README.md`（繁體）、`README.zh-CN.md`（簡體）、`README.en.md`：三份同步、結構相同（行數、項目符號、程式碼區塊、編號項、圖片與錨點數量逐一比對一致）。
+  - 「當前狀態」改寫：預設 `psychtool` 與 `psychtool-server` 執行 `psychtool_next` 並供應 `web2`；`psychtool-legacy`、`psychtool-legacy-server` 保留舊實作；新 CLI 命令為 `case`、`material`、`claims`、`fields`、`section`、`egress`、`review`、`export`、`dash`，`init`、`import`、`import-json`、`draft`、`eval`、`judge` 只在舊 CLI（依 `psychtool --help` 與 `psychtool-legacy --help` 的輸出核對）。
+  - 新增「這次重建改變了什麼」與「品質檢查」（只列檢查存在，不附通過數）。
+  - 啟動指令：`psychtool-server` 供應 `web2/dist`，須先 `cd web2 && bun install --frozen-lockfile && bun run build`；舊實作改用 `psychtool-legacy-server` 與 `web/dist`。`import-json` 改為 `psychtool-legacy import-json`。測試區塊加入 web2、ruff、mypy、lint-imports、planlint。
+  - 資料庫預設路徑如實寫出（見未解決事項的不一致）；`web2` 的 Vite dev server 不會注入權杖；啟動器現在啟動新伺服器，故須先建置 web2；`scripts/spotcheck.py` 屬舊實作（它匯入 `psychtool.acceptance.spotcheck`）。
+  - 「下一步」加第 5 到 8 項：Linux 視覺基準圖、差分測試仍需舊套件、HIPAA 供應商／BAA、auth、RBAC 未做、CLI 與伺服器預設資料庫不同。
+  - 事實紅線沒有動：4 次查詢／35 條去重、9 項研究（4＋5）、2 例合成個案、3 組保真變體。對應來源檔未變。
+- `assets/readme/hero.svg`：只改一段已不成立的文字，`▰ research + spec  ▱ application (not built)` 改為 `▰ research + spec  ▰ local app (dev build)`。其餘 SVG 未動。
+- `DESIGN.md`：從 `web/` 改寫為 `web2` 工作台。token 表指向 `web2/src/styles/tokens.css`（加入 `--sheet`、`--card-quiet` 與四個版面尺寸 token）；記錄 Source／Case 頁籤、sticky PrimaryActionBar、段落欄兩欄格線與靠右狀態標籤、12 行會增高的編輯區、隱私提示原文、依平台存放的視覺基準圖與不阻擋的視覺 CI 步驟；移除只適用於 `web/` 的 Glisse 與其 CSP 說明；「出貨前檢查」改為 web2 指令。斷點表依 `web2/src/styles/shell.css` 逐條核對後寫入。
+- ADR（`docs/adr/`，狀態 Accepted，附需求編號）：`0024-staged-rebuild-parity-suite-and-capability-router.md`、`0025-layered-psychtool-next-and-import-contracts.md`、`0026-planlint-plan-and-document-discipline.md`、`0027-compound-engineering-loop.md`、`0028-web2-workbench-layout.md`、`0029-entry-point-cutover-with-legacy-kept.md`。
+- `HANDOFF.md`：新增「How to Run Now」（四個入口、web2 建置、埠、資料庫路徑、檢查指令、未解項）；舊 `web/` 的狀態與核驗改標為歷史；Playwright 說明改為 `psychtool-legacy-server`，加上 web2 的埠 4181。
+- `tests/parity/README.md`：把過期的「`new` 一律跳過」改為現況（`NewHarness` 已存在，R4.7 為 strict xfail 的有意差異）。這是文件，不是程式。
+
+### 實際核驗結果
+- `.venv\Scripts\python -m tools.planlint` → `planlint: 0 finding(s), 69 baselined`，退出碼 0。
+- `.venv\Scripts\python -m tools.planlint --css web2/src/styles/tokens.css` → `planlint: 0 finding(s), 69 baselined`，退出碼 0。
+- `.venv\Scripts\pytest tests/planlint -q -p no:cacheprovider` → 90 passed, 1 warning。
+- 三份 README 結構比對（PowerShell 計數）：每份 157 行、13 個項目符號、10 個程式碼圍欄、8 個編號項、10 張圖、8 個錨點、6 處 `ADR 0024` 到 `ADR 0029`，三份相同。語言切換連結、相對連結與 `img src` 由 planlint 的連結檢查涵蓋。
+- AGENTS.md 提交前檢查中的 `python <home>/… README.md` 是佔位寫法；在倉庫與使用者目錄內找不到對應腳本，所以沒有執行，以 planlint 的 README 數字、連結、SVG 檢查代替。
+- 未重跑 pytest 全量、web2 單元與 e2e：本任務沒有改程式；沒有新的測試結果可記。
+
+### 未解決事項
+- **預設資料庫路徑不一致（需要程式修正，本任務不改）**：新 CLI 的預設是相對於工作目錄的 `local-data/psychtool.db`（`psychtool_next/interfaces/cli/settings.py`），新伺服器的預設是倉庫根目錄下的 `local-data/psychtool_next.db`（`psychtool_next/interfaces/server/config.py`）。CLI 的預設檔名與舊實作的資料庫相同，兩套實作的結構版本不同。README 與 HANDOFF 已如實寫出，要共用資料請設同一個 `PSYCHTOOL_DB_PATH`。建議之後讓 CLI 預設與伺服器一致。我沒有實際對舊資料庫跑新 CLI，所以不知道後果。
+- `LegacyImporter` 只有 Python API，沒有 CLI 指令；README 已如實說明。
+- Linux 視覺基準圖未入庫，CI 視覺步驟仍是 `continue-on-error`；差分測試仍需舊套件；HIPAA 供應商／BAA、auth、RBAC 未做。
+- 舊 ADR 0009、0010、0011、0023 仍寫 `psychtool-server` 配 `web/dist`，那是各自決策當時的描述，未改寫；ADR 0029 說明現況。
+- `tests/parity/README.md` 其餘章節未逐行重讀。
+- 舊 `docs/` 中的其他文件、`PRODUCT.md`、`STRATEGY.md` 未逐行核對是否仍提到舊入口；用 `grep` 只在 ADR 找到 `psychtool-server`／`web/dist`。
+- 未提交、未推送。

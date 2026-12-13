@@ -27,9 +27,9 @@ uv sync --frozen --extra dev
 Select the implementation with `PSYCHTOOL_IMPL`:
 
 - `legacy` (default): runs against the Legacy_System in process.
-- `new`: every test is skipped with a stated reason until the New_System
-  adapter exists. Wire it in `NewHarness` form inside `harness.py`
-  (`make_harness`) when the New_System server is built (task 7.1).
+- `new`: runs the same tests against the New_System (`psychtool_next`) through
+  its adapter in `harness.py`. The one strict xfail (R4.7, model output with
+  identifiers) is an intentional difference, recorded in `WORKLOG.md`.
 
 Any other value is rejected as a usage error.
 

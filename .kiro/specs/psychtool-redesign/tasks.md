@@ -123,10 +123,10 @@ Staged rebuild in Python 3.12 and TypeScript. The New_System is built in `psycht
   - [x] 9.4 Write Playwright tests for layout, source inspector, single primary action, no export, privacy banner, keyboard path, contrast, reduced motion and transparency, and visual diff
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.9, 6.10, 6.11, 6.12_
 
-- [ ] 10. Cutover and documentation
+- [x] 10. Cutover and documentation
   - [x] 10.1 Switch each capability to `new` in the router after its parity checks pass and record each cutover
     - _Requirements: 1.2, 1.4_
-  - [~] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
+  - [x] 10.2 Update `DESIGN.md`, the three README files, ADRs and `WORKLOG.md` with only verified facts
     - _Requirements: 2.2, 2.4, 8.1, 8.2, 8.3_
 
   - [x] 10.3 For each capability before cutover, run a code review, record findings in WORKLOG.md, and add a test, lint rule or Learning_Note for every corrected assumption

@@ -1,12 +1,59 @@
 # psychtool — Session Handoff (`HANDOFF.md`)
 
-- **Updated:** 2026-12-01 08:59 PST
-- **Repository / Branch:** `alexxhchen-nu/psychtool` (`main` at `e2b123d`, this handoff). The UI checks below were run on `67fde15`.
-- **Scope Completed:** Desktop Web UI polish, `DESIGN.md`, self-hosted `geist` typography, and full migration of all web controls & drawer surfaces to `0kzh/glisse` (`glisse@^1.0.1`).
+- **Updated:** 2026-12-13 (task 10.2 of the `psychtool-redesign` spec)
+- **Repository / Branch:** `alexxhchen-nu/psychtool`, branch `redesign-impl`. The entry-point cutover is commit `46fcdb7`. This branch is not merged to `main` and nothing in this update was committed or pushed by the task that wrote it.
+- **Scope:** The default entry points now run the rebuilt `psychtool_next` package and serve the `web2` workbench. The previous implementation (`psychtool/`, `web/`) is kept runnable. Sections 1 to 3 below describe the previous `web/` front end as of `67fde15` and are kept as history; they were not re-run for this update.
 
 ---
 
-## 1. Current State (Committed & Pushed to `origin/main`)
+## 0. How to Run Now
+
+Entry points (`pyproject.toml`, ADR 0029):
+
+| Command | Runs | Front end |
+| --- | --- | --- |
+| `uv run psychtool` | rebuilt CLI (`psychtool_next`) | none |
+| `uv run psychtool-server` | rebuilt server (`psychtool_next`) | `web2/dist` |
+| `uv run psychtool-legacy` | previous CLI (`psychtool`) | none |
+| `uv run psychtool-legacy-server` | previous server (`psychtool`) | `web/dist` |
+
+Run the new workbench. The server serves `web2/dist` only after it is built:
+
+```bash
+cd web2 && bun install --frozen-lockfile && bun run build
+cd .. && uv run psychtool-server        # http://127.0.0.1:8000
+```
+
+- Both servers default to port 8000. Do not start both at once, or set `PSYCHTOOL_PORT`.
+- The default profile is `fake` (offline FakeTransport). `http` and `vertex` need explicit settings and obey `ProfilePolicy` (ADR 0022).
+- Default database paths differ: the new server uses `local-data/psychtool_next.db` under the repository root, the old server uses `local-data/psychtool.db`, and the new CLI defaults to `local-data/psychtool.db` relative to the working directory. Set the same `PSYCHTOOL_DB_PATH` for the CLI and the server when they must share data. This CLI/server mismatch is an open item.
+- New CLI commands: `case`, `material`, `claims`, `fields`, `section`, `egress`, `review`, `export`, `dash`. `init`, `import`, `import-json`, `draft`, `eval`, `judge` exist only in `psychtool-legacy`.
+- `scripts/spotcheck.py`, `scripts/demo.py` and `scripts/seed_demo.py` import the old `psychtool` package.
+- The old data can be read into the new database with `LegacyImporter` (`psychtool_next/adapters/legacy_import/importer.py`). It has no CLI command.
+- Fallback: set a capability to `legacy` in `psychtool_next/capabilities.json`, or use the `psychtool-legacy*` entry points.
+- Desktop launchers in `launchers/` start the new `psychtool-server`, so `web2/dist` must be built first.
+
+Checks that exist (run them; this file records no results):
+
+```bash
+uv run --extra dev ruff check && uv run --extra dev ruff format --check && uv run --extra dev mypy && uv run --extra dev lint-imports
+uv run --extra dev python -m tools.planlint
+uv run --extra dev python -m tools.planlint --css web2/src/styles/tokens.css
+uv run --extra dev pytest -q
+cd web2 && bun run typecheck && bun run lint && bun run test
+cd web2 && bunx playwright install chromium && bun run e2e     # PW_CHROMIUM_CHANNEL=chrome uses system Chrome
+```
+
+Open items for the next session:
+
+1. Linux visual baselines for `web2` are not committed (only `web2/e2e/baselines/win32/`). The CI visual step has `continue-on-error` and warns "not verified". To create them, run the `ci` workflow manually with `update_baselines`, review the images, commit them, then remove `continue-on-error`.
+2. Differential tests for citecheck and the legacy importer still import the old `psychtool` package.
+3. Not done: HIPAA vendor/BAA review, authentication (auth) and role-based access control (RBAC). The only access control is the loopback bind and the per-start session token.
+4. Twelve Windows-only failures in the full backend run were recorded in `WORKLOG.md` (task 10.1, part 2); they have not been confirmed on Linux CI.
+
+---
+
+## 1. Previous `web/` State (Committed & Pushed to `origin/main`, history)
 
 | Commit | Summary |
 | --- | --- |
@@ -25,7 +72,7 @@
 
 ---
 
-## 2. Verified Checks (Latest Run on `67fde15`)
+## 2. Verified Checks for the Old `web/` (Recorded on `67fde15`; History, Not Re-run Here)
 
 - `cd web && npm run build`: **pass** (`tsc -b && vite build`)
 - `cd web && bun test`: **236 pass / 0 fail** (16 files)
@@ -42,9 +89,10 @@
 
 ## 3. Environment & Toolchain Gotchas
 
+- **Installing frontend dependencies in `web2/`:** `bun install --frozen-lockfile` (CI does the same; `web2/bun.lock` is committed).
 - **Installing frontend dependencies in `web/`:** CI runs `bun install --frozen-lockfile` there. `web/bun.lock` includes `geist` (`^1.9.2`) and `glisse` (`^1.0.1`), and that frozen install completes without lockfile changes. Do not use `npm install --no-package-lock` for this tree. (`bun test` works normally.)
 - **Running Python tests:** Always use `uv run --all-extras pytest` (bare `uv run pytest` lacks `fastapi`).
-- **Running Playwright E2E:** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running `psychtool-server` on port `8000` first, because Playwright's `webServer` binds `127.0.0.1:8000` with `reuseExistingServer: false`.
+- **Running Playwright E2E (old `web/`):** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running server on port `8000` first, because Playwright's `webServer` starts `uv run psychtool-legacy-server` on `127.0.0.1:8000` with `reuseExistingServer: false`. The `web2` e2e starts the new server on port 4181 (`PSYCHTOOL_E2E_PORT` overrides it); free that port first.
 - **Glisse + `contrast.js` notes:**
   - `--lg-fill` must be set on `.app-shell` (not only `:root`) so it overrides Glisse's `:where([data-theme=light])` default `#007aff`.
   - Filled Glisse buttons must specify explicit hex `background-color` (`var(--accent-ink)` / `var(--accent-ink-h)`) rather than Glisse's `color-mix()` hover, because `web/scripts/contrast.js` only parses `rgb()`/`rgba()`.
@@ -53,6 +101,8 @@
 ---
 
 ## 4. Product & Compliance Guardrails (Do Not Regress)
+
+These apply to both front ends. The `web2` guards are `web2/e2e/privacy-and-export.e2e.ts` (privacy banner, no export), `web2/e2e/primary-action.e2e.ts` (one enabled primary action) and `web2/src/no-raw-colors.test.ts`; the file names below are the old `web/` guards.
 
 - Prototype is **not HIPAA compliant** and not connected to a real clinical model. Keep `.privacy-banner` visible on every screen: outside the workspace scroller on the desktop shell, and pinned when the page itself scrolls.
 - Never add an Export button or menu entry (Q7, enforced by `web/tests/export-ui.test.ts` and `web/e2e/workspace.e2e.ts`).
