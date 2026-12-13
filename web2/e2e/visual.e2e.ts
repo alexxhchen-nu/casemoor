@@ -11,13 +11,15 @@ import { acceptFirstCandidate, createCase, pasteMaterial, uniqueCaseId } from '.
 // (same method and number as web/e2e/visual.e2e.ts and web/tests/visual-threshold.test.ts).
 //
 // Honesty note: the baselines in e2e/baselines/ were generated from the current web2
-// build on one machine (Windows, system Chrome). They are a regression guard only: they
+// build, keyed by platform: e2e/baselines/<process.platform>/ (win32 was generated on
+// Windows with system Chrome; linux has none yet). They are a regression guard only: they
 // catch later layout, token or component changes. They are NOT independent evidence that
-// the screen matches DESIGN.md or the prototype. Other OS/browser builds can render text
-// differently; regenerate there with PSYCHTOOL_UPDATE_BASELINES=1 and review the images.
-// A missing baseline fails the test unless that variable is set.
+// the screen matches DESIGN.md or the prototype. Font rendering differs per OS, so a
+// platform never compares against another platform's images. On a platform without
+// baselines the test FAILS (it never passes silently); create them there with
+// PSYCHTOOL_UPDATE_BASELINES=1, review the images, then commit them.
 const HERE = dirname(fileURLToPath(import.meta.url))
-const BASELINES = resolve(HERE, 'baselines')
+const BASELINES = resolve(HERE, 'baselines', process.platform)
 const UPDATE = process.env['PSYCHTOOL_UPDATE_BASELINES'] === '1'
 const THRESHOLD = 0.02
 // Per-channel tolerance for anti-aliasing noise, as in the web/ test.
@@ -117,7 +119,12 @@ for (const viewport of VIEWPORTS) {
       writeFileSync(file, shot)
       console.log(`SCREENSHOT ${viewport.name}: baseline written to ${file}`)
     }
-    expect(existsSync(file), `missing baseline ${file}; set PSYCHTOOL_UPDATE_BASELINES=1 to create it`).toBe(true)
+    expect(
+      existsSync(file),
+      `no ${process.platform} baseline at ${file}. Create it with PSYCHTOOL_UPDATE_BASELINES=1 ` +
+        `(in CI: run the ci workflow manually with update_baselines=true and download the ` +
+        `web2-visual-baselines artifact), review the images, then commit them.`,
+    ).toBe(true)
     const diff = await diffRatio(page, shot, readFileSync(file))
     console.log(
       `SCREENSHOT ${viewport.name}: ${(diff.ratio * 100).toFixed(2)}% differing pixels ` +

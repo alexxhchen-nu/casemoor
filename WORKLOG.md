@@ -1582,3 +1582,28 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `<= 1100px` 時主要動作列只在其編輯欄可見範圍內 sticky；使用者在下方審閱欄填表後需捲回才看得到。這是 DESIGN.md 的自然捲動設計，未另改。
 - 基準只在一台 Windows 機器上產生，Linux CI 上可能需要重新產生。
 - 未提交、未推送。
+
+## 2026-12-13 00:55 -06:00 任務 9.4 後續：修復 PR #27 的 web2 CI（缺 Python 環境、基準截圖不分平台）
+**執行模型**：Claude（Kiro 子代理）。
+### 變更
+- 原因：`gh run view 49076998403 --job 150963184543 --log-failed` 顯示 web2 job 的 `bun run e2e` 失敗於 `[WebServer] /bin/sh: 1: .venv/bin/python: not found`，因為該 job 沒有 Python 環境。
+- `.github/workflows/ci.yml`：web2 job 在 checkout 後加 `astral-sh/setup-uv@v5` 與 `uv sync --frozen --extra dev`（與 test job 同一套 uv 設定）。新增 `workflow_dispatch` 輸入 `update_baselines`（布林，預設 false）。
+- web2 job 的 e2e 拆成兩步：`End-to-end test (all specs except visual)` 以 `bunx playwright test --grep-invert "screenshot diff vs baseline"` 執行，必須通過（dist 已由前面的 Build 步驟產生）；`Visual regression (needs linux baselines)` 只跑 `e2e/visual.e2e.ts`，設 `continue-on-error: true`，失敗時由後一步寫入 job summary 警告與 `::warning`。手動觸發且 `update_baselines=true` 時，改跑 `Generate visual baselines`（`PSYCHTOOL_UPDATE_BASELINES=1`）並以 `actions/upload-artifact@v4` 上傳 `web2/e2e/baselines/linux/`（artifact 名 `web2-visual-baselines`，沒有檔案即失敗），交給人工檢視後提交；CI 不自動提交。
+- 選擇這個做法的理由：沒有 linux 基準時，視覺比對不可能通過，若設為必要會擋住整個 PR；若悄悄跳過則等於隱藏缺口。所以其他 spec 全部必要，視覺 spec 保留執行、不阻擋、並在 summary 明示「未驗證」。補上 linux 基準後須刪掉 `continue-on-error`（ci.yml 註解已寫明）。
+- `web2/playwright.config.ts`：未改。檢視後確認它已經是 `PSYCHTOOL_PYTHON` 覆寫，否則依 `process.platform` 選 `.venv\Scripts\python.exe`（win32）或 `.venv/bin/python`，符合要求。
+- `web2/e2e/visual.e2e.ts`：基準目錄改為 `e2e/baselines/<process.platform>/`，不會拿別的平台的圖來比。該平台沒有基準時測試失敗，訊息說明用 `PSYCHTOOL_UPDATE_BASELINES=1` 建立（CI 則手動觸發 workflow 並下載 artifact）。檔頭說明同步改寫。
+- 既有三張 Windows 基準由 `web2/e2e/baselines/web2-*.png` 搬到 `web2/e2e/baselines/win32/`（圖像內容未改）。
+- `web2/src/visual-threshold.test.ts`：缺基準斷言改為容許多行寫法的正規式，並新增一條斷言「基準依平台分目錄」。門檻 2% 與三個尺寸的斷言未動，未放寬任何閘門。
+### 實際核驗結果（命令在每個數字旁）
+- `cd web2; bun run typecheck` → exit 0。`bun run lint` → exit 0。`bun run build` → exit 0。
+- `cd web2; bun test src` → 54 pass, 0 fail（7 個檔案）。（中間一次 53 中 1 fail，是上述字串斷言對新寫法失效，已改斷言。）
+- 先清 4181 埠，再 `cd web2; $env:PW_CHROMIUM_CHANNEL='chrome'; bun run e2e` → 40 passed。
+- `cd web2; bunx playwright test --grep-invert "screenshot diff vs baseline"` → 37 passed（與 ci.yml 必要步驟相同的命令）。
+- 把 `baselines/win32` 暫時改名後 `bunx playwright test e2e/visual.e2e.ts` → 3 failed，錯誤訊息為 `no win32 baseline at …`，含 `PSYCHTOOL_UPDATE_BASELINES=1` 指示（缺基準不會靜默通過）；還原目錄後同命令 → 3 passed。
+- `python -m tools.planlint` → 0 finding(s), 69 baselined。
+- `python -c "import yaml; yaml.safe_load(...)"` 解析 `.github/workflows/ci.yml` 成功：4 個 job（secret-scan、quality、test、web2）；`on` 含 pull_request、push、workflow_dispatch；web2 共 15 個步驟。
+### 未解決事項
+- **未能在本機驗證**：ubuntu runner 上的實際行為（`uv sync --frozen --extra dev` 後 `.venv/bin/python` 是否讓 web server 啟動、`--grep-invert` 在 CI 通過、artifact 上傳、job summary 呈現、`inputs.update_baselines` 在 push／pull_request 事件下為空而視為 false）。須推送後看 CI 才能確認。本機只驗了 Windows。
+- **公開缺口**：linux 視覺基準尚未存在，`Visual regression (needs linux baselines)` 在 CI 上會失敗但不阻擋，這不是通過。待辦：手動觸發 ci workflow（`update_baselines=true`），下載 `web2-visual-baselines`，人工檢視後放進 `web2/e2e/baselines/linux/` 提交，再移除該步驟的 `continue-on-error`。
+- 基準截圖仍只是回歸守衛，不是畫面符合 DESIGN.md 的獨立證據。
+- 未提交、未推送。

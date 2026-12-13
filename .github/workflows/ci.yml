@@ -3,6 +3,12 @@ name: ci
 on:
   pull_request:
   push:
+  workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: 'Generate web2 visual baselines for this runner OS and upload them as an artifact (for human review and commit)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -88,6 +94,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The e2e starts the real new server (psychtool_next), so Python is needed,
+      # set up exactly as in the test job.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Python dependencies
+        run: uv sync --frozen --extra dev
+
       - name: Install bun
         uses: oven-sh/setup-bun@v2
 
@@ -115,6 +129,47 @@ jobs:
         working-directory: web2
         run: bunx playwright install --with-deps chromium
 
-      - name: End-to-end test
+      # Required. Every e2e spec except the screenshot diff (dist is already built above).
+      - name: End-to-end test (all specs except visual)
         working-directory: web2
-        run: bun run e2e
+        run: bunx playwright test --grep-invert "screenshot diff vs baseline"
+
+      # NOT required until linux baselines exist (OPEN ITEM, see WORKLOG.md): without
+      # web2/e2e/baselines/linux/ this step fails by design, and continue-on-error keeps
+      # that from blocking the PR. It must not be read as a pass. Once the baselines are
+      # committed, delete continue-on-error so the step becomes required.
+      - name: Visual regression (needs linux baselines)
+        id: visual
+        if: ${{ !inputs.update_baselines }}
+        continue-on-error: true
+        working-directory: web2
+        run: bunx playwright test e2e/visual.e2e.ts
+
+      - name: Visual regression result (job summary)
+        if: ${{ !inputs.update_baselines && steps.visual.outcome == 'failure' }}
+        run: |
+          {
+            echo "### :warning: Visual regression NOT verified"
+            echo "The visual spec failed or has no linux baselines (web2/e2e/baselines/linux/)."
+            echo "This step is non-blocking only until baselines exist. To create them, run this"
+            echo "workflow manually (workflow_dispatch) with update_baselines=true, download the"
+            echo "web2-visual-baselines artifact, review the images, and commit them."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=Visual regression not verified::no passing linux visual baselines; see job summary"
+
+      # Manual runs only: write the baselines for this runner and upload them. Nothing is
+      # committed automatically.
+      - name: Generate visual baselines
+        if: ${{ inputs.update_baselines }}
+        working-directory: web2
+        env:
+          PSYCHTOOL_UPDATE_BASELINES: '1'
+        run: bunx playwright test e2e/visual.e2e.ts
+
+      - name: Upload generated baselines
+        if: ${{ inputs.update_baselines }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: web2-visual-baselines
+          path: web2/e2e/baselines/linux/
+          if-no-files-found: error

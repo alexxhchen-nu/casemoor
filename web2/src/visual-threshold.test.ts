@@ -16,5 +16,9 @@ test('agreed screenshot-diff threshold is 2% at the three viewports', () => {
 
 test('a missing baseline fails unless regeneration is requested explicitly', () => {
   expect(src).toContain("process.env['PSYCHTOOL_UPDATE_BASELINES'] === '1'")
-  expect(src).toContain('expect(existsSync(file)')
+  expect(src).toMatch(/expect\(\s*existsSync\(file\),/)
+  expect(src).toContain('.toBe(true)')
+})
+test('baselines are keyed by platform and never fall back to another platform', () => {
+  expect(src).toContain("resolve(HERE, 'baselines', process.platform)")
 })
