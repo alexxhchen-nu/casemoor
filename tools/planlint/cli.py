@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -12,6 +13,7 @@ from tools.planlint.claims import check_claims
 from tools.planlint.finding import Finding
 from tools.planlint.legacy_imports import collect_legacy_imports
 from tools.planlint.links import check_language_switch, check_links
+from tools.planlint.old_name import collect_old_names
 from tools.planlint.readme import (
     EXPECTED_FIGURES,
     check_figures_against_sources,
@@ -103,6 +105,21 @@ def collect_solutions(root: Path, cutovers: Sequence[str] = ()) -> list[Finding]
     return findings
 
 
+def list_tracked(root: Path) -> list[str]:
+    """Tracked file paths from ``git ls-files``; empty when ``root`` is not a git checkout."""
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+            ["git", "-C", str(root), "ls-files", "-z"],  # noqa: S607
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return []
+    if result.returncode != 0:
+        return []
+    return [p for p in result.stdout.decode("utf-8", "replace").split("\0") if p]
+
+
 def collect(root: Path, css_path: str | None = None, cutovers: Sequence[str] = ()) -> list[Finding]:
     """Run every check against the repository at ``root``."""
     findings: list[Finding] = collect_docs(root, css_path)
@@ -114,6 +131,7 @@ def collect(root: Path, css_path: str | None = None, cutovers: Sequence[str] = (
         findings += check_worklog(worklog.read_text(encoding="utf-8"))
     findings += collect_solutions(root, cutovers)
     findings += collect_legacy_imports(root)
+    findings += collect_old_names(root, list_tracked(root))
     claim_paths = [root / name for name in CLAIM_FILES]
     if adr_dir.is_dir():
         claim_paths += sorted(adr_dir.glob("*.md"))

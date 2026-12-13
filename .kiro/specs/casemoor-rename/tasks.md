@@ -29,14 +29,14 @@ Audit, clean up, retire the legacy implementation, then rename to Casemoor. All 
 - [x] 4. Checkpoint: single implementation
   - Ensure the full suite, parity, import contracts, planlint and web2 e2e pass; ask the user if questions arise.
 
-- [ ] 5. Rename to Casemoor
+- [x] 5. Rename to Casemoor
   - [x] 5.1 Rename `psychtool_next` to `casemoor`, the project and entry points, the `CASEMOOR_` variables with a fixed warning for `PSYCHTOOL_` variables, and brand text in banner, dashboard and web2
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
   - [x] 5.2 Change the default database to `local-data/casemoor.db` with a migration prompt and a `casemoor db migrate` command that copies and verifies
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
   - [x] 5.3 Rename in documents and SVG assets, correct the repository description in `AGENTS.md`, keep Historical_Record text, and add the rename ADR
     - _Requirements: 4.6, 4.7, 4.8_
-  - [ ] 5.4 Add a planlint rule that forbids Old_Name outside Historical_Record, the rename ADR and archived documents
+  - [x] 5.4 Add a planlint rule that forbids Old_Name outside Historical_Record, the rename ADR and archived documents
     - _Requirements: 4.9_
 
 - [ ] 6. Ship

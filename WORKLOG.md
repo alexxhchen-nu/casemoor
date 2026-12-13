@@ -2272,3 +2272,23 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 - `video/` 沒有安裝依賴（無 `node_modules`），改名後的 TypeScript 沒有編譯或渲染驗證。
 - 遠端改名（任務 6.2）未做；`origin` 與 `HANDOFF.md` 的倉庫行仍是 `alexxhchen-nu/psychtool`。
 - 未提交、未推送。
+## 2026-12-13 10:20 -06:00 — 任務 5.4：舊名守衛 planlint 規則 `old-name`（casemoor-rename R4.9）
+**执行模型**：Kiro（spec 任務執行子代理；具體模型名稱執行環境未提供）
+### 變更
+- 新增 `tools/planlint/old_name.py`：純函式 `check_old_name(path, text)`、`check_old_names({path: text})`、`collect_old_names(root, tracked)`。比對不分大小寫的 `psychtool`、`psych-tool(s)`、`psych_tool`（`psychtool_next` 由前綴涵蓋），`casemoor` 不會命中。報告格式只有 `path:line: old-name`，不回顯比對到的文字。二進位檔（含 NUL）與非 UTF-8 檔略過。
+- 例外清單集中在該模組的 `ALLOWLIST`（每項有理由）：(1) 歷史紀錄：`docs/adr/0001`–`0029`、`docs/archive/*`、`WORKLOG.md` 整檔（只因為它是只追加的歷史，不另解析條目日期）、改名 ADR `0030`；(2) `tests/fixtures/oracle/*`、`tests/fixtures/legacy_store/*`；(3) 守衛檔 `.importlinter`、`legacy_imports.py`、`test_legacy_imports.py`、`test_import_contracts.py`、本規則與其測試；(4) `location.py`、`db_cmd.py`、`test_db_location.py`、`test_db_migrate.py` 只允許字面值 `psychtool_next.db`（行內移除後再掃，同一行的其他舊名仍報）；(5) `casemoor/config_env.py`、`tests/next/test_config_env.py` 只允許 `PSYCHTOOL_`；(6) `.kiro/specs/*`、`tools/planlint/baseline.txt` 整檔，`AGENTS.md` 與 `HANDOFF.md` 只允許遠端 `alexxhchen-nu/psychtool`。
+- 與任務要求的兩處偏差，都限縮在單一檔案：`tests/next/test_db_location.py` 另允許字面值 `psychtool.db`（第 45、74、113 行用它當「非預設檔名」）；`tests/next/test_config_env.py` 另允許 `PSYCHTOOLX`（第 44 行，證明近似名不被當成前綴）；`HANDOFF.md` 另允許規格 id `psychtool-redesign`（第 3 行）。不改這些來源，是因為它們的語意就是舊名。
+- `tools/planlint/cli.py`：新增 `list_tracked(root)`（`git ls-files -z`，不是 git 檢出或 git 失敗時回傳空清單）並在 `collect()` 末段加掛 `collect_old_names`。只掃已追蹤檔，工作樹內容為準，未追蹤檔（例如 `.agents/`）不掃。
+- `tools/planlint/finding.py`：`render()` 在 `message` 為空時只輸出 `path:line: rule`（其他規則的訊息都非空，輸出不變）。
+- 新增 `tests/planlint/test_old_name.py`：各類別只允許到所述範圍（`psychtool_next.db` 在 `location.py` 可、`import psychtool_next` 同檔被報）、`README.md` 的 `psychtool` 被報、`casemoor` 不被報、大小寫與連字號／底線變體被報、ADR 0031 與其他 0030 開頭檔不在例外、二進位／非 UTF-8／缺檔略過、臨時 git 倉庫中只報已追蹤檔、真實倉庫 0 發現。CI 已有 `python -m tools.planlint` 一步，不需改 workflow。
+### 實際核驗結果
+- 真實倉庫：`.venv\Scripts\python -m tools.planlint` → 0 finding(s), 70 baselined（含 `--css web2/src/styles/tokens.css`）；沒有例外清單以外的舊名，因此未改任何來源檔。
+- 變異：在 `README.en.md` 末尾加入含 `psychtool` 的一行 → planlint 輸出 `README.en.md:144: old-name`，退出碼 1；以還原原始位元組後 `git diff` 該檔無差異，planlint 回到 0 發現。
+- `.venv\Scripts\ruff check casemoor tools/planlint` → All checks passed；`ruff format --check casemoor tools/planlint` → 83 files already formatted；`mypy` → no issues found in 83 source files；`lint-imports` → 3 kept, 0 broken。
+- `.venv\Scripts\pytest tests -q -p no:cacheprovider` → 全部通過（1436 個，1 warning；加入前一次為 1392）。新測試檔另經 `ruff check` 與 `ruff format` 通過。
+- `git diff --quiet 64019ec -- assets/readme web2/src/styles/tokens.css web2/public` → 退出碼 0。
+### 未解決事項
+- `WORKLOG.md` 整檔列為例外，所以新條目若誤寫舊名不會被抓；若要更嚴，需解析條目日期並只豁免改名前的條目。
+- `*` 在 `fnmatch` 會跨目錄，`docs/archive/*` 與 `.kiro/specs/*` 因此涵蓋所有子路徑；`docs/adr/00[0-2][0-9]-*.md` 也會涵蓋不存在的 `0000`。
+- 非 git 檢出（例如下載的原始碼壓縮包）執行 planlint 時，本規則靜默不掃。
+- 未提交、未推送。
